@@ -162,9 +162,16 @@ var StandsScene = (function () {
      on the tier below and is one pitch tall. Stations divide the width
      evenly, 96 each for five bays, and seat two when they are at least
      92 wide - the widest pair in the roster needs 88. */
+  /* FOUR TIERS AT MOST, the owner's call (2026-11-13) when the Hall + Bath,
+     the Jungle and the Lab arrived together: seven tiers in 110 rows is a
+     pitch of 18 against a 41-row sitter, so the house's first four rooms
+     keep the stands and the newer ones get theirs when the grandstand is
+     rebuilt to hold them. */
+  var MAX_TIERS = 4;
+
   function layoutTiers() {
     var rooms = [], i, j;
-    for (i = 0; i < Levels.rooms.length; i++) {
+    for (i = 0; i < Levels.rooms.length && rooms.length < MAX_TIERS; i++) {
       var rm = Levels.rooms[i];
       if (!rm.locked && Levels.roomOpen(rm)) rooms.push(rm);
     }

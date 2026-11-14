@@ -29,6 +29,40 @@ var PlayScene = (function () {
   var CEIL_KILLS = false;
   var ceilHit = false;
 
+  /* EIGHT THINGS A BAY MAY ASK OF THE ENGINE, added 2026-11-13 for rooms 5
+     to 7 (the Hall and Bath, the Jungle, the Lab) and every one of them
+     OPT-IN: a level that publishes none of the fields and writes none of
+     the keys gets the engine it had, to the float and to the dice roll.
+     They are fields and never a check on a level's name, the CEIL_KILLS
+     rule. Each has its own paragraph where it is read:
+
+       E1  run.ledger.phys   the doodad's own physics      (physK, by down())
+       E2  run.ledger.pace   the world's clock             (tempo)
+       E3  art.WRAP          no floor, no lid: a ring      (wrapY, ghostDy)
+       E4  ob.pay, payNote   what a plank pays             (moveObstacles)
+       E5  run.ledger.hide   do not draw the doodad        (hidden)
+       E6  run.flap          a flap was taken this frame   (update)
+       E7  art.FLOOR_BOUNCE, ob.soft   soft things         (updatePlayer, collide)
+       E8  run.ledger.size   a bigger doodad               (shrink)
+
+     WRAP is bound off the art in enter() like CEIL_KILLS, and !!undefined
+     is false. RING is the length of the lane as a ring: the Hallway (5-3)
+     has no floor and no lid, and a doodad whose centre leaves one edge by
+     a hit radius comes in at the other, so the ring is the lane plus one
+     radius at each end - 240 with the usual rows. Full-size HIT_R on
+     purpose: the seam is a place in the room and must not move when a
+     lime shrinks him. */
+  var WRAP = false, RING = 0;
+  /* E6: flapPending is raised by flap() and spent by the next play frame,
+     which hands it to `run` as flapNow - see the play branch of update(). */
+  var flapPending = false, flapNow = false;
+  /* E1: which way up he is DRAWN, eased from +1 to -1 and back so a turn
+     of gravity turns him over like a card rather than cutting to it. */
+  var flipK = 1;
+  /* E4: the caption a plank's own pay may ask for (`ob.payNote`), thrown
+     where it happened like NERVE's and for the same reason. */
+  var payNote = null, payNoteT = 0, payNoteX = 0, payNoteY = 0;
+
   var GRAVITY   = 1180;
   var FLAP      = -338;
   var MAX_FALL  = 545;
@@ -515,6 +549,9 @@ var PlayScene = (function () {
      dropHold  seconds of no falling hazards, so nothing is dropped into the
                empty gap the hole stands in.                               */
   var WARP_IN = 0.42, WARP_HOLD = 0.5, WARP_OUT = 1.0;
+  /* the colour of the flash at both seams: the destination's WARP_FLASH if
+     it publishes one, the Chalkboard's chalk-white if not */
+  var warpTint = '#e9efe4';
   var warp = null;
   var warpIn = 0, warpOut = 0, warpDone = false, warpHold = 0;
   var warpFlash = 0, warpHint = false, warpPlank = 0;
@@ -575,6 +612,8 @@ var PlayScene = (function () {
     CEIL = art.CEIL;
     FLOOR = art.FLOOR;
     CEIL_KILLS = !!art.CEIL_KILLS;
+    WRAP = !!art.WRAP;
+    RING = FLOOR - CEIL + 2 * HIT_R;
     tune = level.tune;
     doodad = Game.doodad();
     prePause = 'play';
@@ -664,7 +703,11 @@ var PlayScene = (function () {
        once-per-run ten-plank holiday on this level's own high-score table
        for the price of a dip. Once he is caught the hole closes - exactly as
        a found hider's plank closes. */
-    warpPlank = (tune.warpAt && Doodads.chaseable(level.id))
+    /* tune.warpAlways (2026-11-13, the Land of the Lost): a hole that is a
+       landmark rather than a chase, open on every run whoever has or has not
+       been caught. The Whiteboard carries no such key, so its condition and
+       the dice it rolls are exactly what they were. */
+    warpPlank = (tune.warpAt && (tune.warpAlways || Doodads.chaseable(level.id)))
               ? tune.warpAt + randInt(0, tune.warpSpan || 0) : 0;
     fledPop = 0; fledName = '';
     bannerQueue.length = 0;
@@ -682,9 +725,11 @@ var PlayScene = (function () {
     ledger = {}; born.length = 0; bopCool = 0; prevY = (CEIL + FLOOR) / 2;
     knockT = 0;
     cryAt = -1; foeArmed = false; pendingWarn = null;
+    flapPending = false; flapNow = false; flipK = 1; payNote = null; payNoteT = 0;
     run = { score: 0, time: 0, late: false, scroll: 0,
             speed: tune.speedStart, px: X_START, py: (CEIL + FLOOR) / 2,
-            pvy: 0, hr: HIT_R, under: false, grace: false, frozen: 0, hot: false,
+            pvy: 0, hr: HIT_R, under: false, grace: false, frozen: 0, hot: false, whirl: 0,
+            down: 1, pace: 1, ring: RING, flap: false,
             ledger: ledger, born: born };
     ringing = 0; stunTime = 0; ringAmp = 0; buzzTimer = 0;
     /* the stage itself, which is a DOM transform and so is not reset by
@@ -943,7 +988,7 @@ var PlayScene = (function () {
                        life: rand(0.2, 0.45), g: 90,
                        col: chance(0.5) ? FX.puffHi : FX.puff });
     }
-    Audio3.play(due.spicy ? 'sizzle' : 'crack');
+    sfx(due.spicy ? 'sizzle' : 'crack');
   }
 
   /* an egg that made it all the way down - or, for a drop the level says has
@@ -1119,6 +1164,15 @@ var PlayScene = (function () {
       if (c < 0) { ob.skim = NO_NERVE; continue; }
       if (ob.skim === undefined || c < ob.skim) { ob.skim = c; ob.skimTop = over < under; }
     }
+  }
+
+  /* E4's caption: the bay's words for what a plank just paid, thrown up
+     beside him where NERVE's would be and a line lower, so both can show */
+  function showPayNote(text) {
+    payNote = String(text);
+    payNoteT = 0.9;
+    payNoteX = clamp(player.x, 40, VW - 40);
+    payNoteY = clamp(player.y - 8, CEIL + 16, FLOOR - 8);
   }
 
   /* the sparks off the plank she just shaved, on the side she shaved it */
@@ -1658,7 +1712,7 @@ var PlayScene = (function () {
     if (r.phase === 'sit') {
       /* the room carries him off while the run is moving, and he bounces
          where he sits because he is pleased with himself */
-      if (state === 'play') r.x -= speed * dt;
+      if (state === 'play') r.x -= speed * dt * tempo();
       r.y = FLOOR - RIDER_R * r.who.sprite.footOffset - Math.abs(Math.sin(r.t * 9)) * 2.5;
       if (r.x < -30) rider = null;
       return;
@@ -2709,6 +2763,14 @@ var PlayScene = (function () {
     gr.ledger = ledgerCopy(ledger);
     gr.born = [];
     gr.speed = spd; gr.px = px; gr.py = py;
+    /* E6: nobody can forecast a thumb - the copies never see a flap */
+    gr.flap = false;
+    /* E2: the copy is stepped in the WORLD's time, which is what makes its
+       lines true at any pace (the scroll and the fall slow together); only
+       the two things below that are counted in REAL seconds - the ramp
+       and the end of the heat - need to know how long a step really is.
+       dt / 1 is dt. A stopped world is forecast as a very slow one. */
+    var rdt = dt / Math.max(0.05, tempo());
 
     var base0 = Math.min(tune.speedMax, tune.speedStart + tune.speedRamp * runTime);
     var hotMul = spicy > 0 && base0 > 0 ? speed / base0 : 1;
@@ -2731,15 +2793,15 @@ var PlayScene = (function () {
           for (w = 0; w < nk; w++) tagLive[w] = false;
           live = 0;
         }
-        gr.time += dt;
-        spd = Math.min(tune.speedMax, tune.speedStart + tune.speedRamp * (runTime + k * dt)) *
-              (spicy - k * dt > 0 ? hotMul : 1);
+        gr.time += rdt;
+        spd = Math.min(tune.speedMax, tune.speedStart + tune.speedRamp * (runTime + k * rdt)) *
+              (spicy - k * rdt > 0 ? hotMul : 1);
         gr.speed = spd;
         /* the very pace the copy is scrolled by this step, so S is what the
            real room will have scrolled by then, the ramp and the heat's end
            included */
         S += spd * dt;
-        var cool = spicy - k * dt <= 0;
+        var cool = spicy - k * rdt <= 0;
         nc = contC.length;                  /* the ones running on before this step */
         for (j = n - 1; j >= 0; j--) {
           c = tagGhosts[j];
@@ -4767,7 +4829,10 @@ var PlayScene = (function () {
   function updateOrdnance(dt) {
     if (ordnanceDue) {
       ordnanceDue = false;
-      if (!escort && state === 'play') sendEscort();
+      /* never into a stay or down the pull: the crows' gifts are made by
+         art.makeDrop/makeBoon, and the place at the other end of a hole need
+         not have either */
+      if (!escort && state === 'play' && !warp && !(warpIn > 0)) sendEscort();
     }
     if (!escort) return;
     var e = escort, n, c;
@@ -5332,7 +5397,7 @@ var PlayScene = (function () {
      plank must not be bounced around inside it. And a plank he has come
      off is not a plank he has threaded close, so Cookie's nerve forgets
      it. */
-  function deflect(ob, rects) {
+  function deflect(ob, rects, soft) {
     var hr = hitR(), best = -1, pen = 0, nx = 0, ny = 0, i;
     for (i = 0; i < rects.length; i++) {
       var r = rects[i];
@@ -5391,6 +5456,20 @@ var PlayScene = (function () {
       player.vy = Math.max(170, Math.abs(player.vy) * 0.5);
     }
     if (ob.type === 'pillar') ob.skim = NO_NERVE;
+
+    /* E7, A SOFT THING (2026-11-13), for the Bed's plush towers (7-3):
+       `ob.soft` asks for exactly the resolution above whether or not he
+       is spinning - collide() sends it here - and the bay is told it was
+       touched and where: ob.boing = 1, a number for the bay to run down
+       into its squash, and ob.boingFace, 'top', 'side' or 'under'. No
+       sparks, no clank and no shake: those are a wall's, and what a plush
+       animal does when it is landed on is the bay's to draw and to
+       sound. */
+    if (soft) {
+      ob.boing = 1;
+      ob.boingFace = Math.abs(nx) >= Math.abs(ny) ? 'side' : (ny < 0 ? 'top' : 'under');
+      return;
+    }
 
     /* sparks off the point of contact - which is on HIS surface, one
        radius back along the normal - thrown out along the normal and
@@ -5501,7 +5580,9 @@ var PlayScene = (function () {
        throw is for. */
     if (ledger.knock) {
       ledger.knock = false;
-      knockDur = clamp(2 * Math.abs(flapV()) / Math.abs(grav()), 0.4, 0.8);
+      /* `|| 1`: a bay may hold gravity at exactly nothing (E1), and 0 / 0
+         is not a length of time */
+      knockDur = clamp(2 * Math.abs(flapV()) / (Math.abs(grav()) || 1), 0.4, 0.8);
       knockT = knockDur;
       knockFrom = player.x;
       /* under the hold the wind has him: the toss is sideways only, or a
@@ -5684,7 +5765,43 @@ var PlayScene = (function () {
      sine, so the sign costs nothing there; the first flap of a run sets
      state = 'play' BEFORE it calls flap(), so that flap is already his. */
   function down() {
-    return doodad.helium && (state === 'play' || state === 'paused') ? -1 : 1;
+    var dn = doodad.helium && (state === 'play' || state === 'paused') ? -1 : 1;
+    return physK('g', 1) < 0 ? -dn : dn;
+  }
+
+  /* E1, THE BAY'S HAND ON HIS PHYSICS (2026-11-13). run.ledger.phys is
+     { g, flap, vmax, drag }, any subset, and a STATE key: it holds until
+     the bay changes or deletes it, and a fresh ledger starts without it.
+     Three bays asked: the Coat Rack (5-2) for a weak flap and a slow fall
+     inside a coat, the Bathroom (5-5) for water - gravity 0.38, flap 0.72,
+     max fall 0.30 and a drag - and the Lost and Found (7-5) for THE TURN,
+     where g eases through zero and settles NEGATIVE.
+
+     Every number is a MULTIPLIER on what the doodad already has, so it
+     composes with `light`, the rider and the ice the way they compose
+     with each other, and `drag` is a per-second damping (0 for nobody
+     asking). physK is the one reader: it answers the default - 1, or 0
+     for the drag - when the key is absent, and x * 1 is x to the float,
+     which is the whole proof that the twenty bays before this are
+     untouched.
+
+     A NEGATIVE g IS A DIRECTION and not a strength, and it goes where
+     `helium` already went: into down(). Everything that asks which way
+     the room pulls him - grav(), flapV(), the tilt, the puff, the save's
+     two edges, the bop - was written against down() for the balloon, so
+     a bay that turns gravity over gets all of it for one line, and the
+     two signs multiply (a balloon in a turned room falls like anyone).
+     grav() takes |g| for the strength.
+
+     ONLY WHILE THE RUN IS LIVE, the guard down() has always had and for
+     its reason: the dying branch ends when land() sees him reach the
+     FLOOR, so a dead doodad falls down the screen at everyone's weight
+     whatever the room was doing to him when he died. */
+  function physK(k, dflt) {
+    var p = ledger.phys;
+    if (!p || (state !== 'play' && state !== 'paused')) return dflt;
+    var v = p[k];
+    return typeof v === 'number' && v === v ? v : dflt;
   }
 
   /* and the RIDER's weight on top of whatever the doodad's own flight is -
@@ -5696,14 +5813,31 @@ var PlayScene = (function () {
     var g = doodad.light ? GRAVITY * doodad.light.gravity : GRAVITY;
     if (heavy()) g *= RIDE_GRAV;
     if (frozen()) g *= ICE_GRAV;
-    return down() < 0 ? -g * doodad.helium : g;
+    /* the balloon's own multiplier, as before and only while he floats */
+    if (doodad.helium && (state === 'play' || state === 'paused')) g *= doodad.helium;
+    /* and the bay's (E1): |g| is how hard, down() is which way */
+    g *= Math.abs(physK('g', 1));
+    return down() < 0 ? -g : g;
   }
   function maxFall() {
     var f = doodad.light ? MAX_FALL * doodad.light.fall : MAX_FALL;
     if (frozen()) f *= ICE_FALL;
-    return heavy() ? f * RIDE_FALL : f;
+    return (heavy() ? f * RIDE_FALL : f) * physK('vmax', 1);
   }
-  function flapV()   { return (doodad.light ? FLAP * doodad.light.flap : FLAP) * down(); }
+  /* THE ENGINE'S OWN VOICE, re-voiced by a bay that asks (2026-11-13, THE
+     KEYBOARD, where the flap, the plank chime and the crack of a drop let
+     go sat out of key on top of the tune). `art.SFX_MAP` maps an engine
+     sound to the bay's own name, or to '' for silence; a bay without one,
+     or a sound it does not list, plays exactly what it always did. Only the
+     three that happen every few seconds go through here - a life, a gold,
+     a death keep the game's voice everywhere. */
+  function sfx(n) {
+    var m = art && art.SFX_MAP;
+    if (m && m[n] !== undefined) n = m[n];
+    if (n) Audio3.play(n);
+  }
+
+  function flapV()   { return (doodad.light ? FLAP * doodad.light.flap : FLAP) * down() * physK('flap', 1); }
 
   /* THE SPRING, Koa's: the one rule in the game about a flap taken while
      falling fast. Everyone's flap SETS vy to flapV() whatever the doodad was
@@ -5722,10 +5856,17 @@ var PlayScene = (function () {
      player.vy * down() here and the
      spring added with the same sign in flap(). Not done now - code nobody
      can exercise is code nobody can test. */
+  /* AND NOW SOMEBODY CAN (2026-11-13): a bay may turn gravity over under
+     Koa (E1), so the spring reads his speed toward HIS OWN floor, flap()
+     adds it with the flap's sign, and the bay's `flap` multiplier scales
+     it with the flap it is part of. For down() +1 and no phys these are
+     vy * 1 and * 1: the numbers above, to the float. */
   function springV() {
     var b = doodad.bounce;
-    if (!b || player.vy <= b.over) return 0;
-    return (player.vy - b.over) * b.back;
+    if (!b) return 0;
+    var v = player.vy * down();
+    if (v <= b.over) return 0;
+    return (v - b.over) * b.back * physK('flap', 1);
   }
 
   /* HOW LONG A POWER-UP LASTS, on the same pattern and for the same reason:
@@ -5740,6 +5881,26 @@ var PlayScene = (function () {
      see a bar that lies about how much is left for the first third of the
      ability they are paying for. */
   function spicyTime() { return SPICY_TIME * (doodad.carry || 1); }
+
+  /* E2, THE WORLD'S CLOCK (2026-11-13), for the Bookshelf (6-1), whose
+     hourglass slows the room and whose globe hurries it. run.ledger.pace
+     is a state key, 1 for nobody asking, and it multiplies the WORLD: the
+     dt the scroll is taken with, the dt moveObstacles hands to everything
+     loose (the default fall, stepDrop, stepBoon, stepFoe, ob.age), the
+     drop timer, the quiet before a hole, and the real seconds a step of
+     Pepper's forecast stands for. It is done on dt and never on `speed`,
+     so run.speed stays the room's own px/s and a step that holds station
+     with `ob.x += run.speed * dt` still does.
+     NOT the doodad - his gravity, his flap, his steering and his power-up
+     clocks all run on the real dt, which is the whole of the mechanic -
+     and not the difficulty ramp or run.time, which are seconds played.
+     stepWorld and stepScreen get the real dt too: the bay owns the pace
+     and eases it itself. (`pace` the variable is another thing entirely:
+     the score at everybody's rate. Hence `tempo`.) */
+  function tempo() {
+    var p = ledger.pace;
+    return typeof p === 'number' && p >= 0 ? p : 1;
+  }
 
   /* THE HOLD. True while a doodad with `squall` is hot and the run is live: gravity
      is off and UP/DOWN steer him (updatePlayer). Not in 'paused' (nothing integrates)
@@ -5762,7 +5923,16 @@ var PlayScene = (function () {
      say otherwise. A doodad that is small is the base the lime multiplies,
      not an exception to it: 0.7 of a doodad with a lime in him is 0.43 of
      one, which is the point of him. */
-  function shrink()  { return (doodad && doodad.size ? doodad.size : 1) * (1 - shrivel * (1 - SOUR_SHRINK)); }
+  /* E8, AND WHAT HE IS CARRYING (2026-11-13). run.ledger.size is a state
+     key, a number of 1 or more, for Brick City (7-4): every brick stuck to
+     him makes him that much more doodad to get through a gap. One more
+     factor on the same expression, so the lime still multiplies it and
+     the box and the body still grow together; absent, the factor is 1. */
+  function shrink()  {
+    var s = (doodad && doodad.size ? doodad.size : 1) * (1 - shrivel * (1 - SOUR_SHRINK));
+    var big = ledger.size;
+    return typeof big === 'number' && big > 0 ? s * big : s;
+  }
 
   function hitR()    { return HIT_R * shrink(); }
   function bodyR()   { return BODY_R * shrink(); }
@@ -5775,9 +5945,11 @@ var PlayScene = (function () {
        Zeroed before the integrator sees it: update() calls flap() from its
        input block, above updatePlayer. */
     warpHold = 0;
+    /* E6: and the frame knows a flap was taken - see flapPending */
+    flapPending = true;
     var dn = down();
     var spring = springV();
-    player.vy = flapV() - spring;
+    player.vy = flapV() - spring * dn;
     /* how much of a spring that was, against the most he can take off a
        full-speed fall: drawChars stretches him by it, so the rebound shows
        in the body as well as in the arc, and a bigger puff goes with it.
@@ -5786,7 +5958,7 @@ var PlayScene = (function () {
       ? clamp(spring / ((maxFall() - doodad.bounce.over) * doodad.bounce.back), 0, 1) : 0;
     player.flapTimer = 0.22;
     player.angle = -0.36 * dn;
-    Audio3.play('flap');
+    sfx('flap');
     /* and the puff is the air the flap PUSHED, so it leaves him on the side
        opposite the shove: under a doodad who goes up, over one with `helium`
        who goes down. g stays 60 either way, because the puff is room air and not
@@ -5980,7 +6152,10 @@ var PlayScene = (function () {
        a full flap's rise is 48px over 0.57s, and the next plank's face is at
        least 146px away, so he cannot chain planks under the sand. */
     player.y = FLOOR - bodyR();
-    player.vy = flapV();
+    /* up out of the floor, whichever way the room is pulling him (E1): the
+       water is under the floor and nowhere else. -|flapV| is flapV for
+       everyone whose down is down. */
+    player.vy = -Math.abs(flapV());
     player.flapTimer = 0.22;
     player.angle = -0.36;
     player.spring = 0;
@@ -6274,14 +6449,28 @@ var PlayScene = (function () {
       jetPush(dt);
     } else {
       player.y += player.vy * dt + 0.5 * g * dt * dt;
-      player.vy = clamp(player.vy + g * dt, -maxFall(), maxFall());
+      /* E1's two riders on the clamp. THE CAP IS ON THE FALL: a bay that
+         scales the max fall down (water, 0.30) must not also cap the flap
+         that climbs out of it - a 0.72 flap is 243 px/s against a scaled
+         cap of 163 - so the bound AGAINST his own down stays the unscaled
+         one. And the DRAG, per second, after gravity. Without phys both
+         bounds are maxFall() and the drag is 0: the old line. */
+      var mf = maxFall(), pv = physK('vmax', 1), mr = pv < 1 ? (pv > 0 ? mf / pv : MAX_FALL) : mf;
+      var dnI = down();
+      player.vy = clamp(player.vy + g * dt, dnI > 0 ? -mr : -mf, dnI > 0 ? mf : mr);
+      var dg = physK('drag', 0);
+      if (dg > 0) player.vy *= Math.max(0, 1 - dg * dt);
       /* THE ROOM'S PUSH, after gravity and the flap: see jetPush */
       jetPush(dt);
     }
     player.flapTimer -= dt;
     if (player.spring > 0) player.spring = Math.max(0, player.spring - dt * 4);
+    /* which way up he is drawn (E1): a quarter of a second to turn over.
+       Never moves off 1 unless a bay has turned gravity. */
+    if (flipK !== 1 || ledger.phys) flipK = approach(flipK, physK('g', 1) < 0 ? -1 : 1, dt * 8);
 
     var br = bodyR();
+    var dnE = down(), lidTrot = false;
 
     /* The lid. In the Backyard the rafters are solid but survivable; in the
        Living Room they end the run, and the two paths share exactly one
@@ -6295,7 +6484,35 @@ var PlayScene = (function () {
        the two edges of the room have no business using different numbers -
        so both use the forgiving one. `hr` is the one hoisted to the top of
        this function for the dive branch; it was declared here. */
-    if (CEIL_KILLS) {
+    /* E3, THE RING (2026-11-13), for the Hallway (5-3): with art.WRAP the
+       floor and the lid neither kill nor stop. A centre past either edge
+       by one hit radius comes in at the other with its speed kept, and
+       prevY goes with it so the bop's "from above" never sees a 240px
+       fall. Nothing below this is true in such a room - there is no lid
+       to bump, no bedding to trot on, no water to go under - so the trot
+       and the dive are refused for the bay (!WRAP) and the ground test in
+       collide() is too.
+       AND E1'S OTHER FLOOR: for a doodad who trots, the bedding is
+       whichever edge gravity points at. In a turned room that is the lid,
+       and he stands on it exactly as he stands on the floor - at the
+       radius he is drawn at, which clears a killing lid's line the way it
+       clears the floor's - while the floor, now over his head, is as
+       deadly to him as it is to anyone. */
+    if (WRAP) {
+      ceilHit = false;
+      if (player.y > FLOOR + HIT_R) { player.y -= RING; prevY -= RING; }
+      else if (player.y < CEIL - HIT_R) { player.y += RING; prevY += RING; }
+    } else if (doodad.trot && dnE < 0 && player.y - br < CEIL) {
+      lidTrot = true;
+      ceilHit = false;
+      var landedUp = trotting <= 0;
+      player.y = CEIL + br;
+      if (player.vy < 0) {
+        if (landedUp && player.vy < -140) { Audio3.play('thud'); Screen.shake(1.8, 0.12); }
+        player.vy = 0;
+      }
+      trotting += dt;
+    } else if (CEIL_KILLS) {
       ceilHit = player.y - hr < CEIL;
       if (ceilHit) {
         player.y = CEIL + hr;
@@ -6313,7 +6530,7 @@ var PlayScene = (function () {
        Both of these stand him at the radius he is DRAWN at: stood at the
        constant while shrivelled he would hover a clear five pixels above
        the bedding, with his feet in mid air. */
-    if (doodad.trot && player.y + br > FLOOR) {
+    if (doodad.trot && !WRAP && dnE > 0 && player.y + br > FLOOR) {
       var landed = trotting <= 0;
       player.y = FLOOR - br;
       if (player.vy > 0) {
@@ -6328,7 +6545,7 @@ var PlayScene = (function () {
                          life: rand(0.2, 0.5), g: 260,
                          col: chance(0.5) ? FX.ground : FX.groundHi });
       }
-    } else if (trotting > 0) {
+    } else if (trotting > 0 && !lidTrot) {
       trotting = 0;
     }
 
@@ -6352,7 +6569,7 @@ var PlayScene = (function () {
        three seconds later. The fix is up there, where the question belongs,
        and not a `dp !== diveOb` here - a test here would answer a renewal
        with a refusal, and a refused dive at the floor is a death. */
-    if (doodad.dive && diving <= 0 && player.y + hr >= FLOOR) {
+    if (doodad.dive && !WRAP && diving <= 0 && player.y + hr >= FLOOR) {
       var dp = divePlank();
       if (dp) {
         diving = DIVE_MAX; diveOb = dp;
@@ -6368,6 +6585,28 @@ var PlayScene = (function () {
       }
     }
 
+    /* E7, A FLOOR THAT GIVES (2026-11-13), for the Bed (7-3). A bay that
+       publishes art.FLOOR_BOUNCE(vy, run) is asked, on the kill test's own
+       line and so only ever instead of a death, what the floor does with
+       him: a NUMBER is his new vy (negative is up) and he is put back on
+       the line; anything else is the ordinary death, which collide()
+       takes a moment from now exactly as it always has. The speed he
+       arrived at is left in run.ledger.landed for the bay's dent and its
+       sound - the bay reads it and clears it. Here and not in collide()
+       for the trot's reason: by the time collide() looks he is off the
+       line. Below the trot and the dive on purpose, so Maximus STANDS on
+       a bed and Teef still goes under beside a plank. A hair above the
+       line, not on it: collide() tests `>=`. */
+    if (art.FLOOR_BOUNCE && !WRAP && diving <= 0 && player.y + hr >= FLOOR) {
+      var fb = art.FLOOR_BOUNCE(player.vy, run);
+      if (typeof fb === 'number' && fb === fb) {
+        ledger.landed = Math.abs(player.vy);
+        player.y = FLOOR - hr - 0.01;
+        player.vy = fb;
+        player.spring = 0;
+      }
+    }
+
     /* tilt follows the arc, in HIS frame - v is his speed toward his own
        floor - so a doodad dropping noses down and one thrown up noses up,
        and for a helium doodad the same two sentences hold with the room
@@ -6376,8 +6615,8 @@ var PlayScene = (function () {
        rotation and never a flip; his feet stay under him at every speed.
        Except with his feet down, where it is a stand. */
     var dn = down(), v = player.vy * dn;
-    var target = (v < 0 ? -0.36 : clamp(v / maxFall() * 1.25, -0.36, 1.05)) * dn;
-    if (trotting > 0) target = 0.06;
+    var target = (v < 0 ? -0.36 : clamp(v / (maxFall() || 1) * 1.25, -0.36, 1.05)) * dn;
+    if (trotting > 0) target = 0.06 * dn;
     /* THE THROW'S LEAN: into the move by up to 0.3 rad at his full sideways
        speed - nose down going right, nose up going left. Off vx, so it eases
        in and out with the nudge and is nothing at all while he is still. */
@@ -6628,7 +6867,34 @@ var PlayScene = (function () {
 
   /* walked backwards, because catching or cooking an egg takes it out
      of the list mid-loop */
+  /* E3'S OTHER HALF: THE GHOST (2026-11-13). In a room that is a ring, a
+     doodad within 24px of the seam - one hit radius and one drawn radius,
+     so from the frame any of him shows at the far edge - is in two places
+     at once, and what kills him in either kills him. ghostDy() is where
+     the second one is (0 for no second one, and always 0 without
+     art.WRAP); collide() runs its one walk a second time with him stood
+     there, and puts him back, carrying over whatever a bounce did to him
+     in between. Boxes are NOT wrapped: a bay that wants a thing across
+     the seam publishes two. drawDoodads draws him at the same offset, so
+     the box and the picture cannot disagree. */
+  function ghostDy() {
+    if (!WRAP) return 0;
+    if (player.y > FLOOR + HIT_R - 24) return -RING;
+    if (player.y < CEIL - HIT_R + 24) return RING;
+    return 0;
+  }
+
   function collide() {
+    collideAt();
+    var gy = ghostDy();
+    if (gy && state === 'play' && warpIn <= 0) {
+      player.y += gy; prevY += gy;
+      collideAt();
+      player.y -= gy; prevY -= gy;
+    }
+  }
+
+  function collideAt() {
     /* NOTHING ABOVE THE FLOOR CAN REACH HIM WHILE HE IS UNDER IT, including
        this function's own ground test and its ceiling flag. A falling magnet,
        a kernel, a pepper or a lime passes straight over a submerged doodad -
@@ -6685,6 +6951,10 @@ var PlayScene = (function () {
            spikes, machines, stoves - and for its tail everything but a
            plank still does not touch him. See "the wave". */
         if (surf || (surfOut > 0 && ob.type !== 'pillar')) continue;
+        /* E7: a soft thing never kills - it pushes back, as the spin's
+           rule does and through the spin's own code (deflect). Not in the
+           grace, for that rule's reason: the grace carries him THROUGH. */
+        if (ob.soft) { if (invuln <= 0) deflect(ob, rects, true); continue; }
         /* THE BOP. An obstacle may carry ob.bop, and a rect of it may carry a
            fifth element, [x, y, w, h, 1]: that rect is a thing to be landed
            ON. ONLY A FLAGGED RECT IS A BOP SURFACE, and it is harmless from
@@ -6768,7 +7038,7 @@ var PlayScene = (function () {
       if (spicy > 0) { smashDrop(ob); if (doodad.pop) popPay(ob); obstacles.splice(i, 1); continue; }
       if (hurt('drop')) return;
     }
-    if (player.y + hr >= FLOOR) hurt('ground');
+    if (!WRAP && player.y + hr >= FLOOR) hurt('ground');
     /* and the other edge of the room, in the rooms that have one. The flag
        was set by updatePlayer this same frame; it is spent here so that a
        head-bump is one death and not one per frame spent held against the
@@ -6818,7 +7088,11 @@ var PlayScene = (function () {
     var far = funnelOb.warp && funnelOb.warp.FX ? funnelOb.warp.FX.motesHi : FX.motesHi;
     for (var i = 0; i < 5; i++) {
       var a = rand(0, TAU), ca = Math.cos(a), sa = Math.sin(a);
-      particles.push({ x: funnelOb.x + ca * r, y: FLOOR - 14 + sa * r * 0.5,
+      /* the throat is on the floor for the Whiteboard's tray; a hole that
+         floats (the Land of the Lost's unloaded mass, 2026-11-13) says where
+         its throat is with `pullY` */
+      var py = typeof funnelOb.pullY === 'number' ? funnelOb.pullY : FLOOR - 10;
+      particles.push({ x: funnelOb.x + ca * r, y: py - 4 + sa * r * 0.5,
                        /* 60 tangential and 80 inward, the y of both halved
                           because the ring is drawn as an ellipse */
                        vx: -sa * 60 - ca * 80 - speed,
@@ -6860,7 +7134,10 @@ var PlayScene = (function () {
     spawnCursor = VW + 60;
     warnLines = null; hazardWarn = 0; warpHint = false; dropHold = 0;
     warpFlash = 0.18;
-    Audio3.play('chalk');
+    /* the seams speak in the destination's voice when it has one (the
+       Chalkboard's is the clap of chalk, and the default) */
+    warpTint = mod.WARP_FLASH || '#e9efe4';
+    Audio3.play(mod.WARP_CRY_IN || 'chalk');
     Screen.shake(2.5, 0.25);
     /* AND WHOEVER IS DOWN THERE, through the same three-way split the plank
        hider has: THE ROSTER says who is behind this level, THE ART says how
@@ -6881,6 +7158,8 @@ var PlayScene = (function () {
     /* the room he is leaving, read BEFORE the swap puts this bay's own
        pigment back: the burst is made of the place that is going away */
     var dust = FX.motesHi;
+    var outCry = art.WARP_CRY_OUT || 'erase';
+    warpTint = art.WARP_FLASH || '#e9efe4';
     for (var i = obstacles.length - 1; i >= 0; i--) {
       var ob = obstacles[i];
       /* THE PLANKS STAY, and that is the whole of why this reads as a
@@ -6917,7 +7196,7 @@ var PlayScene = (function () {
        never left. */
     warnLines = null; hazardWarn = 0;
     warpFlash = 0.14;
-    Audio3.play('erase');
+    Audio3.play(outCry);
     Screen.shake(2, 0.2);
     /* player.x, y, vy and angle are UNTOUCHED. Nothing swallowed him this
        time; he is simply somewhere else, in mid-flap, mid-arc. */
@@ -6986,6 +7265,7 @@ var PlayScene = (function () {
     if (boonBanner > 0) boonBanner -= dt;
     if (lifePop > 0) lifePop -= dt;
     if (nervePop > 0) nervePop -= dt;
+    if (payNoteT > 0) payNoteT -= dt;
     if (goldPop > 0) goldPop -= dt;
     if (fledPop > 0) fledPop -= dt;
     if (streakPop > 0) streakPop -= dt;
@@ -7004,7 +7284,7 @@ var PlayScene = (function () {
     /* the quiet before the hole. It runs down here with every other timer so
        that pause, the death tumble and the results screen all freeze it,
        which is the rule every one of these obeys. */
-    if (dropHold > 0) dropHold -= dt;
+    if (dropHold > 0) dropHold -= dt * tempo();
     if (flickCool > 0) {
       flickCool -= dt;
       if (flickCool <= 0) { flickCool = 0; if (state === 'play') flickReady(); }
@@ -7126,6 +7406,18 @@ var PlayScene = (function () {
           else warpHold = 0;
         }
       }
+      /* E6, THIS FRAME'S FLAP (2026-11-13), for the Lectern (6-4), whose
+         balls answer every flap. flap() raises flapPending; it is spent
+         HERE, after the input block and before anything steps, so
+         run.flap is true for every step of exactly one frame - stepDrop,
+         stepBoon, stepFoe and stepWorld on the `run` they are about to be
+         handed, and the makers and rectsFor on the one built below. The
+         run's first flap is taken in 'ready', a frame before this branch
+         first runs, and is still pending when it does: it is seen once,
+         a frame late, like any other. stepScreen runs above the input
+         and so sees the frame before's. A bop and a breach are not flaps. */
+      flapNow = flapPending; flapPending = false;
+      run.flap = flapNow;
       runTime += dt;
       var d = difficulty();
       if (spicy > 0) {
@@ -7198,10 +7490,13 @@ var PlayScene = (function () {
          scroll, the spawners, the steps and the ledger all hold still */
       var playback = false;
       if (tape) { tapeControl(dt); playback = tape.mode !== 'live' && tapePlay(dt) !== 'live'; }
+      /* E2: the world's dt. dt * 1 is dt, so for a bay with no pace
+         every line below is the line it was. */
+      var wdt = dt * tempo();
       if (!playback) {
-      scroll += speed * dt;
-      spawnCursor -= speed * dt;
-      moveObstacles(dt, speed);
+      scroll += speed * wdt;
+      spawnCursor -= speed * wdt;
+      moveObstacles(wdt, speed);
       /* THE ROOM'S OWN STEP, for what belongs to a level's world rather
          than to any one thing in it: a humidifier's clock, a cry the
          bottles owe, a mop's pull. Once a frame, after everything has
@@ -7301,10 +7596,21 @@ var PlayScene = (function () {
               speed: speed, px: player.x, py: player.y,
               pvy: player.vy, hr: hitR(), under: diving > 0, grace: invuln > 0 || !!surf || surfOut > 0,
               frozen: ice ? ice.left : 0, hot: spicy > 0,
+              /* the spin, seconds of it left (0 when none), for a bay
+                 whose pillars change what they are under it - the Coat
+                 Rack's coats swallow a doodad but bounce a spinning one
+                 (2026-11-13) */
+              whirl: whirl,
+              /* E1, E2, E3, E6 - read-only, like everything on `run`:
+                 `down` is +1 or -1, his down right now (the balloon's
+                 sign times the bay's); `pace` echoes ledger.pace as the
+                 engine read it; `ring` is the lane's length as a ring
+                 (art.WRAP); `flap`, see flapPending. */
+              down: down(), pace: tempo(), ring: RING, flap: flapNow,
               ledger: ledger, born: born };
       if (!playback) {
         spawnAhead();
-        spawnDrops(dt, d);
+        spawnDrops(wdt, d);
       }
       /* where he was before he moved, for the bop's "from above" */
       prevY = player.y;
@@ -7542,6 +7848,18 @@ var PlayScene = (function () {
         if (ob.dived) {
           pace += spicy > 0 ? SPICY_MULT : 1;
           Audio3.play('under');
+        } else if (typeof ob.pay === 'number' && ob.pay <= 0) {
+          /* E4, A PLANK THAT PAYS NOTHING (2026-11-13), for the Coat Rack
+             (5-2): `ob.pay = 0` on a plank passed hidden inside its coat.
+             The dive's grammar exactly - distance is distance, so `pace`
+             takes it with the heat's multiplier and everything below the
+             fork still counts the plank (a stay, the ice, Crow's ten,
+             Buster's tape) - but `score` is not written, so nothing is
+             unlocked and nothing is PASSED, and there is no chime: the
+             bay says what happened in its own voice, and in its own words
+             if it left some in ob.payNote. */
+          pace += (spicy > 0 || surf) ? SPICY_MULT : 1;
+          if (ob.payNote) showPayNote(ob.payNote);
         } else {
           /* and a plank the wave carried him past pays as a hot one */
           var base = (spicy > 0 || surf) ? SPICY_MULT : 1;
@@ -7564,11 +7882,17 @@ var PlayScene = (function () {
              takes the undoubled worth; its declaration says why the level
              must never learn his rate. */
           var pay = doodad.pay || 1;
-          score += worth * pay;
+          /* AND THE PLANK'S OWN RATE (E4): `ob.pay`, 1 for every plank
+             that does not say, 2 for a wall of the Hum. One more factor
+             on the same expression, after the heat and a tight pass, and
+             `pace` does not see it for the reason it does not see his. */
+          var op = typeof ob.pay === 'number' ? ob.pay : 1;
+          score += worth * pay * op;
           pace += worth;
           scorePop = (spicy > 0 || tight || surf) ? 0.42 : 0.32;
-          Audio3.play((spicy > 0 || surf) ? 'scoreHot' : 'score');
-          if (tight) takeNerve(ob, base * pay);
+          sfx((spicy > 0 || surf) ? 'scoreHot' : 'score');
+          if (tight) takeNerve(ob, base * pay * op);
+          if (ob.payNote) showPayNote(ob.payNote);
           checkPassed();
           checkUnlocks();
         }
@@ -7684,12 +8008,15 @@ var PlayScene = (function () {
        else in it. Her tags and stars are NOT drawn here: see drawFg. */
     if (doodad.watch && state === 'play') drawLines(ctx);
 
+    /* E5: the lights that are ABOUT HIM go with him when a bay hides him
+       (hidden); the heat's wash and the wave are the room's and stay */
+    var hid = hidden();
     if (heat > 0.02) drawHeat(ctx);
     if (surfK > 0.02) drawSurf(ctx);
-    if (shrivel > 0.02) drawSourAura(ctx);
-    if (twirl > 0.02) drawWhirlAura(ctx);
-    if (ice) drawIceGlow(ctx);
-    if (auraGlow > 0.02 && state === 'play') drawAlphaAura(ctx);
+    if (shrivel > 0.02 && !hid) drawSourAura(ctx);
+    if (twirl > 0.02 && !hid) drawWhirlAura(ctx);
+    if (ice && !hid) drawIceGlow(ctx);
+    if (auraGlow > 0.02 && state === 'play' && !hid) drawAlphaAura(ctx);
 
     /* AND THEN THE LEVEL MAY DO SOMETHING TO ALL OF IT. The last word on
        the room layer, after every light the engine laid: a whole-picture
@@ -7925,6 +8252,11 @@ var PlayScene = (function () {
     /* Crow's crew, behind him: they are flying alongside, not in front */
     if (escort) drawEscort(ctx);
 
+    /* E5: the bay has him (hidden) - nothing of his is drawn from here
+       down, the rider on his back included. The room's own people above
+       this line are not his. */
+    if (hidden()) return;
+
     /* THE PULL INTO THE HOLE IS A DRAW. player.x and player.y are never
        written by it, which is why there is no frame on which he is somewhere
        the collision path would disagree with. He follows the funnel - still
@@ -7936,7 +8268,8 @@ var PlayScene = (function () {
     if (warpIn > 0 && funnelOb) {
       var pk = 1 - warpIn / WARP_IN, k = pk * pk * pk, sq = 1 - 0.8 * k;
       Doodads.draw(ctx, doodad.id,
-                   lerp(player.x, funnelOb.x, k), lerp(player.y, FLOOR - 10, k),
+                   lerp(player.x, funnelOb.x, k),
+                   lerp(player.y, typeof funnelOb.pullY === 'number' ? funnelOb.pullY : FLOOR - 10, k),
                    bodyR(), player.angle + k * k * TAU * 1.5, pose(false),
                    { squashX: sq, squashY: sq });
       return;
@@ -8007,12 +8340,48 @@ var PlayScene = (function () {
        doodad, so nothing that integrates or collides him ever sees it.
        Positive is clockwise on a canvas whose y runs down, which is the
        way the owner asked for. */
+    /* E1: UPSIDE DOWN IN A TURNED ROOM. flipK runs +1 to -1 and is a
+       scale on his height, so a turn of gravity turns him over through
+       edge-on in a quarter of a second - a mirror top to bottom, never a
+       rotation, so he still faces the way he is going. The tilt needs
+       nothing: it was already written in his own frame (updatePlayer).
+       Never thinner than a sliver, because a squash of exactly 0 reads as
+       "no squash" to Doodads.draw. Only while the run is live: a dead
+       doodad tumbles the way the dead always have. */
+    if (flipK !== 1 && (state === 'play' || state === 'paused')) {
+      var fk = Math.abs(flipK) < 0.08 ? (flipK < 0 ? -0.08 : 0.08) : flipK;
+      if (o) o.squashY *= fk;
+      else o = { squashX: 1, squashY: fk };
+    }
     if (doodad.fling) drawFling(ctx, frame, o);
     Doodads.draw(ctx, doodad.id, player.x, player.y, bodyR(), player.angle + whirlAngle, frame, o);
     /* ON THE BACK, so in front of the body: he is held, and a rider drawn
        behind the carrier at 8px is a pair of eyes and nothing else. Below the
        blink, so he blinks with the doodad who is carrying him. */
     if (rider && (rider.phase === 'fall' || rider.phase === 'ride')) drawRider(ctx);
+    /* E3: AND AGAIN AT THE OTHER EDGE OF THE RING, the same picture one
+       ring away, on the frames collide() is testing him there (ghostDy).
+       The level clips its own lane if it wants the seam hidden. */
+    var gy = ghostDy();
+    if (gy) {
+      ctx.save();
+      ctx.translate(0, gy);
+      if (doodad.fling) drawFling(ctx, frame, o);
+      Doodads.draw(ctx, doodad.id, player.x, player.y, bodyR(), player.angle + whirlAngle, frame, o);
+      if (rider && (rider.phase === 'fall' || rider.phase === 'ride')) drawRider(ctx);
+      ctx.restore();
+    }
+  }
+
+  /* E5, HIDDEN (2026-11-13), for the Coat Rack (5-2), where a doodad
+     inside a coat is a lump in the quilting and the bay draws the lump.
+     run.ledger.hide is a boolean state key: while it is true and the run
+     is live, the engine draws nothing of the doodad - not the sprite, not
+     the lights round him, not the ice on him, not his rider. Everything
+     else is as it was: he still collides, falls, scores and reads on the
+     HUD. Not in the death tumble, which the player has to see. */
+  function hidden() {
+    return !!ledger.hide && (state === 'play' || state === 'paused');
   }
 
   /* THE THROW, SEEN: three fading copies of him along the way he came,
@@ -8042,7 +8411,7 @@ var PlayScene = (function () {
        like snow on a picture he is part of. Under the HUD on purpose: the
        score, the gauges and the warnings are the game talking, and nothing
        a level paints may get in their way. */
-    if (ice) drawIce(ctx);
+    if (ice && !hidden()) drawIce(ctx);
     if (mom && (state === 'play' || state === 'paused')) drawMom(ctx);
     if (art.drawFront) art.drawFront(ctx, run, state);
     if (flash > 0) { ctx.fillStyle = '#f7e6c0'; ctx.fillRect(0, 0, VW, VH); }
@@ -8079,13 +8448,13 @@ var PlayScene = (function () {
       var wa = ctx.globalAlpha;
       var wk = clamp(warpFlash / 0.18, 0, 1);
       ctx.globalAlpha = wa * wk * 0.55;
-      ctx.fillStyle = '#e9efe4';
+      ctx.fillStyle = warpTint;
       ctx.fillRect(0, 0, VW, VH);
       ctx.globalAlpha = wa;
-      Tint.rect(ctx, 0, 0, VW, 6, '#e9efe4', wk * 12);
-      Tint.rect(ctx, 0, VH - 6, VW, 6, '#e9efe4', wk * 12);
-      Tint.rect(ctx, 0, 0, 6, VH, '#e9efe4', wk * 12);
-      Tint.rect(ctx, VW - 6, 0, 6, VH, '#e9efe4', wk * 12);
+      Tint.rect(ctx, 0, 0, VW, 6, warpTint, wk * 12);
+      Tint.rect(ctx, 0, VH - 6, VW, 6, warpTint, wk * 12);
+      Tint.rect(ctx, 0, 0, 6, VH, warpTint, wk * 12);
+      Tint.rect(ctx, VW - 6, 0, 6, VH, warpTint, wk * 12);
     }
     if (spicyFlash > 0) {
       var fa = ctx.globalAlpha;
@@ -8158,6 +8527,7 @@ var PlayScene = (function () {
       drawSurfHud(ctx);
       if (stunBanner > 0) drawStun(ctx);
       if (nervePop > 0) drawNerve(ctx);
+      if (payNoteT > 0 && payNote) drawPayNote(ctx);
       if (goldPop > 0) drawGold(ctx);
       /* not an `else`: the frame a hider is scared off is very often the frame
          a kernel was caught or burst, so both captions can be up at once -
@@ -8215,6 +8585,17 @@ var PlayScene = (function () {
       ctx.fillStyle = UI.C.shadow;
       ctx.fillRect(x + 1, y + 9, 6, 1);
     }
+  }
+
+  /* and the bay's caption for a plank's own pay (E4, showPayNote) */
+  function drawPayNote(ctx) {
+    if (state === 'entry') return;
+    var k = clamp(payNoteT / 0.9, 0, 1);
+    var ga = ctx.globalAlpha;
+    ctx.globalAlpha = ga * (k > 0.4 ? 1 : k / 0.4);
+    UI.text(ctx, payNote, payNoteX, payNoteY - (1 - k) * 15,
+            { align: 'center', colour: UI.C.ink, shadow: UI.C.shadow });
+    ctx.globalAlpha = ga;
   }
 
   /* the shout for a plank taken close enough to count, thrown where she
@@ -8696,7 +9077,9 @@ var PlayScene = (function () {
      between the last plank and endWarp() cannot print a negative. */
   function drawStay(ctx, y) {
     if (state === 'dead' || state === 'entry') return;
-    UI.text(ctx, 'PLANKS LEFT: ' + Math.max(0, warp.need - warp.scored), VW / 2, y,
+    /* the stay names what it counts: planks on the Chalkboard, walls in
+       the Hum (a warp module's STAY_WORD, 2026-11-13) */
+    UI.text(ctx, (art.STAY_WORD || 'PLANKS') + ' LEFT: ' + Math.max(0, warp.need - warp.scored), VW / 2, y,
             { align: 'center', colour: UI.C.gold, shadow: UI.C.shadow });
   }
 
@@ -9108,6 +9491,18 @@ var PlayScene = (function () {
                                        it from vy: -1 for a live balloon, +1
                                        for everyone and for a popped one */
                                     down: doodad ? down() : 1,
+                                    /* the 2026-11-13 hooks, off the run:
+                                       the bay's physics as the engine
+                                       reads it, the world's clock, the
+                                       ring and where the wrap ghost is,
+                                       this frame's flap, the hide and
+                                       which way up he is drawn */
+                                    phys: doodad ? { g: physK('g', 1), flap: physK('flap', 1),
+                                                     vmax: physK('vmax', 1), drag: physK('drag', 0) } : null,
+                                    tempo: tempo(), wrap: WRAP, ring: RING,
+                                    ghostDy: doodad ? ghostDy() : 0,
+                                    flap: flapNow, hidden: hidden(), flipK: flipK,
+                                    payNote: payNoteT > 0 ? payNote : null,
                                     /* SQUALL off the run: the hold, its
                                        speed, the room's hot multiplier, the
                                        touch pads, the wind's line count and

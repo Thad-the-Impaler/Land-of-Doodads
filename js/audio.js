@@ -692,5 +692,26 @@ var Audio3 = (function () {
      the decoding has to wait for a gesture */
   for (var s in SAMPLES) loadSample(s);
 
-  return { unlock: unlock, play: play, toggleMute: toggleMute, isMuted: isMuted };
+  /* A LEVEL'S OWN SOUNDS. A bay file registers what only it plays at load
+     time - `Audio3.define('creak', function () { Audio3.tone({...}); })` -
+     so a new room never has to edit this file, and two bays built side by
+     side never collide in SFX. tone/noise/note are the same voices every
+     sound above is made of. A name already taken is refused (and said so
+     on the console), because a bay silently re-voicing `hit` for the whole
+     game is the one mistake this cannot be allowed to make. */
+  function define(name, fn) {
+    if (SFX[name] || SAMPLES[name]) {
+      if (window.console) console.warn('Audio3.define: "' + name + '" is taken');
+      return false;
+    }
+    SFX[name] = fn;
+    return true;
+  }
+  function has(name) { return !!(SFX[name] || SAMPLES[name]); }
+
+  return { unlock: unlock, play: play, toggleMute: toggleMute, isMuted: isMuted,
+           define: define, has: has, tone: tone, noise: noise, note: note,
+           /* the clock, for a bay that schedules notes in tempo; null until
+              the first gesture has made a context */
+           now: function () { return ctx ? ctx.currentTime : 0; } };
 })();

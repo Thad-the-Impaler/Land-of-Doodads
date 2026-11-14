@@ -1,9 +1,10 @@
 /* ------------------------------------------------------------------
    Land of Doodads - rooms and levels
 
-   Twenty built bays in four rooms, run in the order they are earned
-   in, each one gated on the one before it: the BACKYARD's five, the
-   LIVING ROOM's five, the DINING ROOM's five and the KITCHEN's five.
+   Twenty-five built bays in five rooms, run in the order they are
+   earned in, each one gated on the one before it: the BACKYARD's five,
+   the LIVING ROOM's five, the DINING ROOM's five, the KITCHEN's five,
+   and since 2026-11-13 HALL + BATH's five.
 
    ONE locked placeholder is left, and it stands to the RIGHT of the
    last real room. The one that used to sit to the LEFT of the Backyard
@@ -1123,6 +1124,75 @@ var Levels = (function () {
     }
   };
 
+  /* ------------------------------------------------------------------
+     ROOMS 5, 6 AND 7 (2026-11-13): HALL + BATH, THE JUNGLE and THE LAB, built
+     together on the owner's "surprise me". The house bends SPACE (the entry,
+     the hall, the closet and the bathroom), then keeps TIME (the second
+     bedroom), then turns into COLOUR (the toy room under its LED strip), and
+     then there is nothing left to bend and you fall out of it, into the Land
+     of the Lost - and under that, the Hum, which is not a level at all but a
+     warp (js/hum.js), the Whiteboard -> Chalkboard grammar.
+
+     Each bay's TUNE lives with its art while the rooms are being built (the
+     bay file exports it); every number in it says why it is what it is. */
+
+  var BENCH_BAY = {
+    id: 'bench',
+    name: 'THE BENCH',
+    code: '5-1',
+    /* no `unlock` of its own: the room's gate is this bay's price */
+    blurb: ['SOMEBODY JUST GOT HOME.', 'THE MIRROR SAW IT COMING.'],
+    art: Bench,
+    tune: Bench.TUNE
+  };
+
+  var COATRACK_BAY = {
+    id: 'coatrack',
+    name: 'THE COAT RACK',
+    code: '5-2',
+    unlock: { room: 'hallbath', level: 'bench', score: 20 },
+    blurb: ['THE COATS ARE SOFT.', 'THE HOOKS ARE NOT.'],
+    art: CoatRack,
+    tune: CoatRack.TUNE
+  };
+
+  var HALLWAY_BAY = {
+    id: 'hallway',
+    name: 'THE HALLWAY',
+    code: '5-3',
+    unlock: { room: 'hallbath', level: 'coatrack', score: 20 },
+    blurb: ['IT IS A SHORT HALLWAY.', 'IT HAS BEEN A WHILE.'],
+    art: Hallway,
+    tune: Hallway.TUNE
+  };
+
+  var HALLCLOSET_BAY = {
+    id: 'hallcloset',
+    name: 'THE HALL CLOSET',
+    code: '5-4',
+    unlock: { room: 'hallbath', level: 'hallway', score: 20 },
+    blurb: ['DO NOT OPEN THIS DOOR.', 'OH. YOU OPENED IT.'],
+    art: HallCloset,
+    tune: HallCloset.TUNE
+  };
+
+  var BATHROOM_BAY = {
+    id: 'bathroom',
+    name: 'THE BATHROOM',
+    code: '5-5',
+    unlock: { room: 'hallbath', level: 'hallcloset', score: 20 },
+    blurb: ['SOMEBODY LEFT A TAP ON.', 'ALL OF THE TAPS, IN FACT.'],
+    art: Bathroom,
+    tune: Bathroom.TUNE
+  };
+
+  var HALLBATH = {
+    id: 'hallbath', name: 'HALL + BATH',
+    unlock: { room: 'kitchen', level: 'dishwasher', score: 20 },
+    levels: [BENCH_BAY, COATRACK_BAY, HALLWAY_BAY, HALLCLOSET_BAY, BATHROOM_BAY],
+    startLevel: 0
+  };
+
   var LOCKED_LEVEL = { id: 'locked', name: '? ? ?', code: '', locked: true,
                        blurb: ['SOMETHING IS BEING BUILT', 'OUT HERE. NOT YET.'] };
 
@@ -1177,6 +1247,7 @@ var Levels = (function () {
     LIVINGROOM,
     DININGROOM,
     KITCHEN,
+    HALLBATH,
     { id: 'locked-b', name: '? ? ?', locked: true, levels: LOCKED_THREE }
   ];
 
@@ -1442,6 +1513,12 @@ var Levels = (function () {
     fridge: FRIDGE,
     cabinets: CABINETS,
     dishwasher: DISHWASHER,
+    hallbath: HALLBATH,
+    bench: BENCH_BAY,
+    coatrack: COATRACK_BAY,
+    hallway: HALLWAY_BAY,
+    hallcloset: HALLCLOSET_BAY,
+    bathroom: BATHROOM_BAY,
     reachedOn: reachedOn, noteScore: noteScore,
     roomOpen: roomOpen, gateMet: gateMet, roomById: roomById,
     levelsOf: levelsOf, keyFor: keyFor,
