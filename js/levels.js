@@ -1,10 +1,11 @@
 /* ------------------------------------------------------------------
    Land of Doodads - rooms and levels
 
-   Thirty built bays in six rooms, run in the order they are earned
-   in, each one gated on the one before it: the BACKYARD's five, the
-   LIVING ROOM's five, the DINING ROOM's five, the KITCHEN's five, and
-   since 2026-11-13 HALL + BATH's and THE JUNGLE's five.
+   Thirty-five built bays in seven rooms, run in the order they are
+   earned in, each one gated on the one before it: the BACKYARD's five,
+   the LIVING ROOM's five, the DINING ROOM's five, the KITCHEN's five,
+   and since 2026-11-13 HALL + BATH's, THE JUNGLE's and THE LAB's five
+   (with THE HUM, which is not a bay, under the Lab's last).
 
    ONE locked placeholder is left, and it stands to the RIGHT of the
    last real room. The one that used to sit to the LEFT of the Backyard
@@ -1236,6 +1237,56 @@ var Levels = (function () {
     tune: Closet.TUNE
   };
 
+  var TOYDESK_BAY = {
+    id: 'toydesk',
+    name: 'THE TOY DESK',
+    code: '7-1',
+    /* no `unlock` of its own: the room's gate is this bay's price */
+    blurb: ['WHATEVER IS THE COLOUR OF', 'THE LIGHT IS NOT THERE.'],
+    art: ToyDesk,
+    tune: ToyDesk.TUNE
+  };
+
+  var DEN_BAY = {
+    id: 'den',
+    name: 'THE DEN',
+    code: '7-2',
+    unlock: { room: 'lab', level: 'toydesk', score: 20 },
+    blurb: ['MARBLES HAVE RIGHT OF WAY.', 'LOOK BOTH WAYS. THEN UP.'],
+    art: Den,
+    tune: Den.TUNE
+  };
+
+  var BED_BAY = {
+    id: 'bed',
+    name: 'THE BED',
+    code: '7-3',
+    unlock: { room: 'lab', level: 'den', score: 20 },
+    blurb: ['THE BED BOUNCES BACK.', 'SO DOES EVERYONE ON IT.'],
+    art: Bed,
+    tune: Bed.TUNE
+  };
+
+  var BRICKCITY_BAY = {
+    id: 'brickcity',
+    name: 'THE BRICK CITY',
+    code: '7-4',
+    unlock: { room: 'lab', level: 'bed', score: 20 },
+    blurb: ['THE CITY BUILDS ITSELF.', 'YOU CARRY THE BRICKS.'],
+    art: BrickCity,
+    tune: BrickCity.TUNE
+  };
+
+  var LOST_BAY = {
+    id: 'lost',
+    name: 'THE LAND OF THE LOST',
+    code: '7-5',
+    unlock: { room: 'lab', level: 'brickcity', score: 20 },
+    blurb: ['WHERE THE OTHER SOCK WENT.', 'DOWN IS A MATTER OF TIME.'],
+    art: Lost,
+    tune: Lost.TUNE
+  };
+
   var HALLBATH = {
     id: 'hallbath', name: 'HALL + BATH',
     unlock: { room: 'kitchen', level: 'dishwasher', score: 20 },
@@ -1247,6 +1298,13 @@ var Levels = (function () {
     id: 'jungle', name: 'THE JUNGLE',
     unlock: { room: 'hallbath', level: 'bathroom', score: 20 },
     levels: [BOOKSHELF_BAY, CORNER_BAY, KEYBOARD_BAY, LECTERN_BAY, CLOSET_BAY],
+    startLevel: 0
+  };
+
+  var LAB = {
+    id: 'lab', name: 'THE LAB',
+    unlock: { room: 'jungle', level: 'closet', score: 20 },
+    levels: [TOYDESK_BAY, DEN_BAY, BED_BAY, BRICKCITY_BAY, LOST_BAY],
     startLevel: 0
   };
 
@@ -1306,6 +1364,7 @@ var Levels = (function () {
     KITCHEN,
     HALLBATH,
     JUNGLE,
+    LAB,
     { id: 'locked-b', name: '? ? ?', locked: true, levels: LOCKED_THREE }
   ];
 
@@ -1583,6 +1642,12 @@ var Levels = (function () {
     keyboard: KEYBOARD_BAY,
     lectern: LECTERN_BAY,
     closet: CLOSET_BAY,
+    lab: LAB,
+    toydesk: TOYDESK_BAY,
+    den: DEN_BAY,
+    bed: BED_BAY,
+    brickcity: BRICKCITY_BAY,
+    lost: LOST_BAY,
     reachedOn: reachedOn, noteScore: noteScore,
     roomOpen: roomOpen, gateMet: gateMet, roomById: roomById,
     levelsOf: levelsOf, keyFor: keyFor,

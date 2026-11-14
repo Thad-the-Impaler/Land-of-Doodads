@@ -1905,24 +1905,31 @@ var Doodads = (function () {
                      watermelon, the Fridge's kimchi and lime juice, the
                      Cabinets' Verve tumbler and pineapple glass and the
                      Dishwasher's hot sauce and lime: EIGHT BAYS SHED BOTH,
-                     and from 2026-11-13 the Hall Closet, the Bathroom, the Corner, the Keyboard and the Closet too: THIRTEEN.
-                     It said TWO until 2026-10-18 (the Floor), THREE until
-                     2026-10-22 (the TV), FOUR until 2026-10-31 (the Kitchen)
-                     and SIX until 2026-11-05 (its last two bays). Count again
-                     when a bay is added.
+                     and from 2026-11-13 nine more - the Hall Closet, the
+                     Bathroom, the Corner, the Keyboard, the Closet, the Toy
+                     Desk, the Bed, the Brick City and the Land of the Lost:
+                     SEVENTEEN. It said TWO until 2026-10-18 (the Floor),
+                     THREE until 2026-10-22 (the TV), FOUR until 2026-10-31
+                     (the Kitchen), SIX until 2026-11-05 (its last two bays)
+                     and EIGHT until 2026-11-13. Count again when a bay is
+                     added.
        hot-and-spun  the Ceiling, the TV, the Counter (Tabasco and mixer
                      heads), the Cabinets (the Verve and the origami fox)
                      and the Dishwasher (hot sauce and a beater) shed a heat
                      AND a spin (the Bar spins but sheds no heat): FIVE BAYS
-                     SHED BOTH, and from 2026-11-13 the Coat Rack, the Bathroom, the Keyboard, the Lectern and the Closet too: TEN. It said TWO until 2026-10-31 and THREE until
-                     2026-11-05.
+                     SHED BOTH, and from 2026-11-13 eight more - the Coat
+                     Rack, the Bathroom, the Keyboard, the Lectern, the
+                     Closet, the Den, the Brick City and the Land of the Lost
+                     (whose Hum hands out a cheese puff and an iced coffee
+                     too): THIRTEEN. It said TWO until 2026-10-31, THREE until
+                     2026-11-05 and FIVE until 2026-11-13.
      Widths at spacing 2 (7n-2): the longest shut form is Crow's, 50 ch and
      348px. Plates are spacing 1 in a 92px pitch. */
   var DEEDS = {
     'hot-and-sour': { price: 'BE HOT AND SOUR AT ONCE',      plate: 'HOT + SOUR',   /* 10 ch, 59px */
-                      hint: 'THIRTEEN BAYS SHED BOTH' },                               /* 20 ch, 119px */
+                      hint: 'SEVENTEEN BAYS SHED BOTH' },                           /* 24 ch, 166px */
     'hot-and-spun': { price: 'BE HOT AND SPINNING AT ONCE',  plate: 'HOT + SPIN',   /* 10 ch, 59px */
-                      hint: 'TEN BAYS SHED BOTH' },                                /* 19 ch, 113px */
+                      hint: 'THIRTEEN BAYS SHED BOTH' },                            /* 23 ch, 159px */
     /* Rocky's: hot, and then caught in a spray arm's jet - only the
        Dishwasher has them, hence ONE BAY */
     'hot-and-rinsed': { price: 'GET HOT. THEN GET SPRAYED',  plate: 'HOT + WET',    /* 25 ch; 9 ch, 53px */
