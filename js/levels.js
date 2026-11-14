@@ -1,10 +1,10 @@
 /* ------------------------------------------------------------------
    Land of Doodads - rooms and levels
 
-   Twenty-five built bays in five rooms, run in the order they are
-   earned in, each one gated on the one before it: the BACKYARD's five,
-   the LIVING ROOM's five, the DINING ROOM's five, the KITCHEN's five,
-   and since 2026-11-13 HALL + BATH's five.
+   Thirty built bays in six rooms, run in the order they are earned
+   in, each one gated on the one before it: the BACKYARD's five, the
+   LIVING ROOM's five, the DINING ROOM's five, the KITCHEN's five, and
+   since 2026-11-13 HALL + BATH's and THE JUNGLE's five.
 
    ONE locked placeholder is left, and it stands to the RIGHT of the
    last real room. The one that used to sit to the LEFT of the Backyard
@@ -1186,10 +1186,67 @@ var Levels = (function () {
     tune: Bathroom.TUNE
   };
 
+  var BOOKSHELF_BAY = {
+    id: 'bookshelf',
+    name: 'THE BOOKSHELF',
+    code: '6-1',
+    /* no `unlock` of its own: the room's gate is this bay's price */
+    blurb: ['THE GLOBE TURNS THE WORLD.', 'THE HOURGLASS DISAGREES.'],
+    art: Bookshelf,
+    tune: Bookshelf.TUNE
+  };
+
+  var CORNER_BAY = {
+    id: 'corner',
+    name: 'THE CORNER',
+    code: '6-2',
+    unlock: { room: 'jungle', level: 'bookshelf', score: 20 },
+    blurb: ['THE PLANTS ARE FAKE.', 'THE GROWING IS REAL.'],
+    art: Corner,
+    tune: Corner.TUNE
+  };
+
+  var KEYBOARD_BAY = {
+    id: 'keyboard',
+    name: 'THE KEYBOARD',
+    code: '6-3',
+    unlock: { room: 'jungle', level: 'corner', score: 20 },
+    blurb: ['THE GAPS ARE THE TUNE.', 'TRY NOT TO HIT A FLAT.'],
+    art: Piano,
+    tune: Piano.TUNE
+  };
+
+  var LECTERN_BAY = {
+    id: 'lectern',
+    name: 'THE LECTERN',
+    code: '6-4',
+    unlock: { room: 'jungle', level: 'keyboard', score: 20 },
+    blurb: ['FOR EVERY FLAP, AN EQUAL', 'AND OPPOSITE CLACK.'],
+    art: Lectern,
+    tune: Lectern.TUNE
+  };
+
+  var CLOSET_BAY = {
+    id: 'closet',
+    name: 'THE CLOSET',
+    code: '6-5',
+    unlock: { room: 'jungle', level: 'lectern', score: 20 },
+    blurb: ['SHIRTS, HANGERS, BOXES.', 'AND YES, A SKELETON.'],
+    art: Closet,
+    tune: Closet.TUNE
+  };
+
   var HALLBATH = {
     id: 'hallbath', name: 'HALL + BATH',
     unlock: { room: 'kitchen', level: 'dishwasher', score: 20 },
     levels: [BENCH_BAY, COATRACK_BAY, HALLWAY_BAY, HALLCLOSET_BAY, BATHROOM_BAY],
+    startLevel: 0
+  };
+
+  var JUNGLE = {
+    id: 'jungle', name: 'THE JUNGLE',
+    unlock: { room: 'hallbath', level: 'bathroom', score: 20 },
+    levels: [BOOKSHELF_BAY, CORNER_BAY, KEYBOARD_BAY, LECTERN_BAY, CLOSET_BAY],
     startLevel: 0
   };
 
@@ -1248,6 +1305,7 @@ var Levels = (function () {
     DININGROOM,
     KITCHEN,
     HALLBATH,
+    JUNGLE,
     { id: 'locked-b', name: '? ? ?', locked: true, levels: LOCKED_THREE }
   ];
 
@@ -1519,6 +1577,12 @@ var Levels = (function () {
     hallway: HALLWAY_BAY,
     hallcloset: HALLCLOSET_BAY,
     bathroom: BATHROOM_BAY,
+    jungle: JUNGLE,
+    bookshelf: BOOKSHELF_BAY,
+    corner: CORNER_BAY,
+    keyboard: KEYBOARD_BAY,
+    lectern: LECTERN_BAY,
+    closet: CLOSET_BAY,
     reachedOn: reachedOn, noteScore: noteScore,
     roomOpen: roomOpen, gateMet: gateMet, roomById: roomById,
     levelsOf: levelsOf, keyFor: keyFor,
