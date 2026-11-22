@@ -352,17 +352,16 @@ var Bookshelf = (function () {
     s.globalCompositeOperation = 'source-over';
     ringUnder(sk, P.boneDark);
     c.drawImage(sk.canvas, cx - 18, SKULL_Y - 1);
-    /* THE HAT: his yellow FEDORA - the crown pinched in two at the top and
-       dented between, straight sides (not a dome: a dome is a hard hat),
+    /* THE HAT: his yellow FEDORA - one crown with straight sides (not a
+       dome: a dome is a hard hat) and only a shallow crease along its top
+       (two rounded lobes with a cleft between read as something else),
        a dark band, a snap brim all the way round. The Closet's, larger. */
     var hat = makeCanvas(52, 24), h = hat.ctx;
-    var CROWN = [[14, 9], [12, 12], [11, 14], [11, 14], [10, 15], [10, 15], [10, 15], [10, 15], [10, 15], [10, 15],
-                 [10, 15], [10, 15], [10, 15], [10, 15], [10, 15]];
-    Jungle.rowsFill(h, CROWN, 1, 1, P.hat);                      /* the left half, and the pinch */
-    var CROWN_R = [[28, 9], [27, 12], [26, 14], [26, 14], [26, 15], [26, 15], [26, 15], [26, 15], [26, 15], [26, 15],
-                   [26, 15], [26, 15], [26, 15], [26, 15], [26, 15]];
-    Jungle.rowsFill(h, CROWN_R, 1, 1, P.hat);                    /* the right half */
-    rect(h, 25, 4, 2, 12, P.hat); rect(h, 25, 4, 2, 2, P.hatShade); rect(h, 25, 6, 1, 5, P.hatShade);   /* the dent between them */
+    var CROWN = [[14, 24], [12, 28], [11, 30], [11, 30], [10, 31], [10, 31], [10, 31], [10, 31], [10, 31], [10, 31],
+                 [10, 31], [10, 31], [10, 31], [10, 31], [10, 31]];
+    Jungle.rowsFill(h, CROWN, 1, 1, P.hat);
+    h.clearRect(25, 1, 3, 1);                                    /* the crease: a dip of one pixel */
+    rect(h, 24, 2, 5, 1, P.hatShade);                            /* and its soft shadow */
     rect(h, 11, 12, 30, 4, '#6a5210');                           /* the band */
     rect(h, 11, 12, 30, 1, '#8a6a10');
     rect(h, 2, 16, 48, 3, P.hat); rect(h, 4, 19, 44, 1, P.hatShade); rect(h, 1, 17, 1, 1, P.hat); rect(h, 50, 17, 1, 1, P.hat);

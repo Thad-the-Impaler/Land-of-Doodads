@@ -725,9 +725,9 @@ under the slats, and obeys the same law, so it has to be reeled in, and every
 flap spent fetching it brings every ball on the screen down too. The first
 hangs at the 9th plank, then one every fourteen to seventeen; from the
 **30th** it hangs between the two balls of a parted pair. The print on the
-wall is black and white, an office: Baby in a shirt and tie leans back with his
-feet on the desk under a big clock, and Crow hangs upside down from the ceiling,
-watching him.
+wall is his own drawing, pixelated, in black and white: a cup monster glares
+over the cubicle wall at a bored round doodad slumped in an office chair, with
+the monitor on the desk and the clock on the wall.
 
 **FRANK** was in the Closet, in a yellow fedora and a white coat. From **3**
 the white hangers on the rail swing out round a loop and come back - the loop
