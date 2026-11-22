@@ -38,46 +38,48 @@
    other - and hooks itself back on the rail. The loop is laid so your
    line through the gaps is inside it at both passes (see THE LOOP).
 
-   AND AT TWELVE, BONES: the skeleton model from the corner of the
+   AND AT EIGHT, FRANK: the skeleton model from the corner of the
    room, yellow fedora and white coat, hanging on a hanger of his own.
    He keeps station at the right of the picture, BEHIND the lane and
    dimmer than anything in it, where no doodad can fly (they turn back
    at x 304; he hangs at 404), and the stacks pass in front of him. He
    cannot be touched and cannot touch: he CONDUCTS. Every bar of eight
    beats he counts three and makes a move on four -
-     TOSS (12)       a hanger of his own, on a tighter loop
-     DUET (18)       two hangers on one loop, half a lap apart
-     RIBS (20)       he plays three ribs like a xylophone and flings
+     TOSS (8)        a hanger of his own, on a tighter loop
+     DUET (12)       two hangers on one loop, a quarter-lap apart
+     RIBS (15)       he plays three ribs like a xylophone and flings
                      them, one a beat, out and back along three dotted
                      leaves that bracket your line
-     HEADS UP (26)   he bowls his own skull, hat on: bounces along the
+     HEADS UP (19)   he bowls his own skull, hat on: bounces along the
                      floor, a clonk off the left edge, and home low
-     FALL APART (30, then every thirty seconds)
+     FALL APART (23, then every twenty-six seconds)
                      he collapses in a heap with a slide-whistle; his
                      bones skitter out along the carpet and shoot back
                      up to the rail one a beat, left to right, on a
                      rising scale, each from a spot shown two beats
                      early. ONE BEAT IS MISSING: that column is lit, and
-                     nothing comes up it. He reassembles a part a bone,
-                     bows, and the hangers on the rail applaud.
+                     nothing comes up it. He reassembles a part a bone
+                     (his head goes on backwards; he turns it round),
+                     bows, throws you his hat, and the hangers on the
+                     rail applaud.
    After the first FALL APART it is the ENCORE: two moves to a bar and
    the loops tighter.
 
    LETHAL: a hanger, rib, skull or bone IN FLIGHT - white, hard-edged,
-   dark-outlined, spinning. HARMLESS: Bones, the dotted paths, the
+   dark-outlined, spinning. HARMLESS: Frank, the dotted paths, the
    lit insides, the hooks on the rail, a thing still in its tell. Every
    thrown thing is a `drop` with `shot`, moved only by stepDrop from its
    own numbers: so Pepper's lines trace the true path, the heat cooks
    one it touches, Saddam can flick one, a spare life clears them all,
    and Buster's tape rewinds them. The conductor's own state (the beat,
-   the bar, Bones's pose) is on the ledger and is theatre: nothing
+   the bar, Frank's pose) is on the ledger and is theatre: nothing
    lethal is timed off it once thrown.
 
    SOUNDS are this file's own (Audio3.define, 'closet.*'), played only
    through run.ledger.cry and a born thing's `cry`.
 
    MEASURED: see the table over TUNE at the foot of the file. Headless
-   hooks: Closet.tally(), Closet.force('toss'|'duet'|'ribs'|'skull'|
+   hooks: Closet.tally(), Closet.force('frank'|'toss'|'duet'|'ribs'|'skull'|
    'fall'|'encore'|'off').
 ------------------------------------------------------------------ */
 'use strict';
@@ -118,7 +120,7 @@ var Closet = (function () {
     robotTin: '#3f9a94', robotTinLit: '#7fd0c4', robotTinDark: '#236660',
     robot: '#e8e8e4', robotShade: '#aeb1b3', robotRed: '#c8423a', robotDark: '#3c4047', lens: '#16181c', lensLit: '#7fe0ff',
     helmet: '#a9aaa6', sheet: '#d8d6cf', pileGreen: '#2f4a35', pilePink: '#d9a3ac', pack: '#1f1e22',
-    /* Bones, already dimmed toward the wall: he is BEHIND the lane */
+    /* Frank, already dimmed toward the wall: he is BEHIND the lane */
     bone: '#fbf7e8', boneShade: '#bdb18c', boneEdge: '#3a2a18', hat: '#ffd21e', hatShade: '#d9a514',
     coat: '#f4ecd2', coatShade: '#c4b48a', lining: '#5a4a34',
     /* the thrown things: full white, hard-edged */
@@ -148,7 +150,7 @@ var Closet = (function () {
     ceil:    ['▲ THE RAIL ▲', 'IT ENDS THE RUN'],
     drop:    ['▼ LOOSE THINGS ▼', 'BLOCKS, SOCKS, A HANGER'],
     hangers: ['RED HANGERS COME BACK', 'FLY INSIDE THE LOOP'],
-    bones:   ['BONES', 'HE WAS IN THE CLOSET'],
+    frank:   ['FRANK', 'HE WAS IN THE CLOSET'],
     duet:    ['DUET', 'TWO ON ONE LOOP'],
     ribs:    ['RIBS', 'KEEP OFF THE DOTTED LINES'],
     skull:   ['HEADS UP', 'HIS. ALONG THE FLOOR'],
@@ -269,8 +271,9 @@ var Closet = (function () {
      between), its braces, and the striped shadow it lays on the wall */
   function wireShelf(c, x0, x1, y, braces) {
     var x, i;
-    for (i = 0; i < 12; i++) rect(c, x0 + 2, y + 5 + i, x1 - x0 - 2, 1, rgba(P.shadow, 0.20 * (1 - i / 12)));
-    for (x = x0 + 4; x < x1; x += 6) rect(c, x, y + 5, 1, 13, rgba(P.shadow, 0.14));
+    /* (a soft band, as in the photographs: the ticks that used to stand
+       in it were a picket fence at the game's size) */
+    for (i = 0; i < 14; i++) rect(c, x0 + 2, y + 5 + i, x1 - x0 - 2, 1, rgba(P.shadow, 0.24 * (1 - i / 14)));
     for (i = 0; i < braces.length; i++) {
       var bx = braces[i];
       pline(c, bx, y + 4, bx, y + 24, 2, P.wire);
@@ -299,24 +302,24 @@ var Closet = (function () {
     oval(c, x + (w >> 1), y + 8, 5, 2, P.binSlot);
   }
 
-  /* one garment on the far rail, EDGE-ON: a hook over the rod, the hump
-     of a shoulder, and now and then the sleeve hanging down its near side */
-  function sliver(c, x, w, y0, y1, body, shade, pat, sleeve) {
-    var m = x + (w >> 1);
-    rect(c, m, y0 - 7, 1, 7, P.hanger); rect(c, m - 1, y0 - 8, 3, 1, P.hanger); rect(c, m - 2, y0 - 7, 1, 2, P.hanger);
-    rect(c, x + 2, y0, w - 4, 1, P.hanger);
-    rect(c, x + 2, y0 + 1, w - 4, 1, body); rect(c, x + 1, y0 + 2, w - 2, 2, body);
-    rect(c, x, y0 + 4, w, y1 - y0 - 4, body);
-    rect(c, x + w - 2, y0 + 3, 2, y1 - y0 - 3, shade);
-    rect(c, x, y0 + 4, 1, y1 - y0 - 4, shade);
+  /* one garment on the far rail, EDGE-ON, as the row really hangs
+     (IMG_0757, 0760): shoulder to shoulder, no wall between one and the
+     next, each on a chunky white hanger whose hook stands over the rod
+     and whose shoulder shows white along the top of the cloth. Flat cloth
+     with one lit edge and one shaded side - a row of thin speckled sticks
+     read as a barcode at the game's size - and a dark line down its left
+     where it tucks behind its neighbour. */
+  function garment(c, x, w, y0, y1, body, shade, pat) {
+    var m = x + (w >> 1), edge = mix(body, P.outline, 0.55);
+    rect(c, m, y0 - 8, 2, 7, P.hanger); rect(c, m - 2, y0 - 9, 4, 1, P.hanger); rect(c, m - 2, y0 - 8, 1, 2, P.hanger);
+    rect(c, m + 1, y0 - 7, 1, 6, P.hangerShade);
+    rect(c, x + 3, y0 - 1, w - 6, 1, P.hanger); rect(c, x + 1, y0, w - 2, 1, P.hanger);
+    rect(c, x + 1, y0 + 1, w - 2, 1, body); rect(c, x, y0 + 2, w, y1 - y0 - 2, body);
+    rect(c, x + 1, y0 + 2, 2, y1 - y0 - 4, mix(body, '#ffffff', 0.16));
+    rect(c, x + w - 3, y0 + 2, 3, y1 - y0 - 2, shade);
     rect(c, x, y1 - 2, w, 2, shade);
     if (pat) pat(c, x, w, y0 + 4, y1);
-    if (sleeve) {
-      /* the sleeve: narrower, shorter, a cuff */
-      var sw = Math.max(4, w - 5), sy = y0 + 6 + sleeve;
-      rect(c, x + 1, y0 + 6, 1, sleeve, shade); rect(c, x + sw, y0 + 6, 1, sleeve, shade);
-      rect(c, x + 1, sy, sw, 2, shade); rect(c, x + 2, sy - 1, sw - 2, 1, mix(body, '#ffffff', 0.25));
-    }
+    rect(c, x, y0 + 2, 1, y1 - y0 - 2, edge); rect(c, x, y1 - 1, w, 1, edge);
   }
 
   /* THE SHELVING AND EVERYTHING ON IT (0.70), the closet unrolled: the
@@ -339,8 +342,8 @@ var Closet = (function () {
     /* ---------------- THE BACK WALL: the high shelf */
     var SY = 72;
     /* the bowl's round shadow, striped by the wires over it (IMG_0758) */
-    oval(c, 104, SY + 34, 15, 13, rgba(P.shadow, 0.22));
-    for (x = 91; x < 118; x += 4) rect(c, x, SY + 22, 1, 25, rgba(P.wallLit, 0.30));
+    oval(c, 112, SY + 21, 14, 12, rgba(P.shadow, 0.17));
+    for (x = 101; x < 126; x += 5) rect(c, x, SY + 12, 1, 20, rgba(P.wallLit, 0.20));
     wireShelf(c, 8, 262, SY, [26, 140, 244]);
     /* a white box behind, the blue box lying on it tipped */
     boxed(c, 62, SY - 24, 26, 10, P.enamelWhite, P.wireShade);
@@ -363,19 +366,27 @@ var Closet = (function () {
     rect(c, 197, SY - 24, 50, 3, P.black);
     /* three spare hangers hooked on the wire, and the cap under them */
     for (i = 0; i < 3; i++) farHanger(c, 40 + i * 7, SY + 4, i === 1 ? P.hangerShade : P.hanger);
-    oval(c, 66, SY + 32, 9, 8, P.black); rect(c, 58, SY + 36, 20, 4, P.blackLit); rect(c, 65, SY + 20, 2, 6, P.black);
+    /* (a cap, hung by its strap, side-on: the crown, its button, the peak
+       out to one side - IMG_0758) */
+    rect(c, 62, SY + 17, 1, 8, P.black);
+    oval(c, 63, SY + 31, 8, 7, P.black); rect(c, 55, SY + 32, 17, 6, P.black);
+    rect(c, 62, SY + 23, 3, 1, P.blackLit); rect(c, 59, SY + 26, 1, 10, P.blackLit); rect(c, 66, SY + 26, 1, 10, P.blackLit);
+    rect(c, 56, SY + 36, 15, 2, P.blackLit);
+    rect(c, 70, SY + 36, 10, 2, P.black); rect(c, 72, SY + 38, 8, 1, P.blackLit);
     /* the dry-cleaner's bunch on the next wire along, their paper covers blank */
     for (i = 0; i < 4; i++) farHanger(c, 196 + i * 6, SY + 4, i % 2 ? P.hangerShade : P.hanger);
     rect(c, 190, SY + 13, 28, 12, '#f4f2ea'); rect(c, 190, SY + 24, 28, 1, P.hamperShade); rect(c, 194, SY + 17, 14, 1, P.enamel);
 
     /* ---------------- the cube unit, wood-look, two by three */
     var UX = 124, UY = 138, UW = 86;
-    rect(c, UX, UY, UW, FLOOR - UY, P.woodDark);
+    /* (weathered grey-brown, as it is: round 1 had it near black) */
+    rect(c, UX, UY, UW, FLOOR - UY, mix(P.wood, P.woodDark, 0.45));
     rect(c, UX - 2, UY, UW + 4, 4, P.wood); rect(c, UX - 2, UY, UW + 4, 1, P.woodLit);
     for (i = 0; i < 16; i++) rect(c, UX + (hash(i * 5 + 3) % (UW - 8)), UY + 1 + (i % 3), 5 + (hash(i) % 6), 1, P.woodGrain);
     for (var row = 0; row < 3; row++) for (var col = 0; col < 2; col++) {
       var qx = UX + 4 + col * 41, qy = UY + 6 + row * 33;
-      rect(c, qx, qy, 37, 29, mix(P.woodDark, P.black, 0.55));
+      rect(c, qx, qy, 37, 29, mix(P.woodDark, P.black, 0.32));
+      rect(c, qx, qy, 37, 3, mix(P.woodDark, P.black, 0.5));
       rect(c, qx - 1, qy + 29, 39, 2, P.wood); rect(c, qx - 1, qy + 29, 39, 1, P.woodGrain);
       if (row === 0 && col === 0) farBin(c, qx + 1, qy + 2, 35, 27, true);
       else if (row === 0 && col === 1) {
@@ -415,7 +426,7 @@ var Closet = (function () {
     pline(c, UX + 72, TY - 22, UX + 88, TY - 28, 1, '#9aa66a'); pline(c, UX + 72, TY - 20, UX + 90, TY - 16, 1, '#9aa66a');
     rect(c, UX + 53, TY - 33, 9, 5, P.enamel);
     rect(c, UX + 53, TY - 18, 42, 9, P.black);
-    Font.draw(c, 'DOODADS', UX + 74, TY - 17, { scale: 1, colour: P.gold, align: 'center' });
+    Font.draw(c, 'DOOBRIX', UX + 74, TY - 17, { scale: 1, colour: P.gold, align: 'center' });
     /* the brick puzzle in its black tray, leaning on the box */
     boxed(c, UX + 58, TY - 7, 32, 7, P.black, P.blackLit);
     var PZ = [P.puzB, P.puzY, P.puzR, P.puzR, P.puzY, P.puzB];
@@ -430,14 +441,25 @@ var Closet = (function () {
     rect(c, HX - 8, HY, 82, 5, P.hamper); rect(c, HX - 8, HY + 5, 82, 1, P.hamperShade);
     rect(c, HX - 8, HY, 82, 1, '#ffffff'); rect(c, HX + 66, HY + 6, 6, FLOOR - HY - 6, P.hamperShade);
     rect(c, HX + 2, HY + 14, 56, 1, P.hamperShade);
+    rect(c, HX - 6, HY + 6, 1, FLOOR - HY - 6, P.hamperShade);
+    /* the black strap loop hanging over its lid's lip (IMG_0762) */
+    rect(c, HX + 22, HY + 4, 1, 6, P.black); rect(c, HX + 27, HY + 4, 1, 6, P.black); rect(c, HX + 22, HY + 10, 6, 1, P.black);
     oval(c, HX + 20, HY - 7, 20, 7, P.sheet); oval(c, HX + 10, HY - 9, 9, 6, '#e6e4de');   /* folded sheets */
     for (i = 0; i < 5; i++) rect(c, HX + 6 + i * 7, HY - 6 + (i % 2), 5, 1, '#bdbbb4');
     oval(c, HX + 52, HY - 8, 16, 8, P.pileGreen); rect(c, HX + 40, HY - 3, 30, 3, P.pilePink);
     rect(c, HX + 44, HY - 12, 12, 2, mix(P.pileGreen, '#ffffff', 0.18));
     /* the black roller bag with its silver handle, and the backpack by it */
-    boxed(c, 220, FLOOR - 38, 26, 38, P.pack, P.black); rect(c, 222, FLOOR - 36, 22, 2, P.blackLit);
-    rect(c, 228, FLOOR - 30, 3, 18, P.foil); rect(c, 235, FLOOR - 30, 3, 18, P.foil); rect(c, 228, FLOOR - 32, 10, 2, P.foil);
-    oval(c, 256, FLOOR - 13, 9, 13, '#3b2a1f'); rect(c, 250, FLOOR - 22, 12, 3, '#6a4a2c'); oval(c, 256, FLOOR - 9, 5, 5, '#241a14');
+    /* (the bag's handle stands up out of it; the backpack is black, with
+       its grab loop and a pocket - IMG_0757, bottom right) */
+    rect(c, 227, FLOOR - 44, 2, 14, P.foil); rect(c, 237, FLOOR - 44, 2, 14, P.foil); rect(c, 226, FLOOR - 46, 14, 3, P.black);
+    rect(c, 227, FLOOR - 45, 12, 1, P.blackLit);
+    rect(c, 221, FLOOR - 31, 24, 31, P.black); rect(c, 220, FLOOR - 29, 26, 27, P.black);
+    rect(c, 221, FLOOR - 30, 24, 28, P.pack); rect(c, 222, FLOOR - 30, 22, 2, P.blackLit);
+    rect(c, 224, FLOOR - 22, 18, 1, P.blackLit); rect(c, 224, FLOOR - 22, 1, 14, P.blackLit); rect(c, 241, FLOOR - 22, 1, 14, P.blackLit); rect(c, 224, FLOOR - 9, 18, 1, P.blackLit);
+    rect(c, 222, FLOOR - 2, 5, 2, P.black); rect(c, 239, FLOOR - 2, 5, 2, P.black);
+    oval(c, 257, FLOOR - 12, 9, 12, P.black); oval(c, 257, FLOOR - 12, 8, 11, P.pack);
+    rect(c, 254, FLOOR - 27, 1, 4, P.black); rect(c, 259, FLOOR - 27, 1, 4, P.black); rect(c, 254, FLOOR - 28, 6, 1, P.black);
+    rect(c, 252, FLOOR - 19, 10, 1, P.blackLit); oval(c, 257, FLOOR - 7, 5, 4, P.black); rect(c, 253, FLOOR - 10, 9, 1, P.blackLit);
 
     /* ---------------- THE SIDE WALL: its shelf, and what stands on it */
     var ZY = 92;
@@ -445,25 +467,31 @@ var Closet = (function () {
     /* the grey bowl of a helmet */
     oval(c, 312, ZY - 9, 19, 9, P.helmet); rect(c, 294, ZY - 16, 37, 3, mix(P.helmet, '#ffffff', 0.4));
     rect(c, 298, ZY - 6, 16, 2, P.robotRed); rect(c, 294, ZY - 2, 37, 2, mix(P.helmet, P.black, 0.3));
-    /* THE TOY ROBOT, as a generic tin toy: a square head with two round
-       eyes and a grille, an aerial, a boxy teal body with a yellow chest
-       plate and a dial, pincer arms, two square feet. Nobody's droid. */
-    var RX = ROBOT_X;
-    rect(c, RX - 9, ZY - 4, 7, 4, P.robotDark); rect(c, RX + 3, ZY - 4, 7, 4, P.robotDark);
-    rect(c, RX - 7, ZY - 10, 4, 6, P.robotShade); rect(c, RX + 4, ZY - 10, 4, 6, P.robotShade);
-    boxed(c, RX - 11, ZY - 30, 23, 21, P.robotTin, P.robotTinDark);
-    rect(c, RX - 10, ZY - 29, 21, 1, P.robotTinLit);
-    boxed(c, RX - 7, ZY - 26, 15, 9, P.boxYellow, P.robotTinDark);
-    oval(c, RX - 3, ZY - 22, 2, 2, P.robotRed); rect(c, RX + 2, ZY - 24, 4, 1, P.robotDark); rect(c, RX + 2, ZY - 22, 4, 1, P.robotDark); rect(c, RX + 2, ZY - 20, 4, 1, P.robotDark);
-    rect(c, RX - 7, ZY - 14, 15, 2, P.robotTinDark);
-    rect(c, RX - 16, ZY - 27, 5, 3, P.robotShade); rect(c, RX - 17, ZY - 27, 2, 12, P.robotShade); rect(c, RX - 19, ZY - 16, 6, 2, P.robotRed);
-    rect(c, RX + 12, ZY - 27, 5, 3, P.robotShade); rect(c, RX + 16, ZY - 27, 2, 12, P.robotShade); rect(c, RX + 14, ZY - 16, 6, 2, P.robotRed);
-    rect(c, RX - 2, ZY - 33, 5, 3, P.robotShade);
-    boxed(c, RX - 9, ZY - 47, 19, 15, P.robot, P.robotShade);
+    /* THE TOY ROBOT, in the colours of the one on his shelf (IMG_0759,
+       0760): a white dome with a red cap, a pale grey barrel, two blue
+       legs. Drawn as a plain toy - a dome, a drum, two lamps - with nobody's
+       panels or marks on it. Its two lamps are where they always were
+       (ROBOT_X, ROBOT_LENS_Y): they blink the count-in. */
+    var RX = ROBOT_X, RB = '#2f55b0', RBl = '#5f86dc', RBd = '#1d3572';
+    /* the legs, behind the barrel: a shoulder each, a long shin, a foot */
+    rect(c, RX - 15, ZY - 27, 6, 22, RB); rect(c, RX + 10, ZY - 27, 6, 22, RB);
+    rect(c, RX - 15, ZY - 27, 2, 22, RBl); rect(c, RX + 14, ZY - 27, 2, 22, RBd);
+    rect(c, RX - 17, ZY - 5, 9, 5, RB); rect(c, RX + 9, ZY - 5, 9, 5, RB);
+    rect(c, RX - 17, ZY - 5, 9, 1, RBl); rect(c, RX + 9, ZY - 5, 9, 1, RBl); rect(c, RX - 17, ZY - 1, 9, 1, RBd); rect(c, RX + 9, ZY - 1, 9, 1, RBd);
+    /* the dome: a tall white cap of a head, red on top */
+    oval(c, RX, ZY - 32, 10, 17, P.robotShade); oval(c, RX, ZY - 32, 9, 16, P.robot);
+    rect(c, RX - 4, ZY - 48, 9, 3, P.robotRed); rect(c, RX - 6, ZY - 45, 13, 1, P.robotRed); rect(c, RX - 2, ZY - 49, 5, 1, P.robotRed);
+    rect(c, RX - 3, ZY - 48, 4, 1, '#e8776c');
+    rect(c, RX + 5, ZY - 43, 3, 9, P.robotShade);
     oval(c, RX - 4, ROBOT_LENS_Y, 2, 2, P.lens); oval(c, RX + 5, ROBOT_LENS_Y, 2, 2, P.lens);
-    rect(c, RX - 5, ZY - 37, 11, 1, P.robotDark); rect(c, RX - 5, ZY - 35, 11, 1, P.robotDark);
-    rect(c, RX, ZY - 53, 1, 6, P.robotDark); oval(c, RX, ZY - 54, 1, 1, P.robotRed);
-    rect(c, RX - 11, ZY - 42, 2, 4, P.robotRed); rect(c, RX + 10, ZY - 42, 2, 4, P.robotRed);
+    rect(c, RX - 9, ZY - 36, 19, 1, P.robotShade); rect(c, RX - 3, ZY - 38, 7, 1, P.robotRed);
+    /* the barrel */
+    boxed(c, RX - 9, ZY - 33, 19, 30, P.robot, P.robotShade);
+    rect(c, RX - 8, ZY - 32, 3, 28, '#ffffff'); rect(c, RX + 6, ZY - 32, 3, 28, P.robotShade);
+    rect(c, RX - 4, ZY - 29, 9, 5, P.robotShade); rect(c, RX - 3, ZY - 28, 3, 3, P.robotDark);
+    rect(c, RX - 4, ZY - 21, 9, 1, P.robotShade); rect(c, RX - 4, ZY - 18, 9, 1, P.robotShade);
+    rect(c, RX - 4, ZY - 14, 4, 6, P.robotRed); rect(c, RX + 1, ZY - 14, 4, 6, P.robotShade);
+    rect(c, RX - 7, ZY - 4, 15, 4, P.robotDark); rect(c, RX - 7, ZY - 4, 15, 1, P.robotShade);
     /* the pale green box, leaning; the red-and-yellow box; the blue art box */
     boxed(c, 386, ZY - 42, 26, 42, P.boxGreen, P.boxGreenDark);
     boxed(c, 389, ZY - 39, 20, 36, P.boxGreen, P.boxGreenDark);
@@ -471,8 +499,9 @@ var Closet = (function () {
     boxed(c, 416, ZY - 24, 30, 24, P.boxRed, mix(P.boxRed, P.black, 0.5));
     rect(c, 438, ZY - 23, 7, 22, P.boxYellow); oval(c, 426, ZY - 12, 6, 7, P.enamelWhite);
     boxed(c, 450, ZY - 36, 52, 36, P.boxBlueLit, P.boxBlue);
-    rect(c, 451, ZY - 35, 50, 12, P.enamelWhite);
-    Font.draw(c, 'DOODADS', 476, ZY - 33, { scale: 1, colour: P.boxBlue, align: 'center' });
+    rect(c, 451, ZY - 35, 50, 18, P.enamelWhite);
+    Font.draw(c, 'FLAPPING', 476, ZY - 34, { scale: 1, colour: P.boxBlue, align: 'center' });
+    Font.draw(c, 'IN ART', 476, ZY - 26, { scale: 1, colour: P.boxBlue, align: 'center' });
     for (i = 0; i < 9; i++) oval(c, 456 + i * 5, ZY - 9 - (hash(i * 3) % 6), 4, 3, i % 2 ? '#ffffff' : '#9fc0ee');
     /* the black box with the gold print, the speaker, the white bowl */
     boxed(c, 508, ZY - 27, 40, 27, P.black, P.blackLit);
@@ -484,39 +513,67 @@ var Closet = (function () {
     /* the rail under it, and the garments EDGE-ON: the real row, first to last */
     var RY = ZY + 10;
     rect(c, CORNER + 18, RY, BACK_W - CORNER - 34, 2, P.wire); rect(c, CORNER + 18, RY + 2, BACK_W - CORNER - 34, 1, P.wireShade);
+    /* THE ROW, ONCE, as it hangs in the photographs, first to last: the
+       lime strap; the shirt with the snowmen on it, broad, the first thing
+       anyone sees in this closet; the navy blazer; two white shirts; the
+       grey marl; the olive; the cream fleece; the maroon; two greys; and
+       the black quilted jacket, the longest. Then the rail's great bunch
+       of EMPTY white hangers (IMG_0759), the pale garment bag, and the
+       last dark coats in the corner. No garment is here twice. */
     var snowPat = function (cc, sx, w, y0, y1) {
-      for (var yy = y0 + 4; yy < y1 - 4; yy += 7) {
-        var o = (yy / 7 | 0) % 2 ? 2 : 6;
-        rect(cc, sx + o, yy, 3, 2, P.carrot); rect(cc, sx + ((o + 5) % (w - 3)), yy + 3, 2, 2, P.snowman);
+      for (var yy = y0 + 2, n = 0; yy < y1 - 9; yy += 9, n++) {
+        for (var xx = sx + 3 + (n % 2) * 6; xx < sx + w - 7; xx += 12) {
+          oval(cc, xx + 2, yy + 3, 2, 2, P.snowShade); oval(cc, xx + 3, yy + 2, 2, 2, P.snowShade);
+          oval(cc, xx + 2, yy + 2, 2, 2, P.snowman); rect(cc, xx + 1, yy + 1, 1, 1, P.coal); rect(cc, xx + 3, yy + 1, 1, 1, P.coal);
+          rect(cc, xx + 2, yy + 3, 4, 1, P.carrot); rect(cc, xx + 5, yy + 6, 3, 2, P.carrot);
+        }
       }
     };
     var quiltPat = function (cc, sx, w, y0, y1) {
-      for (var yy = y0 + 3; yy < y1 - 2; yy += 6) { pline(cc, sx + 1, yy, sx + w - 2, yy + 4, 1, P.quiltLit); }
+      for (var yy = y0 - 8; yy < y1 - 2; yy += 9) {
+        for (var k = 0; k < w - 4; k++) {
+          var ya = yy + (k >> 1), yb = yy + 9 - (k >> 1);
+          if (ya > y0 && ya < y1 - 3) rect(cc, sx + 2 + k, ya, 1, 1, P.quiltLit);
+          if (yb > y0 && yb < y1 - 3 && k % 2) rect(cc, sx + 2 + k, yb, 1, 1, P.quiltLit);
+        }
+      }
     };
-    var marlPat = function (cc, sx, w, y0, y1) {
-      for (var n = 0; n < (y1 - y0) * w / 5; n++) rect(cc, sx + 1 + (hash(n * 3 + sx) % (w - 2)), y0 + 1 + (hash(n * 11 + sx) % (y1 - y0 - 2)), 1, 1, n % 2 ? P.marlLit : P.marlDark);
+    var marlPat = function (cc, sx, w, y0, y1) {       /* a few soft flecks in rows: marl, not static */
+      for (var yy = y0 + 3, n = 0; yy < y1 - 4; yy += 5, n++) rect(cc, sx + 3 + ((n * 5) % Math.max(1, w - 8)), yy, 3, 1, P.marlLit);
+    };
+    var cuffPat = function (cc, sx, w, y0, y1) {       /* the fleece's ribbed hem */
+      for (var xx = sx + 2; xx < sx + w - 3; xx += 2) rect(cc, xx, y1 - 7, 1, 5, '#c9c2a8');
+    };
+    var weavePat = function (cc, sx, w, y0, y1) {      /* the blazer's hopsack, sparse */
+      for (var yy = y0 + 2; yy < y1 - 3; yy += 4) for (var xx = sx + 3 + ((yy >> 2) % 2) * 2; xx < sx + w - 4; xx += 4) rect(cc, xx, yy, 1, 1, P.navyLit);
     };
     var W1 = '#f1efe8', W1s = '#cfcdc4', W2 = '#e9e6dc', W2s = '#c6c3b8';
-    var ROW = [  /* x, w, bottom, body, shade, pattern, sleeve */
-      [290, 5, 208, P.strap, mix(P.strap, P.black, 0.3), null, 0],
-      [297, 15, 218, P.snow, P.snowShade, snowPat, 26], [313, 12, 204, P.navy, P.navyDark, null, 70],
-      [326, 9, 198, W1, W1s, null, 0], [336, 10, 208, W2, W2s, null, 64],
-      [347, 12, 194, P.marl, P.marlDark, marlPat, 60], [360, 11, 202, P.olive, mix(P.olive, P.black, 0.35), null, 0],
-      [372, 8, 190, P.maroon, mix(P.maroon, P.black, 0.4), null, 0], [381, 10, 206, '#ebe7da', '#c9c5b6', null, 66],
-      [392, 16, 222, P.quilt, P.quiltDark, quiltPat, 74],
-      [409, 9, 196, '#8f918f', '#6c6e6c', marlPat, 0], [419, 8, 186, W1, W1s, null, 0],
-      [444, 10, 204, '#3f4a4c', '#2a3234', null, 60], [455, 12, 212, P.marl, P.marlDark, marlPat, 0],
-      [468, 9, 192, '#55575c', '#3a3c40', null, 0], [478, 14, 216, P.quilt, P.quiltDark, quiltPat, 70],
-      [493, 8, 188, '#7b7f85', '#5a5d62', null, 0], [502, 11, 206, P.olive, mix(P.olive, P.black, 0.35), null, 62],
-      [514, 9, 198, W2, W2s, null, 0], [524, 13, 214, P.navy, P.navyDark, null, 72],
-      [562, 10, 200, P.maroon, mix(P.maroon, P.black, 0.4), null, 0], [573, 12, 210, P.marl, P.marlDark, marlPat, 64],
-      [586, 9, 194, W1, W1s, null, 0], [596, 15, 220, P.snowShade, mix(P.snowShade, P.black, 0.25), null, 68],
-      [612, 9, 202, '#3f4a4c', '#2a3234', null, 0]
+    /* the lime strap with its black marks, hanging from the first hanger */
+    rect(c, 290, RY + 4, 5, 104, P.strap); rect(c, 294, RY + 4, 1, 104, mix(P.strap, P.black, 0.3));
+    for (i = 0; i < 4; i++) { rect(c, 291, RY + 22 + i * 24, 3, 2, P.black); rect(c, 292, RY + 25 + i * 24, 2, 1, P.black); }
+    var ROW = [  /* width, bottom, body, shade, pattern */
+      [26, 214, P.snow, P.snowShade, snowPat], [18, 206, P.navy, P.navyDark, weavePat],
+      [14, 200, W1, W1s, null], [13, 204, W2, W2s, null],
+      [16, 196, P.marl, P.marlDark, marlPat], [15, 204, P.olive, mix(P.olive, P.black, 0.35), null],
+      [17, 198, '#e6dfc8', '#c4bc9f', cuffPat], [11, 192, P.maroon, mix(P.maroon, P.black, 0.4), null],
+      [13, 190, '#8f918f', '#6c6e6c', null], [13, 200, '#55575c', '#3a3c40', null],
+      [24, 222, P.quilt, P.quiltDark, quiltPat]
     ];
-    for (i = 0; i < ROW.length; i++) sliver(c, ROW[i][0], ROW[i][1], RY + 8, ROW[i][2], ROW[i][3], ROW[i][4], ROW[i][5], ROW[i][6]);
-    /* the bunches of empty hangers between them, hooks over the rod */
-    for (i = 0; i < 3; i++) farHanger(c, 430 + i * 5, RY - 1, i % 2 ? P.hangerShade : P.hanger);
-    for (i = 0; i < 4; i++) farHanger(c, 540 + i * 6, RY - 1, i % 2 ? P.hangerShade : P.hanger);
+    /* hung back to front, so each tucks behind the one before it */
+    var gx = 296, GX = [];
+    for (i = 0; i < ROW.length; i++) { GX.push(gx); gx += ROW[i][0] - 1; }
+    for (i = ROW.length - 1; i >= 0; i--) garment(c, GX[i], ROW[i][0], RY + 8, ROW[i][1], ROW[i][2], ROW[i][3], ROW[i][4]);
+    /* the bunch of empty hangers: twenty-two of them, packed */
+    for (i = 21; i >= 0; i--) {
+      farHanger(c, gx + 12 + i * 4, RY, mix(P.wallDeep, P.shadow, 0.5));      /* each one's own shade, so white reads on cream */
+      farHanger(c, gx + 12 + i * 4, RY - 1, i % 3 === 1 ? P.hangerShade : P.hanger);
+    }
+    /* the pale garment bag, and the last coats in the corner */
+    var bx = gx + 108;
+    garment(c, bx + 34, 14, RY + 8, 208, '#2b2f3a', '#1b1e26', null);
+    garment(c, bx + 21, 14, RY + 8, 198, '#3f4a4c', '#2a3234', null);
+    garment(c, bx, 22, RY + 8, 178, '#dcdad2', '#b9b7ae', null);
+    rect(c, bx + 10, RY + 12, 1, 62, '#c9c7be');                                /* its zip */
     c.restore();
 
     /* behind the lane: a fifth of the way to the wall, the painted pixels only */
@@ -751,7 +808,7 @@ var Closet = (function () {
     return out;
   }
 
-  /* THE SKULL IN ITS FEDORA, 15x18: Bones's own (dim, `far`) and
+  /* THE SKULL IN ITS FEDORA, 15x18: Frank's own (dim, `far`) and
      the one he bowls (white, outlined). */
   function paintSkull(c, x, y, far, hat, jaw) {
     var bone = far ? P.bone : P.flyBone, shade = far ? P.boneShade : P.flyShade, dark = far ? P.boneEdge : P.outline;
@@ -765,6 +822,27 @@ var Closet = (function () {
     rect(c, x + 3, jy, 9, 2, bone); rect(c, x + 4, jy + 2, 7, 1, shade);
     for (var i = 0; i < 4; i++) rect(c, x + 4 + i * 2, jy, 1, 2, dark);
     if (hat) paintHat(c, x, y, far);
+  }
+  /* THE BACK OF HIS HEAD (FALL APART's last part goes on the wrong way
+     round): the same cranium with no face on it - no sockets, no nose, no
+     teeth; the seam up the back of a skull, and the stub of the neck
+     where the jaw should be. And the head SIDE-ON, for the one moment it
+     is being twisted round to the front. Both his own (dim, behind the
+     lane); the hat goes on over either as it always does. */
+  function paintSkullBack(c, x, y) {
+    rect(c, x + 2, y + 6, 11, 9, P.bone); rect(c, x + 1, y + 8, 13, 5, P.bone);
+    rect(c, x + 11, y + 7, 2, 7, P.boneShade); rect(c, x + 2, y + 13, 11, 2, P.boneShade);
+    rect(c, x + 7, y + 7, 1, 5, P.boneEdge);                                   /* the seam */
+    rect(c, x + 6, y + 12, 1, 1, P.boneEdge); rect(c, x + 8, y + 12, 1, 1, P.boneEdge);
+    rect(c, x + 5, y + 13, 1, 1, P.boneEdge); rect(c, x + 9, y + 13, 1, 1, P.boneEdge);
+    rect(c, x + 6, y + 15, 3, 3, P.bone); rect(c, x + 8, y + 15, 1, 3, P.boneShade);   /* the neck */
+  }
+  function paintSkullSide(c, x, y) {
+    rect(c, x + 4, y + 6, 8, 9, P.bone); rect(c, x + 3, y + 8, 10, 5, P.bone);
+    rect(c, x + 10, y + 7, 2, 7, P.boneShade);
+    rect(c, x + 4, y + 9, 3, 3, P.boneEdge); rect(c, x + 3, y + 12, 1, 2, P.boneEdge);
+    rect(c, x + 4, y + 15, 6, 2, P.bone); rect(c, x + 5, y + 17, 5, 1, P.boneShade);
+    rect(c, x + 5, y + 15, 1, 2, P.boneEdge); rect(c, x + 7, y + 15, 1, 2, P.boneEdge);
   }
   /* HIS HAT: the yellow fedora of the photograph (and of 6-1's portrait
      of him) - a pinched crown, a darker band, a brim all the way round,
@@ -851,7 +929,7 @@ var Closet = (function () {
      loop can be. Its INSIDE IS LIT (the one safe place); its ring is dots
      nine pixels apart, every third one bright, and the three baked phases
      make the bright ones march the way the hanger will go. */
-  var LOOP_A = 150, LOOP_BS = [42, 38, 36, 32], LOOP_PAD = 3;
+  var LOOP_A = 150, LOOP_BS = [54, 52, 48], LOOP_PAD = 3;
   function bakeLoop(b) {
     var W = LOOP_A * 2 + 1 + LOOP_PAD * 2, H = b * 2 + 1 + LOOP_PAD * 2, cx = LOOP_A + LOOP_PAD, cy = b + LOOP_PAD;
     var fill = makeCanvas(W, H), i, p, y;
@@ -889,7 +967,7 @@ var Closet = (function () {
     else { ctx.fillStyle = rgba(P.outline, 0.6); ctx.fillRect(x - 1, y - 1, 4, 4); ctx.fillStyle = P.dotDim; ctx.fillRect(x, y, 2, 2); }
   }
 
-  /* BONES'S OWN PARTS, dim (he is behind the lane): his ribcage in
+  /* FRANK'S OWN PARTS, dim (he is behind the lane): his ribcage in
      the open white coat - with none, one, two or three ribs missing - and
      his pelvis. His limbs are drawn live, as lines. */
   var TORSO_W = 31, TORSO_H = 44;
@@ -1006,6 +1084,11 @@ var Closet = (function () {
       var at = [0, 0.1, 0.19, 0.3, 0.38, 0.5, 0.58, 0.7];
       for (var k = 0; k < at.length; k++) Audio3.noise({ freq: 1900 + (k % 2) * 500, dur: 0.035, vol: 0.14, q: 1.6, delay: at[k] });
     });
+    /* his head turned round to the front: a ratchet of three quick clicks
+       up into the bow's chord */
+    D('twist', function () {
+      for (var k = 0; k < 3; k++) { Audio3.noise({ freq: 1500 + k * 500, dur: 0.025, vol: 0.16, q: 3, delay: k * 0.045 }); xylo(392 + k * 131, 0.1, k * 0.045); }
+    });
     D('hat', function () { Audio3.tone({ from: 520, to: 980, dur: 0.1, type: 'sine', vol: 0.16 }); });
     D('catch', function () { Audio3.tone({ from: 700, to: 500, dur: 0.05, type: 'triangle', vol: 0.12 }); });
   })();
@@ -1026,20 +1109,20 @@ var Closet = (function () {
   var K_BLOCK = 0, K_SOCK = 1, K_LOOSE = 2, K_HANGER = 3, K_RIB = 4, K_SKULL = 5, K_BONE = 6;
   var LOOP_V = 260;                                    /* a hanger's pace round its loop */
   var HANG_R = 6;                                      /* half a hanger, for clearances */
-  var RIB_DUR = 1.4, RIB_EX = 26, RIB_BULGE = 3, RIB_OFF = 38, RIB_FAR = 100;
-  var SK_VX = 200, SK_BACK = 300, SK_G = 900, SK_R = 8, SK_LOW = 24;
+  var RIB_DUR = 1.4, RIB_EX = 26, RIB_BULGE = 3, RIB_OFF = 52, RIB_FAR = 100;
+  var SK_VX = 200, SK_BACK = 300, SK_G = 900, SK_R = 8, SK_LOW = 24, SK_CLEAR = 20;
   var COLS = 9, COL_X0 = 50, COL_DX = 33, BONE_V = 430, BONE_TELL = 1.0;
 
   /* THE RUNNING COUNT, for the headless checks: reset on a fresh ledger. */
   var tl = {}, TOT = {};
-  var SUMS = ['time', 'bars', 'rail', 'toss', 'duet', 'ribs', 'skull', 'falls', 'bones', 'hats', 'tight', 'ribsRefused', 'restBars', 'encoreBars', 'held',
+  var SUMS = ['time', 'bars', 'rail', 'toss', 'duet', 'ribs', 'skull', 'falls', 'bones', 'hats', 'bowHats', 'tight', 'ribsRefused', 'restBars', 'encoreBars', 'held',
               'hitRail', 'hitToss', 'hitDuet', 'hitRib', 'hitSkull', 'hitBone', 'hitOther'];
   function resetTally() {
     /* every run this session, added up (a harness run is many lives), and the last one on its own */
     for (var i = 0; i < SUMS.length; i++) TOT[SUMS[i]] = (TOT[SUMS[i]] || 0) + (tl[SUMS[i]] || 0);
     TOT.runs = (TOT.runs || 0) + 1;
     tl = { time: 0, bars: 0, rail: 0, toss: 0, duet: 0, ribs: 0, skull: 0, falls: 0, bones: 0, hats: 0,
-           tight: 0, ribsRefused: 0, restBars: 0, encoreBars: 0, held: 0, bonesAt: -1, fallAt: -1, encoreAt: -1,
+           tight: 0, ribsRefused: 0, restBars: 0, encoreBars: 0, held: 0, bowHats: 0, frankAt: -1, fallAt: -1, encoreAt: -1, safeX: -1,
            hitRail: 0, hitToss: 0, hitDuet: 0, hitRib: 0, hitSkull: 0, hitBone: 0, hitOther: 0 };
   }
   resetTally();
@@ -1111,7 +1194,7 @@ var Closet = (function () {
 
   /* THE LOOP, laid. It is 300 long and fixed to the screen, its middle 74
      px ahead of him (so its far end is behind him and its near end well
-     short of Bones); its height is `b` either side of `cy`. The
+     short of Frank); its height is `b` either side of `cy`. The
      hanger passes his column twice: once along one arc, once along the
      other. WHICH ARC FIRST, AND HOW HIGH, are chosen here so that his line
      is inside the loop at both passes - over the arc that goes under him,
@@ -1149,15 +1232,22 @@ var Closet = (function () {
   }
   function throwLoop(S, obstacles, run, kind) {
     var rail = kind === 1, duet = kind === 3;
-    var b = rail ? 42 : (S.encore ? 32 : (duet ? 38 : 36));
-    var tell = rail ? 1.0 : COUNT_IN, half = arcTime(b, Math.PI);
+    /* EVERY LOOP IS TALLER THAN ONE FLAP. A doodad holding a line bobs 48
+       px; between the two arcs at his column there is 2 x 0.87b less the
+       hanger and himself (34). At 54 / 52 / 48 that is 60 / 56 / 50 px:
+       "fly inside the loop" can be obeyed. (At round 1's 42 / 36 / 32 it
+       was 39 / 29 / 22, and could only be crossed.) A duet's second
+       hanger is a QUARTER-lap behind the first: half a lap put four
+       crossings 0.4 s apart and hit one doodad in two. */
+    var b = rail ? 54 : (S.encore ? 48 : (duet ? 54 : 52));
+    var tell = rail ? 1.0 : COUNT_IN, lag = arcTime(b, Math.PI) / 2;
     var ox = rail ? 352 : Math.round(S.fx) - 24, oy = rail ? CEIL + 9 : HY0 + 30;
-    var pl = planLoop(obstacles, run, tell, b, ox, oy, duet ? [0, half] : [0]);
+    var pl = planLoop(obstacles, run, tell, b, ox, oy, duet ? [0, lag] : [0]);
     if (pl.tight) tl.tight++;
     addHold(S, pl.cy - pl.slack, pl.cy + pl.slack, S.t + pl.end);
     run.born.push(makeHanger({ kind: kind, name: rail ? 'rail' : (duet ? 'duet' : 'toss'), ox: ox, oy: oy, tell: tell,
                                dir: pl.dir, cx: pl.cx, cy: pl.cy, b: b, lead: true, rail: rail, cry: rail ? 'closet.rattle' : undefined }));
-    if (duet) run.born.push(makeHanger({ kind: kind, name: 'duet', ox: Math.round(S.fx) - 12, oy: HY0 + 108, tell: tell + half,
+    if (duet) run.born.push(makeHanger({ kind: kind, name: 'duet', ox: Math.round(S.fx) - 12, oy: HY0 + 108, tell: tell + lag,
                                          dir: pl.dir, cx: pl.cx, cy: pl.cy, b: b }));
     if (rail) tl.rail++; else if (duet) tl.duet++; else tl.toss++;
     return true;
@@ -1165,8 +1255,11 @@ var Closet = (function () {
 
   /* RIBS. Three leaves from his chest, one a beat. Two bracket his line
      (RIB_OFF over it and under it where they cross his column) and the
-     third goes wide on the roomier side. Refused when the stacks that
-     will pass him while they fly do not agree on a line to within 30. */
+     third goes wide on the roomier side. RIB_OFF leaves more than one
+     flap of room between the two (a doodad holding a line bobs 48 px: at
+     38 the bracket was thinner than that, and three ribs in four hit).
+     Refused - he throws a hanger instead - when the stacks that will pass
+     him while they fly do not agree on a line to within 16. */
   function throwRibs(S, obstacles, run) {
     var px = run.px, ox = Math.round(S.fx) - 6, oy = HY0 + 44, pts = [], i;
     var fp = clamp((ox - px) / (ox - RIB_EX), 0.05, 1), s1 = Math.asin(fp) / Math.PI;
@@ -1175,8 +1268,11 @@ var Closet = (function () {
       linePts(obstacles, run, COUNT_IN + i * BEAT + RIB_DUR * (1 - s1), pts);
     }
     var lo = minOf(pts), hi = maxOf(pts);
-    if (hi - lo > 30) { tl.ribsRefused++; return false; }
-    var mid = clamp((lo + hi) / 2, CEIL + 62, FLOOR - 62);
+    if (hi - lo > 16) { tl.ribsRefused++; return false; }
+    /* (and when his line is too near the rail or the carpet for a rib to
+       pass on both sides of it: a bracket pushed off his line is no bracket) */
+    var mid = (lo + hi) / 2;
+    if (mid < CEIL + RIB_OFF + 14 || mid > FLOOR - RIB_OFF - 14) { tl.ribsRefused++; return false; }
     var ys = [mid + (mid <= 133 ? RIB_FAR : -RIB_FAR), mid - RIB_OFF, mid + RIB_OFF];
     for (i = 0; i < 3; i++) {
       var ex = RIB_EX, ey = oy + (ys[i] - oy) * (ox - ex) / Math.max(1, ox - px);
@@ -1201,9 +1297,9 @@ var Closet = (function () {
     var px = run.px, ox = Math.round(S.fx) - 16, oy = HY0 + 66, pts = [];
     var tp = COUNT_IN + (ox - px) / SK_VX;
     linePts(obstacles, run, tp - 0.2, pts); linePts(obstacles, run, tp + 0.25, pts);
-    /* as tall as will just clear him flying level on his line: a doodad
-       sagging under it at that moment is under a skull */
-    var room = FLOOR - 2 * SK_R - 5 - (run.hr || 11) - maxOf(pts);
+    /* as tall as will clear him on his line with SK_CLEAR to spare: he
+       bobs, and at 5 a doodad sagging at that moment was under a skull */
+    var room = FLOOR - 2 * SK_R - SK_CLEAR - (run.hr || 11) - maxOf(pts);
     var a0 = Math.round(clamp(room, 18, 118));
     var seq = [a0, Math.round(a0 * 0.62), Math.round(a0 * 0.4)];
     var x1 = Math.min(ox - 30, px + hopLen(a0) / 2);
@@ -1212,7 +1308,7 @@ var Closet = (function () {
                     spicy: false, gold: false, broken: 0, spin: 0, spinRate: -9, tell: COUNT_IN, ph: 0, hop: -1,
                     a0: seq[0], a1: seq[1], a2: seq[2], hatOn: S.hat === 1,
                     burst: [P.flyBone, P.hardHat], landCry: '', splat: 0.25 });
-    addHold(S, 0, FLOOR - 2 * SK_R - 5 - (run.hr || 11) - a0, S.t + tp + 0.5);
+    addHold(S, 0, FLOOR - 2 * SK_R - SK_CLEAR - (run.hr || 11) - a0, S.t + tp + 0.5);
     tl.skull++;
     return true;
   }
@@ -1228,17 +1324,27 @@ var Closet = (function () {
   /* FALL APART, beat by beat from its first (k). Sixteen beats: two bars. */
   function fallBeat(S, k, obstacles, run, L) {
     if (k === 2) {
-      /* the missing beat: a column or two from where he is, never his own */
+      /* the missing beat: the column NEXT to his, never his own - one step
+         to the side, on a side he can reach (they turn back at 32 and 304) */
       var c0 = clamp(Math.round((run.px - COL_X0) / COL_DX), 0, COLS - 1), opts = [], d;
-      for (d = -2; d <= 2; d++) if (d !== 0 && c0 + d >= 0 && c0 + d < COLS) opts.push(c0 + d);
+      for (d = -1; d <= 1; d += 2) if (colX(c0 + d) >= 44 && colX(c0 + d) <= 292) opts.push(c0 + d);
       S.safe = choose(opts);
+      tl.safeX = colX(S.safe);
     }
     /* every bone is on its spot at once, and each knows its beat */
     if (k === 2) for (var bi = 0; bi < COLS; bi++) if (bi !== S.safe) { run.born.push(makeBone(bi, 2 * BEAT + bi * BEAT)); tl.bones++; }
     if (k >= 4 && k <= 12) S.asm++;
-    if (k === 13) { S.asm = 99; cry(L, S, 'closet.bow'); S.swv += 2.2; S.bloom = 1; }
+    if (k === 13) { S.asm = 99; cry(L, S, 'closet.twist'); cry(L, S, 'closet.bow'); S.swv += 2.2; S.bloom = 1; }
+    if (k === 14 && S.hat === 1 && !S.goldUp) {
+      /* THE BOW PAYS: the hat he has just tipped, he throws - the bay's own
+         +5 fedora, to whoever is still flying when the bones have stopped */
+      var hat = makeFaller(Math.round(S.fx) - 4, false, true, -100);
+      hat.y = HY0 + 12; hat.vx = 22; hat.cry = 'closet.hat';
+      run.born.push(hat);
+      S.hat = 0; S.hatBack = S.n + 9; tl.hats++; tl.bowHats++;
+    }
     if (k === 14) { cry(L, S, 'closet.clap'); S.clap = 1.6; if (!S.encore) { S.encore = true; say(S, 'encore'); tl.encoreAt = +S.t.toFixed(1); } }
-    if (k >= 16) { S.fa0 = -1; S.safe = -1; S.mode = 0; S.nextFall = S.t + FALL_EVERY; return true; }
+    if (k >= 16) { S.fa0 = -1; S.safe = -1; tl.safeX = -1; S.mode = 0; S.nextFall = S.t + FALL_EVERY; return true; }
     return false;
   }
 
@@ -1275,8 +1381,8 @@ var Closet = (function () {
     if (S.on === 0) {
       if (b !== 0) return;
       if (pace >= FORE_AT || S.force) {
-        S.on = 1; S.onT = S.t; S.swv = 1.6; say(S, 'bones'); cry(L, S, 'closet.knock');
-        tl.bonesAt = +S.t.toFixed(1);
+        S.on = 1; S.onT = S.t; S.swv = 1.6; say(S, 'frank'); cry(L, S, 'closet.knock');
+        tl.frankAt = +S.t.toFixed(1);
       } else if (pace >= HANG_AT && calm && S.hangers === 0) {
         throwLoop(S, obstacles, run, 1);
         if (!S.wHang) { S.wHang = true; say(S, 'hangers'); }
@@ -1328,6 +1434,10 @@ var Closet = (function () {
       if (S.force === 9) { S.encore = true; S.force = 0; }
     }
     S.t += dt; S.mt += dt; tl.time = S.t;
+    /* A QUIET SKY while he lies in a heap: nine lit columns are a reading
+       test, and a sock coming down the one safe column in the middle of
+       it is nobody's idea of fair. The drop timer waits where it was. */
+    L.holdDrops = S.fa0 >= 0;
     if (S.clap > 0) S.clap -= dt;
     /* THE HOUSE LIGHTS: down when he is on, lower while he lies in a heap, a bloom on the bow */
     S.dark = approach(S.dark, S.on === 0 ? 0 : (S.fa0 >= 0 && S.n - S.fa0 < 13 ? 1.35 : 1), dt * 1.2);
@@ -1535,7 +1645,7 @@ var Closet = (function () {
     return out;
   }
 
-  /* ============================================================ BONES, DRAWN
+  /* ============================================================ FRANK, DRAWN
 
      On the room layer, after the shelving and BEFORE the stacks: he is
      behind the lane, every stack passes in front of him, and his colours
@@ -1554,7 +1664,7 @@ var Closet = (function () {
   }
   var CONDUCT = [[-30, 58], [-39, 45], [-22, 44], [-30, 31]];
   var J4 = [0, 0, 0, 0];
-  function drawBones(ctx, S) {
+  function drawFrank(ctx, S) {
     if (!S || S.on === 0) return;
     var hx = Math.round(S.fx), th = S.sw, ca = Math.cos(th), sa = Math.sin(th);
     if (hx > VW + 60) return;
@@ -1617,7 +1727,9 @@ var Closet = (function () {
       baton = false;
       if (mt < 1.0) { lx = -7; ly = 20 - (mt > 0.5 ? 5 : 0); rx = 7; ry = ly; }
       else { var q = ease((mt - 1.0) / 0.4); lx = -7 + (-16 + 7) * q; ly = 15 + (66 - 15) * q; }
-    } else if (falling && k >= 13) { lx = -6; ly = 6; baton = false; }       /* the bow: he tips his hat */
+    } else if (falling && k === 12) { lx = -5 + (bp < 0.5 ? 0 : 3); ly = 3; baton = false; }   /* he scratches his hat: something is wrong */
+    else if (falling && k === 13 && bp < 0.3) { lx = -11; ly = 17; rx = 11; ry = 17; baton = false; }   /* both hands, and round it comes */
+    else if (falling && k >= 13) { lx = -6; ly = 6; baton = false; }       /* the bow: he tips his hat */
     if (S.mourn && !falling) { lx = -3; ly = 44; baton = false; }             /* hat to his chest */
     if (asm >= 6) {
       reach(-11, 35 + bob, lx, ly, 15, 15, 1, J4);
@@ -1639,8 +1751,15 @@ var Closet = (function () {
     var held = m === M_SKULL && mt < COUNT_IN;
     if (held) { if (mt < 0.5) { sdx = -8; } else if (mt < 1.0) { sdx = -8; sdy -= 5; } else { var q2 = ease((mt - 1.0) / 0.4); sdx = -8 + (-17 + 8) * q2; sdy = 4 + (56 - 4) * q2; } }
     if (falling && k >= 13) lift = 4;
+    /* HIS HEAD GOES ON BACKWARDS. The skull is the last part home, and it
+       lands facing the wall: two beats of the back of his head (the hat
+       goes on it all the same), then on the bow's beat he takes it in
+       both hands and turns it round - side-on for a moment - to face us. */
+    var skullTile = T.fskull[0][jaw];
+    if (falling && asm < 99 && (k === 11 || k === 12)) skullTile = T.fskullBack;
+    else if (falling && k === 13 && bp < 0.3) skullTile = T.fskullSide;
     if (asm >= 8 && (held || !S.headOut)) {
-      blit(T.fskull[0][jaw], sdx - 2, sdy);
+      blit(skullTile, sdx - 2, sdy);
       if (hatOn && !(S.mourn && !falling)) blit(T.fhat, sdx - 2, sdy - lift);
       else if (hatOn) blit(T.fhat, -12, 38 + bob);
     } else if (asm >= 8) {
@@ -1674,7 +1793,7 @@ var Closet = (function () {
         var rx = ROBOT_X - off; if (rx < -20) rx += BACK_W;
         if (rx < VW + 10) { rect(ctx, rx - 5, ROBOT_LENS_Y - 1, 3, 3, P.lensLit); rect(ctx, rx + 4, ROBOT_LENS_Y - 1, 3, 3, P.lensLit); }
       }
-      drawBones(ctx, S);
+      drawFrank(ctx, S);
     }
   }
   function drawCeiling(ctx, scroll) {
@@ -1691,7 +1810,7 @@ var Closet = (function () {
   var MENU_S = { on: 2, fx: FX0, sw: 0.04, t: 0.3, n: 0, mode: 0, mt: 9, fa0: -1, asm: 99, hat: 1, headOut: 0, ribsOut: 0 };
   function drawMenuBackdrop(ctx, scroll) {
     drawBackdrop(ctx, scroll, null, null);
-    drawBones(ctx, MENU_S);
+    drawFrank(ctx, MENU_S);
     drawCeiling(ctx, scroll); drawFloor(ctx, scroll);
   }
 
@@ -1742,18 +1861,18 @@ var Closet = (function () {
     var t = frames[frameOf(spin, frames.length)];
     blitBelowCeil(ctx, t.canvas, Math.round(x) - (t.w >> 1), Math.round(y) - (t.h >> 1));
   }
+  /* (A GIFT GLOWS, and the glow is the house's: the engine lays it behind
+     every power-up drop in this room - `giftGlow` - so the sprites here
+     wear none of their own. Nothing lethal in this closet has a light.) */
   function drawGift(ctx, ob, g) {
     var x = Math.round(ob.x), y = Math.round(ob.y), a = ob.age || 0;
     if (g === 'patch') {
-      if (y > CEIL + 4) glow(ctx, x, y, 14, 'rgba(255,224,138,0.5)', 'rgba(240,114,44,0.22)', 'rgba(240,114,44,0)');
       blitBelowCeil(ctx, T.patch.canvas, x - 8, y - 8);
     } else if (g === 'hat') {
-      if (y > CEIL + 4) glow(ctx, x, y, 13, 'rgba(255,240,122,0.45)', 'rgba(255,210,30,0.18)', 'rgba(255,210,30,0)');
       spr(ctx, T.hatGift, Math.sin(a * 5) * 0.5, x, y);
     } else if (g === 'shrunk') {
       blitBelowCeil(ctx, T.shrunk.canvas, x - 8, y - 7 + Math.round(Math.sin(a * 6)));
     } else {
-      if (y > CEIL + 4) glow(ctx, x, y, 15, 'rgba(215,168,255,0.5)', 'rgba(160,91,214,0.2)', 'rgba(160,91,214,0)');
       spr(ctx, T.hangerSpin, ob.spin, x, y);
     }
   }
@@ -1827,7 +1946,9 @@ var Closet = (function () {
     if (ob.fk >= K_HANGER) { drawThrown(ctx, ob); return; }
     if (ob.fk === K_BLOCK) spr(ctx, T.block[ob.shape || 0], ob.spin, ob.x, ob.y);
     else if (ob.fk === K_SOCK) spr(ctx, T.sock, ob.spin, ob.x, ob.y);
-    else spr(ctx, T.hangerRed, looseSpin(ob), ob.x, ob.y);
+    /* a hanger that simply fell off the rail is the closet's own WHITE:
+       red is Frank's, and red comes back */
+    else spr(ctx, T.hanger, looseSpin(ob), ob.x, ob.y);
   }
   /* on the carpet: a faller's shadow; a bone waiting on its spot (in the
      floor band, where nothing can touch it) */
@@ -1848,7 +1969,7 @@ var Closet = (function () {
     if (g) return;
     if (ob.fk === K_BLOCK) ctx.drawImage(T.block[ob.shape || 0][(ob.shape || 0) * 4 % TURN_N].canvas, x - 11, FLOOR - 13);
     else if (ob.fk === K_SOCK) ctx.drawImage(T.sock[0].canvas, x - 9, FLOOR - 11);
-    else ctx.drawImage(T.hangerRed[0].canvas, x - HANGER_H, FLOOR - 21);
+    else ctx.drawImage(T.hanger[0].canvas, x - HANGER_H, FLOOR - 21);
   }
 
   /* THE OVERLAY: FALL APART's theatre on the carpet and in its lit column */
@@ -1901,7 +2022,7 @@ var Closet = (function () {
 
   /* ============================================================ THE COVER
 
-     The shelving going by, Bones on his hanger between the shirts
+     The shelving going by, Frank on his hanger between the shirts
      tipping his fedora, one white hanger looping round the doodad. The
      scenery is the bay's own baked sheets at the card's scale; nothing
      here rolls dice or keeps a clock but S.t. */
@@ -1921,7 +2042,7 @@ var Closet = (function () {
       rect(ctx, S.x, S.y, S.w, S.h, P.wall);
       rect(ctx, S.x, S.top, S.w, Math.round(S.lane * 0.4), rgba(P.wallLit, 0.35));
       for (var x = S.x - off; x < S.x + S.w; x += tw) scaled(ctx, T.things.canvas, 0, 0, BACK_W, LANE, x, S.top, k);
-      /* Bones, keeping station at the right; he tips his hat every other second */
+      /* Frank, keeping station at the right; he tips his hat every other second */
       var f = T.coverFore[(S.t % 2.4) < 0.7 ? 1 : 0];
       scaled(ctx, f.canvas, 0, 0, f.w, f.h, S.x + S.w - Math.round(64 * k) - 2, S.top - Math.round(4 * k), k * 1.25);
     },
@@ -2033,49 +2154,59 @@ var Closet = (function () {
     T.ribs = []; for (i = 0; i < 4; i++) T.ribs.push(bakeTorso(i, false, true));
     T.pelvis = bakePelvis();
     T.fskull = [[bakeFarSkull(false, false), bakeFarSkull(false, true)]];
+    m = makeCanvas(17, 19); paintSkullBack(m.ctx, 1, 0); T.fskullBack = outlined(m, P.boneEdge);
+    m = makeCanvas(17, 19); paintSkullSide(m.ctx, 1, 0); T.fskullSide = outlined(m, P.boneEdge);
     m = makeCanvas(17, 9); paintHat(m.ctx, 1, 0, true); T.fhat = outlined(m, P.boneEdge);
     T.heap = bakeHeap();
-    /* Bones for the cover, standing still: hat on, and hat tipped */
+    /* Frank for the cover, standing still: hat on, and hat tipped */
     T.coverFore = [];
     for (i = 0; i < 2; i++) {
       var f = makeCanvas(64, 150), S = { on: 2, fx: 40, sw: i ? 0.12 : 0.03, t: i ? 0.05 : 0.3, n: 14, mode: i ? M_FALL : 0, mt: 9, fa0: i ? 0 : -1, asm: 99, hat: 1, headOut: 0, ribsOut: 0 };
       f.ctx.translate(0, -CEIL + 10);
-      drawBones(f.ctx, S);
+      drawFrank(f.ctx, S);
       T.coverFore.push(f);
     }
   }
 
   /* ============================================================ THE TUNE
 
-     The finale of the Jungle, pitched at the Dishwasher's weight.
-     MEASURED, headless, the shared harness's stock pilot (it threads the
-     gaps, never dodges, never steers):
-       lives 0, 60 s    see REPORT.md for the table after the last pass:
-                        about 2.6-3 hits a minute (the Dishwasher 3.25)
-       lives 99, 90 s   about 12.8 (the Dishwasher 12.3)
-       the conductor    rail hangers from 3, Bones at 8, DUET 12, RIBS 15,
+     The finale of the Jungle. MEASURED, headless, the shared harness's
+     stock pilot (it threads the gaps, never dodges, never steers):
+       lives 0, 60 s    about 1.6 hits a minute over twelve seeds, best
+                        scores 9-50 (round 1: 2.7, best 14-20, and never
+                        once as far as FALL APART)
+       lives 99, 90 s   about 9 (round 1: 13.3)
+       per throw        toss about 1 in 5, duet 1 in 4, ribs 1 in 5, the
+                        skull 1 in 14, at top speed, for a pilot that
+                        holds its line; FALL APART 0 in 8 for one that
+                        steps to the SAFE column
+       the conductor    rail hangers from 3, Frank at 8, DUET 12, RIBS 15,
                         HEADS UP 19, FALL APART 23 and every 26 s after.
-                        No loop has ever had to be laid `tight`.
        speed    116 -> 180;  gap 104 -> 82 (never under 82 beneath a
                 killing rail);  spacing 228 -> 186
-       drops    from 3, 1.8 s -> 0.95: sparser than the Dishwasher's - the
-                air here is already full of what he throws
-       gifts    the patch .055, the shrunk shirt .045, the purple hanger
-                .04, a fedora off the shelf .02 (his own is thrown by the
-                Bones, about one throw in five); the turtle .028 */
+       drops    from 5, 3.0 s -> 1.9: LESS FALLS HERE than anywhere else
+                this deep in the house (round 1: from 3, 1.8 -> 0.95, and
+                the fallers were the bay's biggest killer) - the air is
+                already full of what he throws - and nothing falls at all
+                while he lies in a heap
+       gifts    per drop the patch .09, the shrunk shirt .07, the purple
+                hanger .065, a fedora off the shelf .032: the same gifts a
+                minute as before, out of fewer drops. His own fedora is
+                knocked off about one throw in five, and thrown to you on
+                every bow; the turtle .028 */
   var TUNE = {
     speedStart: 116, speedMax: 180, speedRamp: 0.85,
     gapStart: 104, gapMin: 82, gapRamp: 0.31,
     spacingStart: 228, spacingMin: 186, spacingRamp: 0.44,
     gapDrift: 52,
     spikeScore: 1e9, spikeChance: 0, spikeChanceMax: 0,
-    dropScore: 3, dropEvery: 1.8, dropEveryMin: 0.95, dropEveryRamp: 0.03,
+    dropScore: 5, dropEvery: 3.0, dropEveryMin: 1.9, dropEveryRamp: 0.03,
     dropAheadMin: 110, dropAheadMax: 220, dropFallMin: 4, dropFallMax: 30,
-    spicyChance: 0.055, sourChance: 0.045, whirlChance: 0.04, goldChance: 0.02,
+    spicyChance: 0.09, sourChance: 0.07, whirlChance: 0.065, goldChance: 0.032,
     boonChance: 0.028, boonGap: 10
   };
 
-  var FORCE = { bones: M_TOSS, toss: M_TOSS, duet: M_DUET, ribs: M_RIBS, skull: M_SKULL, fall: M_FALL, encore: 9 };
+  var FORCE = { frank: M_TOSS, bones: M_TOSS, toss: M_TOSS, duet: M_DUET, ribs: M_RIBS, skull: M_SKULL, fall: M_FALL, encore: 9 };
 
   return {
     P: P, FX: FX, WARN: WARN, PREVIEW: PREVIEW, COVER: COVER, tiles: T,

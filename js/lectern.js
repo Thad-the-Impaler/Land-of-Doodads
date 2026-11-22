@@ -35,9 +35,19 @@
 
    ONLY GIFTS FALL HERE. The balls are the bay's loose things, so the
    engine's drop timer is slow and everything it sheds is a present: the
-   red marker with its cap off (the heat), the sand tray's little rake
-   (the spin), a golden marble from the marble game (+5). The spare life
-   is the smallest wooden house.
+   sand tray's little rake (the spin), a golden marble from the marble
+   game (+5). The spare life is the smallest wooden house.
+
+   AND ONE GIFT DOES NOT FALL: REEL IT IN. The red marker with its cap off
+   (the heat) hangs on a thread of its own, tucked up under the slats, and
+   it obeys the bay's one law like everything else here: every flap brings
+   it down a notch, a glide winds it back. So for once the thumb WANTS to
+   flap - and every flap spent fetching the marker brings every ball on
+   the screen down with it. Catch it and the balls just pulled low are the
+   ones a hot doodad knocks into the slats. The first hangs in a span of
+   its own at plank 9, then one every fourteen to seventeen; from 30 it
+   hangs between the two balls of a parted pair. It is a real `drop`, so
+   the engine's catch, heat and gift glow are all its own; stepDrop moves it.
 
    The lid is the loft bed's rail and slats and KILLS; the floor is the
    desk and kills.
@@ -139,6 +149,13 @@ var Lectern = (function () {
                                            lowest pixel is row 61, above the line of flight through the highest
                                            gap there can be - they show the rule and cannot punish it */
   var DEMO_X = 400;             /* the first trainer hangs here when the run begins */
+  /* REEL IT IN: the marker on its thread. It hangs with its cap 4 px under
+     the kill row, so taking it without a flap means skimming the slats; it
+     has six notches of thread at most, and never more than the low road. */
+  var HANG_HOME = 37, HANG_NOTCHES = 6;
+  var HANG_AT = 9, HANG_GAP_LO = 14, HANG_GAP_HI = 17;  /* the first, and the planks between one and the next: measured - the run
+                                                           is hot 5.5 s a minute (3.8 when the marker fell) and scores as it did */
+  var SPLIT_AT = 30, SPLIT_PITCH = 48, SPLIT_UNDER = 24; /* from 30: between a parted pair, this far below their centres */
   var KNOB = {};                /* the harness may turn these: notch, wind */
 
   var PAR_WALL = 0.5, PAR_DESK = 0.75;
@@ -190,67 +207,76 @@ var Lectern = (function () {
     }
   }
 
-  /* THE PRINT (IMG_0744), the Jungle's one rendition of it - THE KEYBOARD
-     hangs the same tile (Lectern.tiles.print, 140 x 90): a cluttered
-     office in MID-greys, a wall clock, somebody in a white coat leaning
-     back. Mid-grey on purpose: a charcoal slab out-shouted the balls. */
-  function bakePrint() {
+  /* THE PRINT (IMG_0744), the Jungle's one rendition of it (published as
+     Lectern.tiles.print, 140 x 90): the canvas on the wall is a grey
+     office with a wall clock, a black figure in a white shirt leaning back
+     in the chair, and a red one hanging in from the top-left corner. Ours
+     is the same picture cast from the roster: CROW lounges in the shirt
+     with his feet on the desk, HOT WING hangs upside down from the corner
+     and is the print's one colour, as the red is in the original. The two
+     are the game's own sprites, drawn at the size the player's doodad is.
+     Everything is then washed toward the wall, because this is backdrop:
+     a charcoal slab out-shouted the balls. `live` is false while the art
+     has not loaded, and the two are then flat shapes until it has. */
+  function printArt() {
+    if (typeof Assets === 'undefined' || typeof Doodads === 'undefined' || !Assets.img) return false;
+    var a = Assets.img('crow_fly'), b = Assets.img('hotwing_fly');
+    return !!(a && a.complete && a.naturalWidth && b && b.complete && b.naturalWidth);
+  }
+  function bakePrint(live) {
     var t = makeCanvas(140, 90), c = t.ctx, r = mulberry32(744), i, x, y;
-    var px = 0, py = 0, pw = 140, ph = 90;
-    rect(c, px, py, pw, ph, '#454543');
-    var g0 = '#5a5a58', g1 = '#6e6e6c', g2 = '#868684', g3 = '#a6a6a3', g4 = '#c6c6c2', g5 = '#dededa';
-    rect(c, px + 1, py + 1, pw - 2, ph - 2, g0);
-    /* the back wall of the office: pin-ups and a shelf of binders */
-    rect(c, px + 4, py + 6, 22, 16, g1); rect(c, px + 6, py + 8, 8, 5, g3); rect(c, px + 16, py + 9, 7, 9, g2);
-    rect(c, px + 30, py + 4, 16, 20, g2); rect(c, px + 32, py + 6, 12, 3, g4); rect(c, px + 32, py + 11, 12, 2, g3);
-    rect(c, px + 32, py + 15, 8, 2, g3);
-    for (i = 0; i < 9; i++) rect(c, px + 96 + i * 4, py + 8, 3, 15, i % 3 ? g1 : g2);
-    rect(c, px + 94, py + 23, 40, 2, g2);
-    /* the clock */
-    disc(c, px + 68, py + 16, 10, g4); disc(c, px + 68, py + 16, 8, g5);
-    rect(c, px + 68, py + 10, 1, 7, g0); rect(c, px + 68, py + 16, 5, 1, g0);
-    /* the desk across the bottom, drifts of paper on it */
-    rect(c, px + 1, py + 60, pw - 2, 29, g1);
-    for (i = 0; i < 12; i++) {
-      x = px + 4 + ((r() * 60) | 0); y = py + 58 + ((r() * 24) | 0);
-      rect(c, x, y, 8 + ((r() * 8) | 0), 4 + ((r() * 3) | 0), r() < 0.5 ? g4 : g3);
+    var g0 = '#62625f', g1 = '#74746f', g2 = '#8a8a85', g3 = '#a4a49f', g4 = '#c0c0ba', g5 = '#dcdcd6';
+    rect(c, 0, 0, 140, 90, g0);
+    /* the office's back wall: a pin-board, a shelf of binders, the clock */
+    rect(c, 46, 6, 20, 15, g1); rect(c, 48, 8, 7, 5, g3); rect(c, 57, 9, 7, 9, g2);
+    for (i = 0; i < 9; i++) rect(c, 98 + i * 4, 8, 3, 14, i % 3 ? g1 : g2);
+    rect(c, 96, 22, 40, 2, g2);
+    disc(c, 82, 15, 9, g3); disc(c, 82, 15, 7, g5);
+    rect(c, 82, 10, 1, 6, g0); rect(c, 82, 15, 4, 1, g0);
+    /* the desk across the bottom, a monitor and drifts of paper on it */
+    rect(c, 0, 66, 140, 24, g1); rect(c, 0, 66, 140, 1, g2);
+    rect(c, 6, 50, 20, 14, g2); rect(c, 8, 52, 16, 9, g4); rect(c, 14, 64, 4, 2, g2);
+    for (i = 0; i < 10; i++) {
+      x = 4 + ((r() * 52) | 0); y = 69 + ((r() * 16) | 0);
+      rect(c, x, y, 8 + ((r() * 8) | 0), 3 + ((r() * 3) | 0), r() < 0.5 ? g4 : g3);
     }
-    rect(c, px + 8, py + 44, 20, 15, g2); rect(c, px + 10, py + 46, 16, 10, g4);   /* a monitor */
-    /* the somebody, leaning back in a white coat, feet up */
-    disc(c, px + 84, py + 40, 7, g3); rect(c, px + 78, py + 33, 12, 5, g0);        /* head, dark hair */
-    rect(c, px + 84, py + 46, 34, 20, g5); rect(c, px + 90, py + 50, 26, 16, g4);
-    rect(c, px + 112, py + 54, 20, 9, g4); rect(c, px + 124, py + 50, 10, 6, g3);
-    rect(c, px + 86, py + 48, 3, 14, g3);
-    /* the canvas edge catching the room */
-    rect(c, px, py, pw, 1, g1); rect(c, px, py, 1, ph, g1);
-    var t = makeCanvas(140, 90), c = t.ctx, r = mulberry32(744), i, x, y;
-    var px = 0, py = 0, pw = 140, ph = 90;
-    rect(c, px, py, pw, ph, '#454543');
-    var g0 = '#5a5a58', g1 = '#6e6e6c', g2 = '#868684', g3 = '#a6a6a3', g4 = '#c6c6c2', g5 = '#dededa';
-    rect(c, px + 1, py + 1, pw - 2, ph - 2, g0);
-    /* the back wall of the office: pin-ups and a shelf of binders */
-    rect(c, px + 4, py + 6, 22, 16, g1); rect(c, px + 6, py + 8, 8, 5, g3); rect(c, px + 16, py + 9, 7, 9, g2);
-    rect(c, px + 30, py + 4, 16, 20, g2); rect(c, px + 32, py + 6, 12, 3, g4); rect(c, px + 32, py + 11, 12, 2, g3);
-    rect(c, px + 32, py + 15, 8, 2, g3);
-    for (i = 0; i < 9; i++) rect(c, px + 96 + i * 4, py + 8, 3, 15, i % 3 ? g1 : g2);
-    rect(c, px + 94, py + 23, 40, 2, g2);
-    /* the clock */
-    disc(c, px + 68, py + 16, 10, g4); disc(c, px + 68, py + 16, 8, g5);
-    rect(c, px + 68, py + 10, 1, 7, g0); rect(c, px + 68, py + 16, 5, 1, g0);
-    /* the desk across the bottom, drifts of paper on it */
-    rect(c, px + 1, py + 60, pw - 2, 29, g1);
-    for (i = 0; i < 12; i++) {
-      x = px + 4 + ((r() * 60) | 0); y = py + 58 + ((r() * 24) | 0);
-      rect(c, x, y, 8 + ((r() * 8) | 0), 4 + ((r() * 3) | 0), r() < 0.5 ? g4 : g3);
+    /* THE LOUNGER: the chair tipped back, the white shirt, his legs up on
+       the desk and his feet crossed at the end of them */
+    stroke(c, 52, 30, 60, 72, '#484846', 4); rect(c, 58, 70, 30, 4, '#484846'); rect(c, 71, 74, 3, 10, '#484846');
+    Jungle.rowsFill(c, [[6, 16], [3, 21], [1, 25], [0, 28], [0, 30], [0, 31], [1, 31], [2, 30], [4, 28], [6, 25], [9, 21]], 62, 54, g5);
+    rect(c, 64, 61, 28, 1, g4); rect(c, 70, 64, 21, 1, g3);
+    stroke(c, 90, 60, 116, 55, '#3a3a3a', 4); stroke(c, 90, 64, 118, 60, '#2c2c2c', 4);
+    rect(c, 117, 50, 6, 9, '#2c2c2c'); rect(c, 121, 55, 6, 9, '#3a3a3a');
+    if (live) Doodads.draw(c, 'crow', 76, 43, 16, -0.42, true);
+    else { disc(c, 76, 43, 15, '#1c1a22'); rect(c, 88, 33, 8, 3, '#55555a'); }
+    /* his collar and tie, over him */
+    Jungle.rowsFill(c, [[0, 13], [1, 11], [2, 9], [3, 7], [4, 5]], 69, 55, g5);
+    rect(c, 74, 56, 3, 9, '#3a3a3a'); rect(c, 73, 56, 5, 2, '#3a3a3a');
+    /* THE ONE HANGING IN, from the top-left corner: he hangs by his feet,
+       upside down, looking at the lounger. The sprite's smoke ring is a
+       grey fuzz at this size, so he is given a clean red disc for a
+       silhouette, the sprite's own colour inside it (clipped to the disc),
+       and then the three things a doodad is known by, set down as whole
+       pixels: the eye, the beak, the crest - the crest hanging DOWN. */
+    var hx = 27, hy = 33, hr = 17;
+    stroke(c, 0, 4, 12, 2, '#8a1b18', 1); stroke(c, 36, 0, 48, 3, '#8a1b18', 1);          /* the red creeping along the top */
+    stroke(c, 21, 0, 22, 17, '#5a1512', 2); stroke(c, 30, 0, 30, 17, '#5a1512', 2);         /* his legs, from the frame's top edge */
+    rect(c, 19, 0, 6, 2, '#5a1512'); rect(c, 28, 0, 6, 2, '#5a1512');
+    Jungle.rowsFill(c, [[2, 3], [1, 5], [0, 7], [1, 7], [0, 9], [2, 7], [1, 9], [3, 8]], hx - 12, hy + hr - 4, '#a3140d');   /* the crest */
+    disc(c, hx, hy, hr, '#5a1512'); disc(c, hx, hy, hr - 1, '#c21a10');
+    if (live) {
+      c.save(); c.beginPath(); c.arc(hx + 0.5, hy + 0.5, hr - 1, 0, TAU); c.clip();
+      Doodads.draw(c, 'hotwing', hx, hy, hr - 1, Math.PI, true, { flip: true });
+      c.restore();
     }
-    rect(c, px + 8, py + 44, 20, 15, g2); rect(c, px + 10, py + 46, 16, 10, g4);   /* a monitor */
-    /* the somebody, leaning back in a white coat, feet up */
-    disc(c, px + 84, py + 40, 7, g3); rect(c, px + 78, py + 33, 12, 5, g0);        /* head, dark hair */
-    rect(c, px + 84, py + 46, 34, 20, g5); rect(c, px + 90, py + 50, 26, 16, g4);
-    rect(c, px + 112, py + 54, 20, 9, g4); rect(c, px + 124, py + 50, 10, 6, g3);
-    rect(c, px + 86, py + 48, 3, 14, g3);
-    /* the canvas edge catching the room */
-    rect(c, px, py, pw, 1, g1); rect(c, px, py, 1, ph, g1);
+    Jungle.rowsFill(c, [[2, 5], [1, 8], [0, 10], [0, 11], [1, 10], [3, 7]], hx - 13, hy - 6, '#8a1b18');   /* the wing, folded */
+    rect(c, hx + 3, hy + 2, 6, 6, '#fbf6e6'); rect(c, hx + 6, hy + 3, 3, 3, P.outline); rect(c, hx + 3, hy + 1, 7, 1, '#5a1512');   /* the eye, and its brow under it */
+    Jungle.rowsFill(c, [[0, 5], [0, 8], [0, 9], [0, 7], [0, 4]], hx + hr - 5, hy - 4, '#4a4a50');             /* the beak */
+    rect(c, hx + hr - 5, hy - 2, 8, 1, '#2a2a2e');
+    /* it stands back with the rest of the wall... */
+    c.fillStyle = alpha(P.wall, 0.3); c.fillRect(0, 0, 140, 90);
+    /* ...and the canvas's edges catch the room */
+    rect(c, 0, 0, 140, 1, g3); rect(c, 0, 0, 1, 90, g3); rect(c, 139, 0, 1, 90, '#55554f'); rect(c, 0, 89, 140, 1, '#55554f');
     return t;
   }
 
@@ -264,6 +290,7 @@ var Lectern = (function () {
      - redrawn here as greys only. And the afternoon coming through the
      shutters at the far end: a slanted patch of pale bands. */
   function bakeWall() {
+    /* (No cable, clip or socket on this wall: the photographs show none.) */
     var t = makeCanvas(WALL_W, LANE_H), c = t.ctx, r = mulberry32(6401), i, x, y;
     for (y = 0; y < LANE_H; y++) rect(c, 0, y, WALL_W, 1, mix(P.wall, P.wallLo, y / LANE_H));
     for (i = 0; i < 520; i++) {
@@ -335,17 +362,9 @@ var Lectern = (function () {
     rect(c, kx0 + 72, ky0 + 24, 3, 8, P.black); rect(c, kx0 + 103, ky0 + 24, 3, 8, P.black);
     disc(c, kx0 + 78, ky0 + 36, 7, P.black); disc(c, kx0 + 78, ky0 + 36, 5, '#b52a27'); disc(c, kx0 + 78, ky0 + 36, 2, '#d9524e');
     disc(c, kx0 + 102, ky0 + 36, 7, P.black); disc(c, kx0 + 102, ky0 + 36, 5, P.blackLit);
-    /* THE CABLE RUN under the rail: a white lead clipped every 60 px and
-       sagging between the clips, down to a wall plate - and a second plate
-       lower, by the desk */
-    for (x = 170; x < WALL_W; x++) {
-      var sag = Math.round(3 * Math.sin(Math.PI * ((x - 170) % 60) / 60));
-      dot(c, x, 15 + sag, '#d4d2c6'); dot(c, x, 16 + sag, P.wallShade);
-      if ((x - 170) % 60 === 0) { rect(c, x - 1, 13, 3, 4, P.whiteShade); dot(c, x, 14, P.whiteDeep); }
-    }
-    rect(c, 548, 15, 1, 62, '#d4d2c6'); rect(c, 549, 15, 1, 62, P.wallShade);
-    rect(c, 544, 76, 9, 13, '#c9c8bc'); rect(c, 544, 76, 9, 1, '#dddcd0'); rect(c, 548, 80, 1, 2, P.wallDeep); rect(c, 548, 84, 1, 2, P.wallDeep);
-    rect(c, 352, 176, 7, 10, '#c9c8bc'); rect(c, 352, 176, 7, 1, '#dddcd0'); rect(c, 355, 179, 1, 2, P.wallDeep); rect(c, 355, 183, 1, 2, P.wallDeep);
+    /* the keyboard stands back a step, as the desk's things do: it is
+       past the desk's end and the houses pass in front of it */
+    rect(c, kx0, ky0, 132, 52, alpha(P.shut, 0.3));
 
     /* the print, hung at 85% of its tile, and its shade on the wall */
     rect(c, 192, 41, 119, 77, P.wallShade);
@@ -446,15 +465,31 @@ var Lectern = (function () {
     rect(c, 44, 210, 3, 1, P.stone); rect(c, 49, 210, 2, 1, '#6b4a3a');
     rect(c, 54, 209, 9, 1, P.black); rect(c, 54, 210, 2, 1, P.black);
 
-    /* THE FLUFFY CREAM THING and its grey feet, and THE PALE SPHERE */
-    disc(c, 122, 198, 9, P.fluff); disc(c, 134, 199, 8, P.fluff); disc(c, 113, 201, 6, P.fluff);
-    for (i = 0; i < 150; i++) {
-      var a = r() * TAU, d = Math.sqrt(r());
-      x = 126 + Math.round(Math.cos(a) * d * 19); y = 197 + Math.round(Math.sin(a) * d * 11);
-      rect(c, x, y, 2 + ((r() * 3) | 0), 1 + ((r() * 2) | 0), r() < 0.22 ? P.fluffShade : r() < 0.5 ? P.whiteLit : P.fluff);
-    }
-    for (i = 0; i < 16; i++) rect(c, 108 + ((r() * 38) | 0), 186 + ((r() * 4) | 0), 1, 3, P.fluff);
-    disc(c, 116, 207, 3, P.stone); disc(c, 134, 208, 3, P.stone); dot(c, 115, 205, '#aaa7a2'); dot(c, 133, 206, '#aaa7a2');
+    /* THE SHEEP (IMG_0743): a plush one lying between the houses and the
+       sphere - a woolly cream body, the grey face low at the left with its
+       dark eye and drooping ear, two round grey hooves. Wool is drawn as
+       wool is read: a cloud of round curls with the light on their tops
+       and the shade under them, never as strokes (strokes are quills). */
+    var shx = 108, shy = 186;
+    var WOOL = [[11, 9, 6], [18, 6, 6], [26, 6, 7], [33, 9, 6], [35, 14, 6], [29, 15, 7], [20, 15, 7], [12, 14, 6]];
+    for (i = 0; i < WOOL.length; i++) disc(c, shx + WOOL[i][0], shy + WOOL[i][1] + 1, WOOL[i][2], P.fluffShade);
+    for (i = 0; i < WOOL.length; i++) disc(c, shx + WOOL[i][0], shy + WOOL[i][1], WOOL[i][2] - (i > 3 ? 1 : 0), P.fluff);
+    for (i = 0; i < 4; i++) disc(c, shx + WOOL[i][0] - 1, shy + WOOL[i][1] - 2, WOOL[i][2] - 3, P.whiteLit);
+    /* the curls' own shade, where one tucks under the next */
+    var CURL = [[14, 10], [22, 9], [30, 11], [17, 16], [25, 17], [33, 16], [21, 12], [28, 13]];
+    for (i = 0; i < CURL.length; i++) { rect(c, shx + CURL[i][0], shy + CURL[i][1], 3, 1, P.fluffShade); dot(c, shx + CURL[i][0] + 3, shy + CURL[i][1] - 1, P.fluffShade); }
+    /* the hooves, round and grey, on the desk */
+    disc(c, shx + 15, shy + 20, 3, P.stone); rect(c, shx + 13, shy + 18, 4, 1, '#aaa7a2');
+    disc(c, shx + 28, shy + 20, 3, P.stone); rect(c, shx + 26, shy + 18, 4, 1, '#aaa7a2');
+    /* the face: grey plush, round, a dark eye, the ear, the topknot over it */
+    disc(c, shx + 4, shy + 14, 5, P.stone); rect(c, shx + 1, shy + 10, 6, 1, '#aaa7a2'); rect(c, shx, shy + 11, 3, 1, '#aaa7a2');
+    rect(c, shx + 2, shy + 13, 2, 2, P.outline);
+    rect(c, shx - 1, shy + 16, 3, 1, '#6d6a66');
+    rect(c, shx + 8, shy + 11, 3, 5, '#77746f'); rect(c, shx + 8, shy + 11, 3, 1, P.stone);
+    disc(c, shx + 6, shy + 8, 3, P.fluff); rect(c, shx + 4, shy + 6, 4, 1, P.whiteLit);
+    rect(c, shx + 2, shy + 24, 36, 1, P.deskShade);
+    /* THE PALE SPHERE beside it, its near rim a step darker so the two part */
+    disc(c, 157, 198, 12, '#c4c2b8');
     disc(c, 157, 198, 11, '#dedcd4');
     disc(c, 156, 197, 9, '#ebe9e2');
     for (y = -8; y <= 8; y += 2) for (x = -8; x <= 8; x += 2) {
@@ -809,7 +844,8 @@ var Lectern = (function () {
   /* ========================================================== BUILD */
   function build() {
     if (T.wall) return;
-    T.print = bakePrint();
+    T.printLive = printArt();
+    T.print = bakePrint(T.printLive);
     T.wall = bakeWall();
     T.desk = bakeDesk();
     T.lid = bakeLid();
@@ -848,7 +884,21 @@ var Lectern = (function () {
     tileX(ctx, T.desk.canvas, scroll * PAR_DESK, CEIL);
     drawDeskCradle(ctx, scroll, sw);
   }
+  /* The print wants two sprites, and a bake is a moment in time: if they
+     had not loaded when build() ran, the print is painted again - once -
+     the first frame they have, in its own tile (so anyone holding
+     Lectern.tiles.print holds the finished picture), and the wall with it. */
+  function printLate() {
+    if (T.printLive || !printArt()) return;
+    T.printLive = true;
+    var p = bakePrint(true);
+    T.print.ctx.clearRect(0, 0, 140, 90); T.print.ctx.drawImage(p.canvas, 0, 0);
+    var w = bakeWall();
+    T.wall.ctx.clearRect(0, 0, WALL_W, LANE_H); T.wall.ctx.drawImage(w.canvas, 0, 0);
+    for (var k in T.cover) if (k.charAt(0) === 'w') delete T.cover[k];
+  }
   function drawBackdrop(ctx, scroll, obstacles, run) {
+    printLate();
     var L = run && run.ledger;
     drawRoom(ctx, scroll, L && L.deskSw !== undefined ? L.deskSw : 9);
   }
@@ -900,7 +950,7 @@ var Lectern = (function () {
     if (i === 0 && ob.sw >= SW_T) return -Math.round(SW_A * 0.6 * Math.sin(Math.PI * (ob.sw - SW_T) / SW_T));
     return 0;
   }
-  function anchorX(ob, i) { return Math.round(ob.x) + BALL_R + PITCH * i; }
+  function anchorX(ob, i) { return Math.round(ob.x) + BALL_R + (ob.pitch || PITCH) * i; }
   function ballX(ob, i) { return anchorX(ob, i) + swingDx(ob, i); }
   function ballY(ob, i) {
     var y = isBrass(ob, i) ? ob.y1 : ob.y0, dx = swingDx(ob, i);
@@ -967,7 +1017,8 @@ var Lectern = (function () {
       /* THE CLACK: a spark where steel meets steel (or at the knot) */
       if (ob.fl > 0) {
         var sp = ob.fl > 0.08 ? T.spark : T.sparkS, h = (sp.w - 1) >> 1;
-        if (i < ob.n - 1 && !koOf(ob, i + 1) && isBrass(ob, i + 1) === brass) ctx.drawImage(sp.canvas, cx + 9 - h, cy - h);
+        if (ob.pitch > PITCH) ctx.drawImage(sp.canvas, cx - h, cy - 9 - h);      /* a parted pair does not touch: the knot */
+        else if (i < ob.n - 1 && !koOf(ob, i + 1) && isBrass(ob, i + 1) === brass) ctx.drawImage(sp.canvas, cx + 9 - h, cy - h);
         else if (ob.n === 1) ctx.drawImage(sp.canvas, cx - h, cy - 9 - h);
       }
     }
@@ -985,33 +1036,28 @@ var Lectern = (function () {
   /* --------------------------------------------------------- the gifts */
   function kindOf(ob) { return ob.spicy ? 'marker' : ob.gold ? 'marble' : 'rake'; }
 
+  /* No halo is drawn here: the house gift glow behind every gift is the
+     engine's (the room's giftGlow), the same light in every bay. What is
+     left is each gift's own life - the smoke, the sparkle, the twirl. */
   function drawDrop(ctx, ob) {
     var x = Math.round(ob.x), y = Math.round(ob.y), kind = kindOf(ob), age = ob.age || 0, i, k;
-    var pulse = 0.72 + 0.28 * Math.sin(age * 2.6);
     if (kind === 'marker') {
-      glow(ctx, x, y, Math.round(16 + pulse * 6),
-           'rgba(' + FX.glowCore + ',' + (0.50 * pulse).toFixed(3) + ')',
-           'rgba(' + FX.glowEdge + ',' + (0.24 * pulse).toFixed(3) + ')', 'rgba(184,77,18,0)');
+      if (ob.hang) drawHang(ctx, ob, x, y);
       /* it smokes from the nib: the nib is down, so the smoke climbs past it */
       for (i = 0; i < 3; i++) {
         k = wrap(age * 0.7 + i * 0.41, 1);
         var fy = y - 11 - Math.round(k * 8);
         if (fy >= CEIL) dot(ctx, x - 3 + Math.round(Math.sin(age * 2 + i) * 4), fy, i % 2 ? FX.hotHi : '#d8d6cc');
       }
-      blitBelowCeil(ctx, T.marker.canvas, x - 3 + Math.round(Math.sin(age * 9) * 0.6), y - 9);
+      /* a falling one shivers; one on a thread hangs plumb under it */
+      blitBelowCeil(ctx, T.marker.canvas, x - 3 + (ob.hang ? 0 : Math.round(Math.sin(age * 9) * 0.6)), y - 9);
       return;
     }
     if (kind === 'rake') {
-      glow(ctx, x, y, Math.round(16 + pulse * 5),
-           'rgba(230,179,255,' + (0.46 * pulse).toFixed(3) + ')',
-           'rgba(176,97,240,' + (0.22 * pulse).toFixed(3) + ')', 'rgba(90,42,140,0)');
       var f = T.rake[Math.floor(wrap(ob.spin || 0, TAU) / TAU * 8) % 8];
       blitBelowCeil(ctx, f.canvas, x - 8, y - 8);
       return;
     }
-    glow(ctx, x, y, Math.round(14 + pulse * 4),
-         'rgba(242,207,106,' + (0.45 * pulse).toFixed(3) + ')',
-         'rgba(224,176,74,' + (0.20 * pulse).toFixed(3) + ')', 'rgba(224,176,74,0)');
     for (i = 0; i < 2; i++) {
       k = wrap(age * 0.9 + i * 0.5, 1);
       var sy = y - 8 - Math.round(k * 6);
@@ -1021,8 +1067,24 @@ var Lectern = (function () {
     blitBelowCeil(ctx, m.canvas, x - 5, y - 5);
   }
 
+  /* THE MARKER'S THREAD, drawn under it: one strand from the rail (a ball
+     has a V of two), and the balls' own grammar for how far it can come -
+     the dotted plumb line and the end mark - so it reads as one of the
+     things the thumb runs. Streaks while it travels, a spark at its knot
+     on arrival, exactly as a ball's. */
+  function drawHang(ctx, ob, x, y) {
+    if (y - 9 > CEIL) strand(ctx, x, x, y - 9, CEIL, P.string);
+    var end = ob.lim + 10, from = y + 13;
+    if (end - from > 3) {
+      ctx.drawImage(T.dots.canvas, 0, 0, 1, end - from, x, from, 1, end - from);
+      ctx.drawImage(T.endMark.canvas, x - 5, end - 1);
+    }
+    if (ob.y < ob.ty) { Tint.rect(ctx, x - 5, y - 15, 1, 5, '#ffffff', 9); Tint.rect(ctx, x + 5, y - 15, 1, 5, '#ffffff', 9); }
+    if (ob.fl > 0) { var sp = ob.fl > 0.08 ? T.spark : T.sparkS, h = (sp.w - 1) >> 1; ctx.drawImage(sp.canvas, x - h, y - 10 - h); }
+  }
+
   function drawDropSpot(ctx, ob) {
-    if (ob.broken > 0) return;
+    if (ob.broken > 0 || ob.hang) return;        /* a thing on a thread is not on its way to the desk */
     var k = clamp((ob.y - CEIL) / LANE_H, 0, 1), kind = kindOf(ob), w = 15 - Math.round(6 * k);
     var col = kind === 'marker' ? P.markerDark : kind === 'rake' ? '#5a2a8c' : P.goldDeep;
     Tint.rect(ctx, Math.round(ob.x - w / 2), FLOOR - 1, w, 2, col, 5 + Math.round(8 * k));
@@ -1071,6 +1133,7 @@ var Lectern = (function () {
      posts going by. Nothing clacks in a menu: nobody is flapping. */
   var MENU_BALLS = [[150, 5, 66], [520, 1, 84], [800, 2, 58]];
   function drawMenuBackdrop(ctx, scroll) {
+    printLate();
     drawRoom(ctx, scroll, 9);
     for (var i = 0; i < MENU_BALLS.length; i++) {
       var m = MENU_BALLS[i], sx = Math.round(wrap(m[0] - scroll, 960) - 120);
@@ -1094,6 +1157,7 @@ var Lectern = (function () {
   function resetTally() {
     TALLY.secs = 0; TALLY.flaps = 0; TALLY.clacks = 0; TALLY.notches = 0; TALLY.knocked = 0;
     TALLY.trainer = 0; TALLY.single = 0; TALLY.pair = 0; TALLY.row = 0; TALLY.brass = 0; TALLY.none = 0;
+    TALLY.hung = 0; TALLY.heats = 0; TALLY.hotSecs = 0;
   }
   resetTally();
   function tally() { var o = {}; for (var k in TALLY) o[k] = TALLY[k]; return o; }
@@ -1119,17 +1183,38 @@ var Lectern = (function () {
      boolean from birth (Buster's tape). `lim` is how low its string lets
      a steel ball come; a trainer's is short. */
   function makeBalls(cx, form, reach, deep) {
-    var n = form === 'pair' || form === 'pairMix' ? 2 : form === 'row' || form === 'rowMix' ? 5 : 1;
+    var n = form === 'pair' || form === 'pairMix' || form === 'split' ? 2 : form === 'row' || form === 'rowMix' ? 5 : 1;
+    var pitch = form === 'split' ? SPLIT_PITCH : PITCH, w = (n - 1) * pitch + 2 * BALL_R;
     var mask = form === 'brass1' ? 1 : form === 'pairMix' ? (chance(0.5) ? 1 : 2) : form === 'rowMix' ? 4 : 0;
     var h0 = form === 'trainer' ? TRAIN_HOME : randInt(HOME_LO, Math.round(deep || HOME_HI));
     var h1 = randInt(BRASS_LO, BRASS_HI);
     var name = form === 'trainer' ? 'trainer' : mask ? 'brass' : n === 5 ? 'row' : n === 2 ? 'pair' : 'single';
     TALLY[name]++;
     return { type: 'spike', kind: 'ball', name: name, side: 'ceil', spikes: [],
-             x: Math.round(cx - n * PITCH / 2), w: n * PITCH, n: n, mask: mask,
+             x: Math.round(cx - w / 2), w: w, n: n, mask: mask, pitch: pitch,
              y0: h0, t0: h0, h0: h0, lim: reach || STOP, y1: h1, t1: h1, h1: h1,
              sw: 9, fl: 0, k0: 0, k1: 0, k2: 0, k3: 0, k4: 0,
              train: form === 'trainer', demo: false, on: false, deflect: true };
+  }
+
+  /* THE MARKER ON ITS THREAD: the heat, as a drop the engine catches like
+     any other, but one that stepDrop holds on a thread. `ty` is the row a
+     flap has sent it to, `hy` its home, `lim` the end of its thread; every
+     changing field is a number from birth. */
+  function makeHang(cx, home, road) {
+    var ob = makeDrop(cx, true, 0, null, 'plain');
+    ob.hang = true; ob.y = home; ob.hy = home; ob.ty = home; ob.fl = 0; ob.spinRate = 0;
+    ob.lim = Math.max(home + NOTCH, Math.min(road + BALL_R - 10, home + HANG_NOTCHES * NOTCH));
+    TALLY.hung++;
+    return ob;
+  }
+  function noBalls(x) { return { type: 'spike', x: Math.round(x), side: 'ceil', w: 1, spikes: [], n: 0 }; }
+  /* the parted pair and the marker between them, a little lower than they
+     hang, so it is reached from underneath and never through them */
+  function splitPair(cx, road, deep, run) {
+    var ob = makeBalls(cx, 'split', road, deep);
+    run.born.push(makeHang(cx, ob.h0 + SPLIT_UNDER, road));
+    return ob;
   }
 
   /* THE SPIKE SLOT IS THE BALLS. The engine asks once per span (the tune
@@ -1147,8 +1232,21 @@ var Lectern = (function () {
        width and a little more always stays open above that gap's floor.
        And the first singles hang on shorter strings still (five notches). */
     var road = L && L.lpB ? Math.min(STOP, L.lpB - 2 * 11 - BALL_R - 6) : STOP;
-    if (forceForm) { form = forceForm; forceForm = null; return makeBalls(cx, form, road, HOME_HI); }
+    if (forceForm) {
+      form = forceForm; forceForm = null;
+      if (form === 'hang') { run.born.push(makeHang(cx, HANG_HOME, road)); return noBalls(x); }
+      if (form === 'split') return splitPair(cx, road, HOME_HI, run);
+      return makeBalls(cx, form, road, HOME_HI);
+    }
     if (n <= 3) return makeBalls(cx, 'trainer', TRAIN_REACH);
+    /* REEL IT IN: this span is the marker's. Before 30 it hangs alone,
+       where the balls would have; from 30, between a parted pair. */
+    if (L && n >= (L.hangAt || KNOB.hangAt || HANG_AT)) {
+      L.hangAt = n + randInt(KNOB.hangLo || HANG_GAP_LO, KNOB.hangHi || HANG_GAP_HI);
+      if (n >= SPLIT_AT) return splitPair(cx, road, deep, run);
+      run.born.push(makeHang(cx, HANG_HOME, road));
+      return noBalls(x);
+    }
     if (n >= SINGLE_AT && chance(n >= ROW_AT ? 0.08 : 0.14)) {
       TALLY.none++;
       return { type: 'spike', x: Math.round(x), side: 'ceil', w: 1, spikes: [], n: 0 };
@@ -1212,6 +1310,8 @@ var Lectern = (function () {
     var arrived = 0, brassArr = 0, tink = false, winding = false, clang = false;
     TALLY.secs += dt;
     if (flap) { TALLY.flaps++; L.deskSw = 0; } else L.deskSw = Math.min(9, L.deskSw + dt);
+    if (run.hot) { TALLY.hotSecs += dt; if (!L.wasHot) TALLY.heats++; }
+    L.wasHot = !!run.hot;
     var hot = !!run.hot && !run.under, px = run.px, py = run.py + (run.pvy || 0) * dt;
     var reach = (run.hr || 11) + BALL_R + 10;
 
@@ -1276,6 +1376,7 @@ var Lectern = (function () {
     var live = 0, near = false;
     for (i = 0; i < obstacles.length; i++) {
       ob = obstacles[i];
+      if (ob.type === 'drop' && ob.hang && ob.fl >= 0.16 && !ob.broken && !ob.gone) arrived++;   /* the marker took its notch this frame */
       if (ob.type !== 'drop' || !ob.gold || ob.broken > 0 || ob.gone) continue;
       live++;
       if (Math.abs(ob.x - run.px) < 34 && Math.abs(ob.y - run.py) < 34) near = true;
@@ -1291,6 +1392,36 @@ var Lectern = (function () {
     else if (brassArr) { if (!L.cry) L.cry = 'lectern.bong'; }
     else if (tink) { if (!L.cry) L.cry = 'lectern.tink'; }
     else if (L.windT > 0.5) { L.windT = 0; if (!L.cry) L.cry = 'lectern.wind'; }
+  }
+
+  /* ====================================================== THE DROPS
+
+     Everything that falls does what a falling thing has always done here:
+     the engine's own four lines, kept word for word. The one thing this
+     step is for is the marker on its thread, which obeys the balls' law
+     with the balls' numbers - a notch down on run.flap while it is in
+     sight, travelled in NOTCH_T, else winding home - and never lands.
+     Incremental and dice-free, so Pepper's copies and Gerald's pull are
+     both safe; no sound from here (stepWorld hears `fl` and adds it to
+     the clack). */
+  function stepDrop(ob, dt, obstacles, run) {
+    if (!ob.hang) {
+      ob.vy += DROP_GRAV * dt;
+      ob.y += ob.vy * dt;
+      ob.spin += ob.spinRate * dt;
+      return ob.y >= FLOOR - 4;
+    }
+    var notch = KNOB.notch || NOTCH, wind = KNOB.wind === undefined ? WIND : KNOB.wind;
+    if (ob.fl > 0) ob.fl = Math.max(0, ob.fl - dt);
+    if (run && run.flap === true && ob.x < VW + 2 && ob.x > -8) ob.ty = Math.min(ob.lim, Math.max(ob.ty, ob.y) + notch);
+    if (ob.y < ob.ty) {
+      ob.y = Math.min(ob.ty, ob.y + notch / NOTCH_T * dt);
+      if (ob.y >= ob.ty) ob.fl = 0.16;
+    } else if (ob.y > ob.hy) {
+      ob.y = ob.ty = Math.max(ob.hy, ob.y - wind * dt);
+    } else ob.ty = ob.y;                         /* Gerald has drawn it up past its home: it stays where he has it */
+    ob.vy = 0;
+    return false;
   }
 
   /* ====================================================== THE BOXES
@@ -1433,10 +1564,13 @@ var Lectern = (function () {
        of one the engine always asks; makeSpikes decides (trainers, ladder) */
     spikeChance: 1, spikeChanceMax: 1,
     dropScore: 6,                                      /* the first gift, with its "only gifts fall" line */
-    dropEvery: 13, dropEveryMin: 10, dropEveryRamp: 0.03,    /* slow: every drop here is a present */
+    /* slow: every drop here is a present. The marker left this timer for
+       its thread (spicyChance 0), so the timer runs at two thirds of its
+       old rate and the rake and the marble fall exactly as often as before */
+    dropEvery: 19.5, dropEveryMin: 15, dropEveryRamp: 0.045,
     dropAheadMin: 110, dropAheadMax: 220,
     dropFallMin: 4, dropFallMax: 26,
-    spicyChance: 0.34,                                 /* the marker; the rest are makeDrop's own (marble, rake) */
+    spicyChance: 0,                                    /* the marker hangs (makeSpikes); what falls is makeDrop's own (marble, rake) */
     boonChance: 0.03, boonGap: 10                      /* the little house */
   };
 
@@ -1450,9 +1584,12 @@ var Lectern = (function () {
     drawDrop: drawDrop, drawDropSpot: drawDropSpot, drawDropSplat: drawDropSplat,
     makePillar: makePillar, makeSpikes: makeSpikes, makeDrop: makeDrop,
     makeLitter: makeLitter, makeBoon: makeBoon,
-    stepWorld: stepWorld, rectsFor: rectsFor,
+    stepWorld: stepWorld, stepDrop: stepDrop, rectsFor: rectsFor,
     /* for the headless checks */
     tally: tally, force: force, KNOB: KNOB, paintSlats: paintSlats,
+    /* the room's print, finished (140 x 90), for a neighbour that hangs it
+       too: built if need be, and repainted once the sprites are in */
+    print: function () { build(); printLate(); return T.print; },
     NOTCH: NOTCH, WIND: WIND, STOP: STOP, SINGLE_AT: SINGLE_AT, PAIR_AT: PAIR_AT, ROW_AT: ROW_AT, BRASS_AT: BRASS_AT
   };
 })();

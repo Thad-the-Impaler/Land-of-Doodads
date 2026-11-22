@@ -5,8 +5,8 @@
    board with the eye level with it (IMG_0726..0736, Jungle_1): the white
    pegboard and what is pinned to it, the BANANA STORE note, the comic in
    its clear holder, the framed drawing over them, the sticker poster, and
-   at the far left THE FOREMAN - the skeleton in a chef's coat and a
-   yellow hat - who watches you go by. On the shelf top, behind the lane:
+   at the far left FRANK - the skeleton in a cream coat and a yellow
+   fedora - who watches you go by. On the shelf top, behind the lane:
    the potted grass, the boxed set, the sunglasses, the folio, the white
    noise machine, the walnut lamp, an eraser somebody drew eyebrows on,
    a pencil. Two metres of wall at 2 px to the centimetre.
@@ -16,26 +16,34 @@
 
    THE RULE OF THE BAY - TWO ORNAMENTS OWN THE CLOCK. A brass HOURGLASS
    and a vintage GLOBE stand on the shelf top between planks, hard as any
-   pillar. When an hourglass reaches x = 330 it turns over, and until its
-   sand has run out (three seconds, and you can watch it) the WORLD goes
-   at 0.6: the planks, the falling books, everything but you. When a globe
-   reaches x = 330 it spins up, and until it is off the screen the world
-   goes at 1.4 - and one whole DAY crosses the wall while it does: gold,
-   dusk, night with the lamp lit and the moon through the louvres, dawn
-   and a bird. The doodad never changes speed. The world does.
+   pillar. When an hourglass reaches x = 330 it hops, turns over, and the
+   frame it comes down THE CLOCK STOPS: every book, pencil and chalk in
+   the air hangs where it is until the sand has run out (three seconds,
+   and you can watch it), and then it all drops at once. The tray lets a
+   shower go ahead of every turn so that there is a still life to fly
+   through, laid out so there is always a way (see THE SHOWER). When a
+   globe reaches x = 330 it spins up, and until it is off the screen the
+   world goes at 1.4 - and one whole DAY crosses the wall while it does:
+   gold, dusk, night with the lamp lit and the moon through the louvres,
+   dawn and a bird. The doodad never stops and never hurries. The world
+   does. From 30, SECOND HAND: the sand runs in three short measures, and
+   between them everything falls for half a second and stops again.
 
-   The pace is `run.ledger.pace` (the engine's E2): it multiplies the dt
-   the scroll and everything loose are stepped with, never the doodad's.
-   It always EASES (1.25 a second), it is worked out fresh every frame
-   from the ornaments actually in the room - so a save that clears one
-   takes its tempo with it - and every number an ornament changes is on
-   the ornament, a number from birth, so Buster's tape has all of it.
+   The globe's pace is `run.ledger.pace` (the engine's E2): it multiplies
+   the dt the scroll and everything loose are stepped with, never the
+   doodad's, and it always EASES (1.25 a second). The stop is not a pace
+   at all: it is a number on each falling thing (`hang`), handed out on
+   one frame and counted down by the thing itself, so Pepper's copy and
+   Buster's tape have all of it, and a save that clears a thing takes its
+   hang with it.
 
-   The lid is the face of a white pegboard tray and only STOPS you. The
+   The lid is the face of a white pegboard tray with his board's black
+   pegs along it, and it KILLS (every lid does from Hall + Bath on). The
    floor is the bookcase's top board and kills. Paperbacks flutter down
-   off the tray, a pencil comes point first, chalk tumbles. The heat is a
-   book with its pages on fire (PAGE-TURNER), the +5 the sunglasses gone
-   gold (SHADES), the spare life the smallest pot of grass (GRASS).
+   off the tray, a pencil comes point first, chalk tumbles, and in a
+   shower the hardbacks come too. The heat is a book with its pages on
+   fire (PAGE-TURNER), the +5 the sunglasses gone gold (SHADES), the
+   spare life the smallest pot of grass (GRASS).
 
    Sounds are registered here with Audio3.define and only ever played
    through the ledger's `cry` or a drop's `landCry`.
@@ -102,10 +110,11 @@ var Bookshelf = (function () {
      time that ornament ACTS (ledger.warn), not when the gate opens. */
   var WARN = {
     drop:      ['▼ BOOKS FALL ▼', 'AND A PENCIL, POINT FIRST'],
-    hourglass: ['HOURGLASS', 'TAKE YOUR TIME'],
+    hourglass: ['HOURGLASS', 'TIME STOPS. YOU DO NOT.'],
     globe:     ['▲ GLOBE ▲', 'THE WORLD TURNS FASTER'],
-    both:      ['BOTH AT ONCE', 'A LONG SLOW DAY'],
-    leap:      ['LEAP YEAR', 'THE GLOBES RUN AHEAD']
+    both:      ['BOTH AT ONCE', 'A STILL LIFE AT SPEED'],
+    leap:      ['LEAP YEAR', 'THE GLOBES RUN AHEAD'],
+    second:    ['SECOND HAND', 'TICK. STOP. TICK. STOP.']
   };
 
   var PREVIEW = { back: P.wall, backAlt: P.wallShade, seam: P.woodDeep,
@@ -122,7 +131,7 @@ var Bookshelf = (function () {
     speedStart: 112,      /* MASTER's 112: the gentlest start of the three new rooms            */
     speedMax: 168,        /* kept low on purpose - a globe multiplies it by 1.4 (235 px/s)      */
     speedRamp: 0.80,      /* the Coop's ramp: top speed after 70 s                              */
-    gapStart: 106, gapMin: 82, gapRamp: 0.30,          /* the Desk's gaps; the lid is soft      */
+    gapStart: 106, gapMin: 82, gapRamp: 0.30,          /* the Desk's gaps, and its lid: 82 under one that kills */
     spacingStart: 232, spacingMin: 190, spacingRamp: 0.42,   /* long spans: an ornament needs one */
     gapDrift: 52,
     spikeScore: 6,        /* the ornaments' gate: the first hourglass stands in the next gap    */
@@ -142,7 +151,7 @@ var Bookshelf = (function () {
   var THING_W = 704, PAR_THING = 0.8;      /* his things on the shelf top                        */
   var FLOOR_W = 420;                       /* six 70 px cubes                                    */
   var LAMP_U = 452, LAMP_SHADE_Y = 112;    /* the lamp's place in the things' lap (shade top, lane rows) */
-  var SKULL_U = 72, SKULL_Y = 36;          /* the Foreman's face, in the wall's lap (lane rows)  */
+  var SKULL_U = 72, SKULL_Y = 36;          /* Frank's face, in the wall's lap (lane rows)        */
   var SUN_U = 470;
   var WALL_OFF = 810;                      /* the lap starts 70 px in, so the framed drawing is clear of the score at the off */
   /* THE ROOM'S SUN BARS (6-2 matches these): how far the patch leans per row, how far a bar falls per
@@ -155,11 +164,20 @@ var Bookshelf = (function () {
   var TELL_X = 372;                        /* and from which it says it is about to              */
   var FLIP_T = 0.34, FLIP_HOP = 7;         /* the turn: seconds, and how high it hops            */
   var SAND_T = 3.0;                        /* seconds of sand                                    */
+  /* THE STOP. While the sand runs nothing that is in the air moves: it hangs where it was when the
+     hourglass came down off its hop. The room goes by at STOP_PACE - 1, because the scroll is the
+     doodad's own flying and nobody stopped HIM; the still life has to come past him to be flown. */
+  var STOP_PACE = 1.0;
+  var TREMBLE_T = 0.35;                    /* the last of a hang: everything shivers, then goes  */
+  var SECOND_AT = 30, TICKS = 3, TICK_T = 1.1, FALL_T = 0.5;   /* SECOND HAND: three short measures of sand, and half a
+                                                                  second of falling between them while the glass turns  */
+  var SHOWER = [9, 10, 11], SHOWER_TICK = 11, SHOWER_TAIL = 3, FILL = [0.85, 0.9, 1, 1];   /* how many PLACES there are for a thing over the room you can see ahead of a turn (at 6, 16, 22; from 30) - about half of them are at a plank's face and stay empty - and how many spans beyond the edge get one */
+  var BAND_HALF = 38, BAND_PAD = 10;       /* the open line from gap to gap that nothing is ever hung in             */
+  var KEEP_AHEAD = 46, KEEP_AFTER = 30;    /* nor this near a plank, before it and after                              */
+  var LID_CLEAR = 26;                      /* nor in the rows under the tray, which kills                             */
   var SLOW = 0.6, FAST = 1.4, FAST_LEAP = 1.6;
   var FAST_HOT = 1.2, FAST_HOT_LEAP = 1.3; /* the heat already runs the room at 1.55             */
-  var RUSH = 1.25, RUSH_T = 0.5, RUSH_P = 0.45;
   var EASE_RATE = 1.25;                    /* pace per second: 1 -> 0.6 in 0.32 s, never a snap  */
-  var HOLD_MAX = 0.6;                      /* how long the last grains wait for a plank to pass  */
   var COMMIT_BACK = 34, COMMIT_AHEAD = 90; /* a plank this near his x: he is committed to it     */
   var GLOBE_AT = 10, BOTH_AT = 16, LEAP_AT = 22;
   var PAIR_P = 0.30;
@@ -270,7 +288,9 @@ var Bookshelf = (function () {
     c.fillStyle = rgba(P.wallDeep, 0.25); c.fillRect(x - 2, y + 7, w, 3);
   }
 
-  function bakeForeman() {
+  /* FRANK, the skeleton on his stand (Jungle_1): the cream coat hanging
+     open off his shoulders and the yellow fedora, as the Closet draws him */
+  function bakeFrank() {
     var t = makeCanvas(128, LANE_H), c = t.ctx, cx = 64, y, i;
     /* the stand's pole, behind everything */
     rect(c, cx + 2, 80, 2, LANE_H - 80, P.pole);
@@ -332,32 +352,74 @@ var Bookshelf = (function () {
     s.globalCompositeOperation = 'source-over';
     ringUnder(sk, P.boneDark);
     c.drawImage(sk.canvas, cx - 18, SKULL_Y - 1);
-    /* THE HAT: yellow, a pinched crown, a brim all the way round */
+    /* THE HAT: his yellow FEDORA - the crown pinched in two at the top and
+       dented between, straight sides (not a dome: a dome is a hard hat),
+       a dark band, a snap brim all the way round. The Closet's, larger. */
     var hat = makeCanvas(52, 24), h = hat.ctx;
-    var CROWN = [[16, 16], [13, 22], [12, 25], [11, 27], [11, 28], [10, 29], [10, 30], [10, 30], [10, 30], [10, 30],
-                 [10, 30], [10, 30], [10, 30], [10, 30], [10, 30]];
-    Jungle.rowsFill(h, CROWN, 1, 1, P.hat);
-    rect(h, 11, 13, 30, 3, P.hatShade);                          /* the band */
+    var CROWN = [[14, 9], [12, 12], [11, 14], [11, 14], [10, 15], [10, 15], [10, 15], [10, 15], [10, 15], [10, 15],
+                 [10, 15], [10, 15], [10, 15], [10, 15], [10, 15]];
+    Jungle.rowsFill(h, CROWN, 1, 1, P.hat);                      /* the left half, and the pinch */
+    var CROWN_R = [[28, 9], [27, 12], [26, 14], [26, 14], [26, 15], [26, 15], [26, 15], [26, 15], [26, 15], [26, 15],
+                   [26, 15], [26, 15], [26, 15], [26, 15], [26, 15]];
+    Jungle.rowsFill(h, CROWN_R, 1, 1, P.hat);                    /* the right half */
+    rect(h, 25, 4, 2, 12, P.hat); rect(h, 25, 4, 2, 2, P.hatShade); rect(h, 25, 6, 1, 5, P.hatShade);   /* the dent between them */
+    rect(h, 11, 12, 30, 4, '#6a5210');                           /* the band */
+    rect(h, 11, 12, 30, 1, '#8a6a10');
     rect(h, 2, 16, 48, 3, P.hat); rect(h, 4, 19, 44, 1, P.hatShade); rect(h, 1, 17, 1, 1, P.hat); rect(h, 50, 17, 1, 1, P.hat);
-    rect(h, 24, 2, 5, 1, P.hatShade); rect(h, 34, 4, 3, 8, P.hatHi); rect(h, 30, 16, 16, 1, P.hatHi);
-    rect(h, 11, 3, 4, 11, P.hatShade);
+    rect(h, 34, 3, 3, 8, P.hatHi); rect(h, 30, 16, 16, 1, P.hatHi);
+    rect(h, 11, 3, 3, 9, P.hatShade);
     ringUnder(hat, '#8a6a10');
     c.drawImage(hat.canvas, cx - 26, 16);
     return t;
   }
 
-  /* a tiny icon for one cell of the sticker poster: every one a doodad,
-     an egg, a pepper, a lime, a mug, a star or a heart - no logos */
+  /* THE STICKER POSTER is one sheet on one wall, and the Corner (6-2)
+     shows the same sheet: so this is the Corner's own painter - its
+     sixteen 5 x 5 stickers, its hues, its dice (seed 6202, rolled in the
+     same order), its rule (the second row a run of solid colour, one cell
+     in nine printed on a colour) - at this bay's 7 px cell. Change one
+     and change the other. */
   var ICONS = [
-    ['.###.', '#####', '#o###', '####>', '.###.'],      /* a doodad, looking right */
-    ['..#..', '.###.', '#####', '#####', '.###.'],      /* an egg */
-    ['...g.', '.###.', '####.', '.###.', '..##.'],      /* a pepper */
-    ['.###.', '#www#', '#w#w#', '#www#', '.###.'],      /* a lime, cut */
-    ['####.', '#####', '####.', '####.', '.##..'],      /* a mug */
-    ['..#..', '#####', '.###.', '.#.#.', '#...#'],      /* a star */
-    ['.#.#.', '#####', '#####', '.###.', '..#..']       /* a heart */
+    ['.ooo.', 'okoko', 'oooyy', 'ooooo', '.o.o.'],          /* doodad */
+    ['..o..', '.ooo.', 'ooooo', 'ooooo', '.ooo.'],          /* egg */
+    ['...g.', '.rrg.', 'rrr..', 'rr...', 'r....'],          /* pepper */
+    ['.lll.', 'lLLLl', 'lLwLl', 'lLLLl', '.lll.'],          /* lime */
+    ['.....', 'oooo.', 'oooko', 'oooo.', '.oo..'],          /* mug */
+    ['..y..', 'yyyyy', '.yyy.', '.y.y.', 'y...y'],          /* star */
+    ['.r.r.', 'rrrrr', 'rrrrr', '.rrr.', '..r..'],          /* heart */
+    ['..b..', '.bbb.', 'bbwbb', 'bbbbb', '.bbb.'],          /* drop */
+    ['.yy..', 'yy...', 'yy...', 'yy..y', '.yyy.'],          /* moon */
+    ['.o.o.', 'ooyoo', '.yyy.', 'ooyoo', '.o.o.'],          /* flower */
+    ['.....', '.ooo.', 'owkwo', '.ooo.', '.....'],          /* eye */
+    ['..yy.', '.yy..', 'yyyy.', '..yy.', '.yy..'],          /* bolt */
+    ['...g.', '..g..', '.r.r.', 'rr.rr', 'rr.rr'],          /* cherry */
+    ['...gg', '.gggg', 'ggGg.', 'gGgg.', 'Gg...'],          /* leaf */
+    ['y.y.y', 'yyyyy', 'yyyyy', 'yoyoy', 'yyyyy'],          /* crown */
+    ['..kk.', '..k.k', '..k..', 'ook..', 'oo...']           /* note */
   ];
-  var STICK_COLS = ['#d8322a', '#f09a3a', '#eccb3a', '#3d8a4a', '#3a6fd0', '#7a4ab0', '#1d1d22', '#e06a9a', '#3aa0b0'];
+  var STICKER_HUES = ['#c9873c', '#e2544a', '#3f7fc4', '#8a5fc0', '#2f9e8f', '#e08a2c', '#d65a9a', '#5a6a7a',
+                      '#f2cf6a', '#3d3d46'];
+  var RAINBOW = ['#e2544a', '#e08a2c', '#f2cf6a', '#7fc04a', '#2f9e8f', '#3f7fc4', '#8a5fc0', '#d65a9a'];
+  var POSTER_COLS = 20, POSTER_ROWS = 14, POSTER_CELL = 7;
+  var POSTER_W = POSTER_COLS * POSTER_CELL + 1, POSTER_H = POSTER_ROWS * POSTER_CELL + 1;      /* 141 x 99 */
+  function paintPoster(c, x, y) {
+    var r = mulberry32(6202), i, j, paper = '#fbfaf4', ink = '#26262c';
+    rect(c, x, y, POSTER_W, POSTER_H, '#bdbdb4');                     /* the grid lines */
+    for (j = 0; j < POSTER_ROWS; j++) {
+      for (i = 0; i < POSTER_COLS; i++) {
+        var cx = x + 1 + i * POSTER_CELL, cy = y + 1 + j * POSTER_CELL, hue = STICKER_HUES[(r() * STICKER_HUES.length) | 0];
+        var bg = paper, icon = ICONS[(r() * ICONS.length) | 0], inv = false;
+        if (j === 1 && i > 2 && i < 3 + RAINBOW.length * 2) { bg = RAINBOW[(i - 3) >> 1]; inv = true; }
+        else if (r() < 0.11) { bg = hue; inv = true; }
+        rect(c, cx, cy, POSTER_CELL - 1, POSTER_CELL - 1, bg);
+        paintGrid(c, icon, cx, cy, inv
+          ? { o: paper, k: ink, y: '#fff3bf', r: paper, g: '#d8f0b0', l: paper, L: '#d8f0b0', w: bg, b: paper, G: paper }
+          : { o: hue, k: ink, y: '#e0a92c', r: '#e2443a', g: '#3f8a3a', l: '#5f9a2a', L: '#b5dc5a', w: '#f2f7d0', b: '#3f8fd4', G: '#2a6a2a' });
+      }
+    }
+    rect(c, x + POSTER_W - 1, y, 1, POSTER_H, '#8f8f86');             /* the sheet's far edge */
+    rect(c, x, y + POSTER_H - 1, POSTER_W, 1, '#8f8f86');
+  }
 
   function bakeWall() {
     var t = makeCanvas(WALL_W, LANE_H), c = t.ctx, r = mulberry32(6101), x, y, i, j;
@@ -436,7 +498,8 @@ var Bookshelf = (function () {
     rect(c, 370, 65, 8, 5, rgba('#f6f0d8', 0.85));
 
     /* ---- THE COMIC in its clear holder: purple border, an orange burst,
-       four figures. Its title is re-lettered: DOODADS. */
+       four figures. Its title is re-lettered in the house's own nonsense:
+       DR.DOOD. */
     var hx = 408, hy = 78;
     wallShadow(c, hx, hy, 50, 70);
     c.fillStyle = rgba('#ffffff', 0.35); c.fillRect(hx, hy, 50, 70);
@@ -450,7 +513,7 @@ var Bookshelf = (function () {
       if (dd < 17) dot(c, cxp + 2 + i, cyp + 12 + j, P.comicYellow);
       else if (dd > 26 && j < 20) dot(c, cxp + 2 + i, cyp + 12 + j, P.comic);
     }
-    Font.draw(c, 'DOODADS', cxp + 2, cyp + 3, { colour: '#ffffff', shadow: P.comicDeep });
+    Font.draw(c, 'DR.DOOD', cxp + 3, cyp + 3, { colour: '#ffffff', shadow: P.comicDeep });
     /* the striped giant, the bald old man and his beard, the red wrench */
     disc(c, cxp + 11, cyp + 22, 7, '#f1ede4');
     for (y = -6; y <= 6; y += 3) rect(c, cxp + 5, cyp + 22 + y, 13, 1, P.monster);
@@ -494,26 +557,15 @@ var Bookshelf = (function () {
     rect(c, ax + 4, ay + 5, 6, 3, '#e8a0c8'); rect(c, ax + 48, ay + 13, 6, 3, '#e8a0c8');
     line(c, ax + 46, ay + 28, ax + 54, ay + 26, '#f1ede4', 1);
 
-    /* ---- THE STICKER POSTER: a white sheet ruled into 18 x 14 cells,
-       a little picture in each, a rainbow band across the middle */
-    var px = 664, py = 12;
-    wallShadow(c, px, py, 150, 118);
-    rect(c, px, py, 150, 118, '#f6f5ef'); rect(c, px, py + 117, 150, 1, P.paperShade); rect(c, px, py, 1, 118, P.paperShade);
-    var sr = mulberry32(730);
-    for (j = 0; j < 14; j++) for (i = 0; i < 18; i++) {
-      var gx = px + 3 + i * 8, gy = py + 3 + j * 8;
-      var col = STICK_COLS[Math.floor(sr() * STICK_COLS.length)], ic = ICONS[Math.floor(sr() * ICONS.length)];
-      rect(c, gx, gy, 8, 1, '#4a4844'); rect(c, gx, gy, 1, 8, '#4a4844');
-      if (j === 8 || (j === 11 && i > 2)) { rect(c, gx + 1, gy + 1, 7, 7, j === 8 ? STICK_COLS[i % 6] : P.ribbon); col = '#f6f5ef'; }
-      else if (sr() < 0.12) { rect(c, gx + 1, gy + 1, 7, 7, col); col = '#f6f5ef'; }
-      paintGrid(c, ic, gx + 2, gy + 2, { '#': col, o: '#f6f5ef', '>': '#f09a3a', g: '#3d8a4a', w: '#dff0a0' });
-    }
-    rect(c, px + 3 + 144, py + 3, 1, 112, '#4a4844'); rect(c, px + 3, py + 3 + 112, 145, 1, '#4a4844');
-    c.fillStyle = rgba('#f6f5ef', 0.30); c.fillRect(px + 1, py + 1, 148, 116);      /* it is paper, and across the room */
-    [[0, 0], [144, 0], [0, 112], [144, 112]].forEach(function (q) { rect(c, px + q[0] - 1, py + q[1] - 1, 7, 6, '#3a62d0'); });
+    /* ---- THE STICKER POSTER (paintPoster: the Corner's sheet), taped at its four corners */
+    var px = 668, py = 20;
+    wallShadow(c, px, py, POSTER_W, POSTER_H);
+    paintPoster(c, px, py);
+    c.fillStyle = rgba('#f6f5ef', 0.30); c.fillRect(px, py, POSTER_W, POSTER_H);      /* it is paper, and across the room */
+    [[-2, -2], [POSTER_W - 5, -2], [-2, POSTER_H - 4], [POSTER_W - 5, POSTER_H - 4]].forEach(function (q) { rect(c, px + q[0], py + q[1], 7, 6, '#3a62d0'); });
 
-    T.foreman = bakeForeman();
-    c.drawImage(T.foreman.canvas, SKULL_U - 64, 0);
+    T.frank = T.foreman = bakeFrank();          /* (`foreman` is round 1's name for him, kept for whoever reads it) */
+    c.drawImage(T.frank.canvas, SKULL_U - 64, 0);
     /* THE WALL IS BEHIND THE LANE: a breath of its own colour over all of
        it, so a white strip of pegboard in the lane is whiter than the
        pegboard on the wall and a plank always reads first */
@@ -643,7 +695,7 @@ var Bookshelf = (function () {
 
     /* a hair of the wall's colour over all of it: they are a hand's
        breadth behind the lane, and the lane must read first */
-    tintAtop(t, P.wall, 0.30);
+    tintAtop(t, P.wall, 0.22);
     /* THEY STAND ON THE BACK OF THE BOARD, which goes by with them: a
        paler strip of it, so nothing slides on the front edge underfoot */
     c.globalCompositeOperation = 'destination-over';
@@ -711,8 +763,14 @@ var Bookshelf = (function () {
       x += w + 1;
     }
     rect(c, 0, 12, 240, 12, P.peg); rect(c, 0, 12, 240, 1, P.pegLine); rect(c, 0, 13, 240, 1, P.pegHi);
-    rect(c, 0, 20, 240, 2, P.pegShade); rect(c, 0, 22, 240, 1, P.pegLine); rect(c, 0, 23, 240, 1, P.outline);
-    for (x = 28; x < 240; x += 80) { rect(c, x, 14, 2, 6, P.pegShade); rect(c, x + 40, 15, 6, 1, P.pegShade); }
+    /* IT KILLS NOW, so it is drawn as hard as it is, the Kitchen's way: a
+       board with a heavy dark under-edge and its own shade on its face.
+       And his pegboard's black steel pegs (IMG_0730, 0736), which the
+       strips in the lane already carry, stand out of it on the board's
+       own pitch - nothing here that is not on his wall. */
+    rect(c, 0, 19, 240, 2, P.pegShade); rect(c, 0, 21, 240, 1, P.pegLine); rect(c, 0, 22, 240, 2, P.black);
+    for (x = 28; x < 240; x += 80) { rect(c, x, 14, 2, 5, P.pegShade); rect(c, x + 40, 15, 6, 1, P.pegShade); }
+    for (x = 10; x < 240; x += 20) { rect(c, x, 16, 2, 6, P.black); rect(c, x - 1, 16, 4, 1, P.black); dot(c, x, 17, P.blackLit); }
     return t;
   }
 
@@ -814,12 +872,16 @@ var Bookshelf = (function () {
     [2, 11, 20].forEach(function (x) { rect(c, x, 1, 2, 2, P.brass); dot(c, x, 1, P.brassLit); });
     return ringUnder(t, P.outline);
   }
-  /* THE ORNAMENTS ARE NOT FURNITURE: outside the dark outline every
-     frame of both wears a pale halo, which nothing else on the shelf has */
+  /* THE ORNAMENTS KILL, AND A THING THAT KILLS DOES NOT GLOW. Round 1
+     ringed every frame of both in pale light to lift them off the
+     furniture; in this house light means a gift. They stand on their dark
+     outline and their shadow on the board now, and the furniture behind
+     them is the half-washed plane. (The sheet keeps its one-pixel margin,
+     so no draw moved.) */
   function halo(t) {
     var p = makeCanvas(t.w + 2, t.h + 2);
     p.ctx.drawImage(t.canvas, 1, 1);
-    return ringUnder(p, '#fff6d0');
+    return p;
   }
   /* the turn, nine frames from upright to upside down, each in a 52 px
      cell about the hourglass's middle; turned at bake time, never live */
@@ -907,6 +969,34 @@ var Bookshelf = (function () {
     }
     return out;
   }
+  /* A HARDBACK off the tray, shut: the heavy kind the cubbies are full of,
+     cloth boards, a gilt band, the pages' edge. It only comes down in the
+     shower an hourglass calls, and it is there to be SEEN hanging: twelve
+     frames of one tumble, turned at bake time and outlined after. */
+  /* Never red, never gold: the PAGE-TURNER is a red book with gilt on it, and a hazard must not be
+     its twin. Navy, green, charcoal, plum; the bands are cream cloth tape. */
+  var TOME_COLS = ['#2f3f6a', '#3d6a4a', '#30303a', '#5a4a7a'], TOME_BAND = '#e9e2d0';
+  function bakeTome(col) {
+    var src = makeCanvas(11, 15), c = src.ctx, out = [];
+    rect(c, 0, 0, 11, 15, col);
+    rect(c, 0, 0, 2, 15, mix(col, '#000000', 0.35));                   /* the spine */
+    rect(c, 2, 0, 9, 1, mix(col, '#ffffff', 0.3));
+    rect(c, 10, 1, 1, 13, '#f4eedc'); rect(c, 3, 14, 8, 1, '#d9d0b8');   /* the pages' edge */
+    rect(c, 3, 3, 6, 1, TOME_BAND); rect(c, 3, 5, 6, 1, TOME_BAND); rect(c, 4, 11, 4, 1, TOME_BAND);
+    for (var f = 0; f < 12; f++) {
+      var t = makeCanvas(22, 22), k = t.ctx;
+      k.imageSmoothingEnabled = false;
+      k.save(); k.translate(11, 11); k.rotate(TAU * f / 12);
+      k.drawImage(src.canvas, -5.5, -7.5);
+      k.restore();
+      /* a turned sheet has soft edges: harden them before the outline goes round */
+      var img = k.getImageData(0, 0, 22, 22), d = img.data;
+      for (var i = 3; i < d.length; i += 4) d[i] = d[i] > 110 ? 255 : 0;
+      k.putImageData(img, 0, 0);
+      out.push(ringUnder(t, P.outline));
+    }
+    return out;
+  }
   function bakeLitter() {
     var out = [], t, c;
     t = makeCanvas(18, 4); c = t.ctx;                     /* a bookmark, its tassel */
@@ -949,6 +1039,7 @@ var Bookshelf = (function () {
       var pal = { c: col, p: '#f4eedc' };
       return [bakeGrid(BOOK_A, pal, P.outline), bakeGrid(BOOK_B, pal, P.outline), bakeGrid(BOOK_C, pal, P.outline)];
     });
+    T.tome = TOME_COLS.map(bakeTome);
     T.pencil = bakeGrid(PENCIL, { k: P.pink, f: P.ferrule, y: P.pencil, d: P.pencilDark, t: P.tip, g: P.black }, P.outline);
     T.chalk = [bakeChalk(P.chalkYellow, '#fffbc0'), bakeChalk('#7a9af0', '#c0d0ff')];
     T.shades = bakeGrid(SHADES, { o: P.goldDeep, G: P.gold, l: '#3a3040', h: P.goldHi });
@@ -1023,7 +1114,7 @@ var Bookshelf = (function () {
     }
   }
 
-  /* THE FOREMAN'S FACE, drawn live so it can turn: the sockets, the nose
+  /* FRANK'S FACE, drawn live so it can turn: the sockets, the nose
      and the teeth slide a pixel or two toward whoever is flying past. */
   var jaw = 0;                         /* presentation only: it drops when you die (stepScreen) */
   function drawFace(ctx, scroll, run, night) {
@@ -1157,7 +1248,7 @@ var Bookshelf = (function () {
     if (ob.hs === 0 && ob.x <= TELL_X) dx = (Math.floor(ob.age * 22) & 1) ? 1 : -1;
     Tint.rect(ctx, x - 3, FLOOR - 2, HG_W + 6, 2, P.void, 6);
     ctx.drawImage(T.hourglass.canvas, x + dx - 1, y - 1);
-    var s = (ob.hs === 2 || ob.hs === 5) ? clamp(ob.sand, 0, 1) : 1;
+    var s = ob.hs === 2 ? clamp(ob.sand, 0, 1) : 1;
     drawSand(ctx, x + dx, y, s, ob.age);
     /* its brass glints from the moment it is in the room, faster when it is about to turn */
     if (ob.hs === 0 && (ob.x <= TELL_X ? (Math.floor(ob.age * 11) & 1) : wrap(ob.age, 0.9) < 0.18)) { rect(ctx, x + 1, y + 3, 5, 1, '#ffffff'); rect(ctx, x + 3, y + 1, 1, 5, '#ffffff'); }
@@ -1192,25 +1283,26 @@ var Bookshelf = (function () {
   function kindOf(ob) {
     if (ob.gold) return 'shades';
     if (ob.spicy) return 'hot';
-    return ob.kind === 1 ? 'pencil' : ob.kind === 2 ? 'chalk' : 'book';
+    return ob.kind === 1 ? 'pencil' : ob.kind === 2 ? 'chalk' : ob.kind === 3 ? 'tome' : 'book';
   }
   function bookFrame(ob) { var s = Math.sin(ob.spin || 0); return s > 0.4 ? 0 : s > -0.4 ? 1 : 2; }
   var BOOK_BOX = [[-8, -3, 16, 6], [-7, -4, 14, 8], [-5, -5, 10, 10]];
+  function tomeFrame(ob) { return Math.floor(wrap(ob.spin || 0, TAU) / TAU * 12) % 12; }
   function chalkFrame(ob) { return Math.floor(wrap(ob.spin || 0, Math.PI) / Math.PI * 4) % 4; }
   function swayOf(ob) { return Math.round(3 * Math.sin((ob.spin || 0) * 0.8)); }
 
-  function giftGlow(ctx, ob, x, y, core, edge) {
-    var p = 0.72 + 0.28 * Math.sin((ob.age || 0) * 2.6);
-    glow(ctx, x, y, Math.round(15 + p * 5), 'rgba(' + core + ',' + (0.48 * p).toFixed(3) + ')',
-         'rgba(' + edge + ',' + (0.22 * p).toFixed(3) + ')', 'rgba(' + edge + ',0)');
-  }
+  /* (The light behind a gift is the room's now - `giftGlow` on THE JUNGLE,
+     drawn by the engine behind every power-up in rooms 5 to 7 - so the
+     page-turner keeps only its flames and the shades their glint.) */
   function drawDrop(ctx, ob) {
     var x = Math.round(ob.x), y = Math.round(ob.y), kind = kindOf(ob), age = ob.age || 0, f, i, k;
-    if (ob.sour) giftGlow(ctx, ob, x, y, '242,214,110', '150,200,90');
-    if (ob.whirl) giftGlow(ctx, ob, x, y, '230,179,255', '176,97,240');
+    /* the last of a hang: it shivers where it is, a pixel either way, and then it goes */
+    if (ob.hang > 0 && ob.hang < TREMBLE_T) x += (Math.floor(ob.hang * 40) & 1) ? 1 : -1;
     if (kind === 'book') {
       f = T.book[(ob.tint | 0) % 3][bookFrame(ob)];
       blitBelowCeil(ctx, f.canvas, x - (f.w >> 1), y - (f.h >> 1));
+    } else if (kind === 'tome') {
+      blitBelowCeil(ctx, T.tome[(ob.tint | 0) % 4][tomeFrame(ob)].canvas, x - 11, y - 11);
     } else if (kind === 'pencil') {
       blitBelowCeil(ctx, T.pencil.canvas, x - 3, y - 11);
     } else if (kind === 'chalk') {
@@ -1218,7 +1310,6 @@ var Bookshelf = (function () {
       blitBelowCeil(ctx, f.canvas, x - 6, y - 6);
     } else if (kind === 'hot') {
       /* THE PAGE-TURNER: a red book with its pages alight */
-      giftGlow(ctx, ob, x, y, FX.glowCore, FX.glowEdge);
       blitBelowCeil(ctx, T.hotBook.canvas, x - 7, y - 8);
       for (i = 0; i < 5; i++) {
         k = wrap(age * 1.3 + i * 0.37, 1);
@@ -1228,7 +1319,6 @@ var Bookshelf = (function () {
     } else {
       /* THE SHADES: gold rims in a gold light, a glint going across */
       var sx = x + swayOf(ob);
-      giftGlow(ctx, ob, sx, y, '242,207,106', '224,176,74');
       blitBelowCeil(ctx, T.shades.canvas, sx - 10, y - 5);
       k = wrap(age * 0.8, 1);
       if (y - 2 >= CEIL) { dot(ctx, sx - 7 + Math.round(k * 14), y - 2, '#ffffff'); dot(ctx, sx - 8 + Math.round(k * 14), y - 1, '#ffffff'); }
@@ -1253,6 +1343,11 @@ var Bookshelf = (function () {
       f = T.book[(ob.tint | 0) % 3][0];
       ctx.drawImage(f.canvas, x - (f.w >> 1), FLOOR - f.h + 1);
       rect(ctx, x + 6, FLOOR - 2, 5, 1, '#f4eedc');
+    } else if (kind === 'tome') {
+      /* flat on the board, spine to the room */
+      var tc = TOME_COLS[(ob.tint | 0) % 4];
+      rect(ctx, x - 8, FLOOR - 4, 16, 4, P.outline); rect(ctx, x - 7, FLOOR - 3, 14, 3, tc);
+      rect(ctx, x - 7, FLOOR - 1, 14, 1, '#f4eedc'); rect(ctx, x - 4, FLOOR - 3, 1, 2, TOME_BAND); rect(ctx, x - 2, FLOOR - 3, 1, 2, TOME_BAND);
     } else if (kind === 'pencil') {
       /* stuck in the board by its point, still quivering */
       var q = ob.broken > SPLAT_TIME - 0.35 ? ((Math.floor(ob.broken * 40) & 1) ? 1 : -1) : 0;
@@ -1360,20 +1455,32 @@ var Bookshelf = (function () {
       if (kind) { L.bkGaps = 0; L.bkNeed = gapsFor(score); if (kind === 2) L.bkGlobed = true; }
     }
     if (!kind) return { type: 'spike', x: Math.round(x), side: 'floor', w: 1, orn: 0, spikes: [] };
-    var w = kind === 1 ? HG_W : GL_W;
+    var w = kind === 1 ? HG_W : GL_W, sec = score >= SECOND_AT || (kind === 1 && forcedTicks);
+    if (kind === 1) forcedTicks = false;
     return { type: 'spike', side: 'floor', x: Math.round(x - w / 2), w: w, orn: kind,
-             hs: 0, ht: 0, sand: 0, hold: 0, rush: score >= LEAP_AT && chance(RUSH_P),       /* the hourglass's state, all numbers */
+             /* the hourglass's state, all numbers from birth: where it is in its turn, how many measures of
+                sand it has left and how long each is, and the shower it calls down (how many, which have gone) */
+             hs: 0, ht: 0, sand: 0, left: sec ? TICKS : 1, len: sec ? TICK_T : SAND_T,
+             vn: sec ? SHOWER_TICK : score >= LEAP_AT ? SHOWER[2] : score >= BOTH_AT ? SHOWER[1] : SHOWER[0],
+             fill: sec ? FILL[3] : score >= LEAP_AT ? FILL[2] : score >= BOTH_AT ? FILL[1] : FILL[0],
+             vol: 0, seed: randInt(1, 99999), fresh: 0,
              gs: 0, ga: rand(0, TAU), gv: 0, leap: score >= LEAP_AT };
   }
 
   function makeDrop(x, spicy, fall, run, want) {
     var gold = want === 'gold' || (!spicy && want !== 'plain' && chance(GOLD_P));
     var roll = rand(0, 1), kind = roll < 0.55 ? 0 : roll < 0.80 ? 1 : 2;
-    var ob = { type: 'drop', x: x, y: CEIL + 4, vy: fall, w: 16, spicy: !!spicy, gold: gold, broken: 0,
+    /* `hang` is the seconds this thing has left to hang in a stopped clock (0: it is falling; -1: it was
+       let through one), a number from birth so Pepper's copy and Buster's tape carry it */
+    var ob = { type: 'drop', x: x, y: CEIL + 4, vy: fall, w: 16, spicy: !!spicy, gold: gold, broken: 0, hang: 0,
                kind: kind, tint: randInt(0, 2), spin: rand(0, TAU), spinRate: rand(3, 5) * (chance(0.5) ? -1 : 1) };
-    if (gold) { ob.name = GOLD_NAME; ob.burst = [P.goldHi, P.gold]; ob.landCry = ''; }
-    else if (spicy) ob.burst = [FX.hotHi, FX.hot];
-    else if (kind === 0) { ob.burst = ['#ffffff', '#f4eedc']; ob.landCry = 'bookshelf.thump'; }
+    return dress(ob);
+  }
+  function dress(ob) {
+    var kind = ob.kind;
+    if (ob.gold) { ob.name = GOLD_NAME; ob.burst = [P.goldHi, P.gold]; ob.landCry = ''; }
+    else if (ob.spicy) ob.burst = [FX.hotHi, FX.hot];
+    else if (kind === 0 || kind === 3) { ob.burst = ['#ffffff', '#f4eedc']; ob.landCry = 'bookshelf.thump'; }
     else if (kind === 1) { ob.burst = [P.pencil, P.tip]; ob.landCry = 'bookshelf.tack'; }
     else { ob.burst = ['#ffffff', ob.tint & 1 ? '#7a9af0' : P.chalkYellow]; ob.landCry = 'bookshelf.chalk'; ob.splat = 1.0; }
     return ob;
@@ -1390,10 +1497,26 @@ var Bookshelf = (function () {
      tumbles; the two gifts drift. Clone-safe: it writes only its drop. */
   function stepDrop(ob, dt, obstacles, run) {
     var kind = kindOf(ob), half = 5;
+    /* HANGING IN A STOPPED CLOCK: no fall, no flutter, no turn. It counts
+       its own hang down in real seconds (the dt it is handed is the
+       world's, so the globe's hurry is taken back out), and when the hang
+       is over it falls from rest - everything stopped on one frame was
+       given the same number, so it all goes on one frame too. */
+    if (ob.hang > 0) {
+      var L = run && run.ledger, p = L && L.pace > 0 ? L.pace : 1;
+      ob.hang -= dt / p;
+      if (ob.hang > 0) return false;
+      ob.hang = 0; ob.vy = 0;
+      return false;
+    }
     if (kind === 'book') {
       ob.vy = Math.min(ob.vy + 260 * dt, 126);
       ob.spin += 5.2 * dt;
       ob.x += Math.cos(ob.spin * 0.5) * 20 * dt;
+    } else if (kind === 'tome') {
+      /* as slow as a paperback (the shower's timing is one sum for both), turning over as it comes */
+      ob.vy = Math.min(ob.vy + 260 * dt, 126);
+      ob.spin += ob.spinRate * 0.8 * dt; half = 7;
     } else if (kind === 'pencil') {
       ob.vy += 500 * dt; half = 10;
     } else if (kind === 'chalk') {
@@ -1410,40 +1533,192 @@ var Bookshelf = (function () {
   var tally = {};
   function resetTally() {
     tally.hourglasses = 0; tally.turns = 0; tally.globes = 0; tally.spins = 0; tally.duds = 0; tally.days = 0;
-    tally.pairs = 0; tally.rushes = 0; tally.blushes = 0; tally.bothT = 0; tally.slowT = 0; tally.fastT = 0; tally.playT = 0;
+    tally.pairs = 0; tally.ticks = 0; tally.shed = 0; tally.hung = 0; tally.through = 0; tally.inBand = 0; tally.blushes = 0; tally.bothT = 0; tally.slowT = 0; tally.fastT = 0; tally.playT = 0;
     tally.held = 0; tally.waited = 0; tally.minPace = 1; tally.maxPace = 1; tally.maxStep = 0;
   }
   resetTally();
+  var forcedTicks = false;
   var forced = '';                     /* a test hook: the next gap gets this ornament */
   function force(what) {
-    forced = what === 'leap' ? 'globe' : (what || 'globe');
+    forcedTicks = what === 'second';
+    forced = what === 'leap' ? 'globe' : what === 'second' ? 'hourglass' : (what || 'globe');
   }
 
-  function stepHourglass(ob, dt, run, L, committed) {
-    var slow = 1;
+  /* THE HOURGLASS. At 330 it hops and turns over (FLIP_T); the frame it
+     comes down is the frame the clock stops (`fresh`, read by stepWorld,
+     which is what stamps the things in the air), and it stays stopped for
+     one measure of sand. From SECOND HAND it has three short measures: at
+     the end of each but the last it turns again, and for the half second
+     that takes everything falls. Returns the seconds of stop it has left. */
+  function stepHourglass(ob, dt, run, L) {
     if (ob.hs === 0) {
       if (ob.x <= ACT_X) {
         ob.hs = 1; ob.ht = 0; tally.turns++;
         if (!L.cry) L.cry = 'bookshelf.turn';
-        if (!L.bkSaidHg) { L.bkSaidHg = true; L.warn = 'hourglass'; }
+        if (ob.left > 1 && !L.bkSaidSec) { L.bkSaidSec = true; L.bkSaidHg = true; L.warn = 'second'; }
+        else if (!L.bkSaidHg) { L.bkSaidHg = true; L.warn = 'hourglass'; }
       }
-    } else if (ob.hs === 1) {
-      ob.ht += dt; slow = SLOW;
-      if (ob.ht >= FLIP_T) { ob.hs = 2; ob.sand = 0; }
-    } else if (ob.hs === 2) {
-      slow = SLOW;
-      if (ob.sand < 1) ob.sand = Math.min(1, ob.sand + dt / SAND_T);
-      else if (committed && ob.hold < HOLD_MAX) { ob.hold += dt; tally.held += dt; }   /* the last grains wait for the plank */
-      else if (ob.rush) { ob.hs = 4; ob.ht = 0; tally.rushes++; if (!L.cry) L.cry = 'bookshelf.turn'; slow = RUSH; }
-      else { ob.hs = 3; if (!L.cry) L.cry = 'bookshelf.out'; }
-    } else if (ob.hs === 4) {
-      ob.ht += dt; slow = RUSH;
-      if (ob.ht >= FLIP_T) { ob.hs = 5; ob.sand = 0; }
-    } else if (ob.hs === 5) {
-      slow = RUSH; ob.sand += dt / (RUSH_T - FLIP_T);
-      if (ob.sand >= 1) { ob.sand = 1; ob.hs = 3; if (!L.cry) L.cry = 'bookshelf.out'; }
+      return 0;
     }
-    return slow;
+    if (ob.hs === 1 || ob.hs === 4) {
+      ob.ht += dt;
+      if (ob.ht >= (ob.hs === 1 ? FLIP_T : FALL_T)) { ob.hs = 2; ob.sand = 0; ob.fresh = 1; return ob.len; }
+      return 0;
+    }
+    if (ob.hs === 2) {
+      ob.sand += dt / ob.len;
+      if (ob.sand >= 1) {
+        ob.sand = 1;
+        if (ob.left > 1) { ob.left--; ob.hs = 4; ob.ht = 0; tally.ticks++; if (!L.cry) L.cry = 'bookshelf.turn'; }
+        else { ob.hs = 3; if (!L.cry) L.cry = 'bookshelf.out'; }
+        return 0;
+      }
+      return (1 - ob.sand) * ob.len;
+    }
+    return 0;
+  }
+
+  /* ------------------------------------------------------ THE SHOWER
+     One or two things in the air is not a still life, so as an hourglass
+     comes in the tray lets go a volley: `vn` paperbacks, pencils and
+     chalks, each let go at the moment that puts it at its own height when
+     the glass comes down. It is LAID OUT, not rolled:
+       - a band BAND_HALF either side of the straight line from the gap
+         behind to the gap ahead is the way through, and nothing is hung
+         in it or within BAND_PAD of it;
+       - nothing in the LID_CLEAR rows under the tray, nothing over the
+         hourglass itself, nothing on a plank;
+       - the field runs on past where the doodad will be when the sand is
+         out, so the last few are still AHEAD of him when they drop; out
+         there the planks do not exist yet, so it is one thing a span, in
+         the middle of the span, where any height leaves room either side.
+     Every slot is worked out fresh each frame from the hourglass's own
+     `seed`, and `vol` is the bits of the ones already let go: numbers. */
+  function fallTime(kind, d) {
+    if (d <= 0) return 0;
+    if (kind === 3) kind = 0;
+    if (kind === 1) return (-10 + Math.sqrt(100 + 1000 * d)) / 500;
+    if (kind === 2) return (-10 + Math.sqrt(100 + 460 * d)) / 230;
+    return d <= 30.3 ? (-10 + Math.sqrt(100 + 520 * d)) / 260 : 0.446 + (d - 30.3) / 126;
+  }
+  function fallDist(kind, t) {
+    if (kind === 3) kind = 0;
+    if (kind === 1) return 10 * t + 250 * t * t;
+    if (kind === 2) return 10 * t + 115 * t * t;
+    return t <= 0.446 ? 10 * t + 130 * t * t : 30.3 + (t - 0.446) * 126;
+  }
+  function unit(seed, i, k) { return (hash(seed * 31 + i * 7 + k * 131) % 1000) / 1000; }
+  function shower(ob, obstacles, run, L) {
+    var spd = run.speed * (L.bkPace || 1);
+    if (!(ob.vn > 0) || run.speed >= 500 || spd < 40) return;
+    var eta = (ob.x - ACT_X) / spd + FLIP_T;
+    if (eta > 2.4 || eta < 0.12) return;
+    L.bkHush = true;                       /* the tray sheds nothing of its own while the volley is in the air */
+    var px = run.px === undefined ? 116 : run.px, i, j, q, last = null, prev = null;
+    for (j = 0; j < obstacles.length; j++) {
+      q = obstacles[j];
+      if (q.type === 'pillar' && (!last || q.x > last.x)) { prev = last; last = q; }
+      else if (q.type === 'pillar' && (!prev || q.x > prev.x)) prev = q;
+    }
+    var span = last && prev ? clamp(last.x - prev.x, 150, 260) : 210;
+    var total = ob.len * ob.left + FALL_T * (ob.left - 1);
+    var fx0 = px + 84, fx1 = px + spd * total + 110;
+    for (var slot = 0; slot < (ob.vn + SHOWER_TAIL) * 2; slot++) {
+      /* every place has two berths: one over the line through (even) and one under it (odd) */
+      i = slot >> 1;
+      if (ob.vol & (1 << slot)) continue;
+      if (unit(ob.seed, slot, 7) > ob.fill || (i >= ob.vn && (slot & 1))) { ob.vol |= 1 << slot; continue; }
+      /* where this one will hang (screen x on the frame the clock stops), and where that is now: the
+         volley proper is spread over the room he can see, and the tail is one to a span past the edge */
+      var fx = i < ob.vn ? fx0 + (i + 0.3 + 0.4 * unit(ob.seed, i, 0)) / ob.vn * (VW + 40 - fx0)
+                         : VW + 70 + (i - ob.vn) * span;
+      if (fx > fx1) { ob.vol |= 1 << slot; continue; }
+      var xn = fx + spd * eta, lo = null, hi = null, y0, y1, c, side, mid = false;
+      for (j = 0; j < obstacles.length; j++) {
+        q = obstacles[j];
+        if (q.type !== 'pillar') continue;
+        if (q.x + 34 <= xn) { if (!lo || q.x > lo.x) lo = q; }
+        else if (!hi || q.x < hi.x) hi = q;
+      }
+      /* a place that turns out to be on a plank is simply not used. (Beside one is fine: the band at a
+         plank IS its gap, so whatever hangs there hangs in front of the strip or the tower.) */
+      if ((hi && xn > hi.x - 14) || (lo && xn < lo.x + 34 + 14)) { ob.vol |= 1 << slot; continue; }
+      if (!hi) {
+        /* past the last plank there is: only the middle of a span that is still to come */
+        if (!last) { ob.vol |= 1 << slot; continue; }
+        var n = Math.max(1, Math.round((xn - (last.x + 17)) / span + 0.5)), mx = last.x + 17 + (n - 0.5) * span;
+        if (i >= ob.vn) xn = mx + (unit(ob.seed, i, 1) - 0.5) * 40;
+        else if (Math.abs(xn - mx) > 26) {
+          if (eta > 0.5) continue;                               /* the plank may yet appear: wait for it */
+          ob.vol |= 1 << slot; continue;
+        }
+        mid = true;
+        y0 = CEIL + LID_CLEAR + 6; y1 = FLOOR - 44;
+        side = 0;
+      } else {
+        var cl = lo ? lo.gapY + lo.gapH / 2 : hi.gapY + hi.gapH / 2, ch = hi.gapY + hi.gapH / 2;
+        var f = lo ? clamp((xn - (lo.x + 34)) / Math.max(1, hi.x - (lo.x + 34)), 0, 1) : 1;
+        c = cl + (ch - cl) * f;
+        side = (slot & 1) ? 1 : -1;
+        {
+          if (side < 0) { y0 = CEIL + LID_CLEAR; y1 = c - BAND_HALF - BAND_PAD - 6; }
+          else { y0 = c + BAND_HALF + BAND_PAD + 6; y1 = FLOOR - (Math.abs(fx - (ACT_X + 12)) < 34 ? HG_H + 24 : 18); }
+        }
+        if (y1 - y0 < 6) { ob.vol |= 1 << slot; continue; }
+      }
+      var y = y0 + (y1 - y0) * unit(ob.seed, slot, 3), d = y - (CEIL + 4);
+      /* one thing to a place: not on top of another of the volley (`hy` is the height each was let go for) */
+      var crowded = false;
+      for (j = 0; j < obstacles.length && !crowded; j++) {
+        q = obstacles[j];
+        if (q.type === 'drop' && q.vol && !(q.broken > 0) && Math.abs(q.x - xn) < (mid ? 60 : 16) && (mid || Math.abs(q.hy - y) < 26)) crowded = true;
+      }
+      for (j = 0; j < run.born.length && !crowded; j++) {
+        q = run.born[j];
+        if (q.type === 'drop' && q.vol && Math.abs(q.x - xn) < (mid ? 60 : 16) && (mid || Math.abs(q.hy - y) < 26)) crowded = true;
+      }
+      if (crowded) { ob.vol |= 1 << slot; continue; }
+      /* mostly paperbacks - they are what a still life of this shelf is made of - and a paperback is
+         slow, so one that can no longer flutter down that far in the time there is goes as a pencil */
+      var u = unit(ob.seed, slot, 4), kind = u < 0.55 ? 3 : u < 0.75 ? 0 : u < 0.90 ? 1 : 2;
+      if ((kind === 0 || kind === 3) && fallTime(0, d) > eta + 0.06) kind = 1;
+      var t = fallTime(kind, d);
+      if (t < eta) continue;                                     /* not yet */
+      ob.vol |= 1 << slot;
+      if (t > eta + 0.06) {
+        /* first seen too late to get that deep: it hangs as far down as it can reach, if that is still
+           clear above the band, and otherwise it is not let go at all */
+        d = fallDist(kind, eta); y = CEIL + 4 + d;
+        if (side > 0 || y < CEIL + LID_CLEAR || (!mid && y > c - BAND_HALF - BAND_PAD - 6)) continue;
+      }
+      var drop = makeDrop(xn, false, 10, run, 'plain');
+      drop.kind = kind; drop.vol = 1; drop.hy = y; dress(drop);
+      if (kind === 3) drop.tint = Math.floor(unit(ob.seed, slot, 6) * 4);
+      run.born.push(drop); tally.shed++;
+    }
+  }
+
+  /* IN THE WAY: inside the band about the straight line from the gap
+     behind to the gap ahead (the shower's own band, less its padding), or
+     in the rows of a gap within KEEP_AHEAD of a plank's face / KEEP_AFTER
+     of its back. Past the last plank there is no line yet, and nothing
+     is in the way of it. */
+  var wayLo = false;                   /* whether the last answer had a plank behind to draw the line from (the tally's) */
+  function inTheWay(ob, obstacles, pad) {
+    var lo = null, hi = null, j, q;
+    wayLo = false;
+    for (j = 0; j < obstacles.length; j++) {
+      q = obstacles[j];
+      if (q.type !== 'pillar') continue;
+      if (ob.x > q.x - KEEP_AHEAD - 14 && ob.x < q.x + 34 + KEEP_AFTER && ob.y > q.gapY - 12 && ob.y < q.gapY + q.gapH + 12) return true;
+      if (q.x + 34 <= ob.x) { if (!lo || q.x > lo.x) lo = q; }
+      else if (!hi || q.x < hi.x) hi = q;
+    }
+    if (!hi) return false;
+    wayLo = !!lo;
+    var ch = hi.gapY + hi.gapH / 2, cl = lo ? lo.gapY + lo.gapH / 2 : ch;
+    var f = lo ? clamp((ob.x - (lo.x + 34)) / Math.max(1, hi.x - (lo.x + 34)), 0, 1) : 1;
+    return Math.abs(ob.y - (cl + (ch - cl) * f)) < BAND_HALF + (pad === undefined ? 8 : pad);
   }
   function stepGlobe(ob, dt, run, L, committed) {
     if (ob.gs === 0) {
@@ -1485,27 +1760,65 @@ var Bookshelf = (function () {
       ob = obstacles[i];
       if (ob.type === 'pillar' && ob.x > px - COMMIT_BACK - 34 && ob.x < px + COMMIT_AHEAD) { committed = true; break; }
     }
-    var slow = 1, fast = 1, f;
+    var stop = 0, fresh = 0, fast = 1, f;
+    L.bkHush = false;
     for (i = 0; i < obstacles.length; i++) {
       ob = obstacles[i];
       if (ob.type !== 'spike' || !ob.orn || ob.gone) continue;
-      if (ob.orn === 1) { f = stepHourglass(ob, dt, run, L, committed); if (f < 1) slow = Math.min(slow, f); else if (f > 1) fast = Math.max(fast, f); }
+      if (ob.orn === 1) {
+        if (ob.hs === 0 && ob.x > ACT_X) shower(ob, obstacles, run, L);
+        f = stepHourglass(ob, dt, run, L);
+        if (ob.fresh) { ob.fresh = 0; fresh = f; }
+        if (f > stop) stop = f;
+      }
       else { f = stepGlobe(ob, dt, run, L, committed); if (f > fast) fast = f; }
     }
-    if (slow < 1 && fast > 1) {
+    /* THE CLOCK STOPS, on one frame, for everything that is in the air:
+       each falling thing is handed the seconds of sand there are, and
+       hangs for exactly that. The one exception is a thing that is IN THE
+       WAY (see inTheWay) - in the line through, or in the mouth of a
+       plank's gap: it is let through (-1), falls on, and stops the moment
+       it is clear. That holds at every stop, SECOND HAND's re-stops too,
+       so nothing is ever hung in the way through. Anything the tray had
+       already let go of stops as it appears. */
+    L.bkStop = stop;
+    if (stop > 0) {
+      for (i = 0; i < obstacles.length; i++) {
+        ob = obstacles[i];
+        if (ob.type !== 'drop' || ob.broken > 0 || ob.held || ob.gone) continue;
+        if (ob.hang > 0) {
+          /* a plank that had not been built when this was hung may put it in the way after all: that
+             only ever happens out past the last plank, at or beyond the right edge, and it is let go */
+          if (ob.x > 300) { if (inTheWay(ob, obstacles)) { ob.hang = -1; ob.vy = 0; tally.through++; } }
+          /* (the count the headless check reads: a thing hanging truly inside the band, which must never be) */
+          else if (ob.x > px - 20 && inTheWay(ob, obstacles, 0) && wayLo) tally.inBand++;
+          continue;
+        }
+        /* what stops: on the frame the glass comes down, everything; after it, a newcomer off the tray,
+           and whatever was let through, the moment it is clear */
+        if (!fresh && ob.hang === 0 && ob.y > CEIL + 12) continue;
+        if (inTheWay(ob, obstacles)) { if (ob.hang === 0) tally.through++; ob.hang = -1; continue; }
+        ob.hang = stop; tally.hung++;
+      }
+    } else {
+      for (i = 0; i < obstacles.length; i++) if (obstacles[i].type === 'drop' && obstacles[i].hang < 0) obstacles[i].hang = 0;
+    }
+    L.holdDrops = stop > 0 || L.bkHush;
+    if (stop > 0 && fast > 1) {
       tally.bothT += dt;
       if (!L.bkSaidBoth) { L.bkSaidBoth = true; L.warn = 'both'; }
     }
     /* Rocky's wave runs the room at 600 on its own: the ornaments stand down */
-    var target = run.speed >= 500 ? 1 : slow * fast, was = L.bkPace;
+    var target = run.speed >= 500 ? 1 : fast * (stop > 0 ? STOP_PACE : 1), was = L.bkPace;
     L.bkPace = approach(L.bkPace, target, EASE_RATE * dt);
     L.pace = L.bkPace;
-    L.bkSlowK = clamp((1 - L.bkPace) / (1 - SLOW), 0, 1);
-    if (L.bkPace < 0.97) tally.slowT += dt; else if (L.bkPace > 1.03) tally.fastT += dt;
+    /* the amber and the hanging dust are the look of the stop: in at once, out as the things fall */
+    L.bkSlowK = approach(L.bkSlowK || 0, stop > 0 ? 1 : 0, dt * (stop > 0 ? 9 : 2.5));
+    if (stop > 0) tally.slowT += dt; else if (L.bkPace > 1.03) tally.fastT += dt;
     tally.minPace = Math.min(tally.minPace, L.bkPace); tally.maxPace = Math.max(tally.maxPace, L.bkPace);
     tally.maxStep = Math.max(tally.maxStep, Math.abs(L.bkPace - was));
 
-    /* THE DAY: one for every globe that spins, slower under an hourglass */
+    /* THE DAY: one for every globe that spins */
     if (L.bkDayGo) {
       var before = L.bkDay;
       if (!(before > 0)) {
@@ -1513,7 +1826,8 @@ var Bookshelf = (function () {
         L.bkDayFull = n <= DAY_FULL_FIRST || (n - DAY_FULL_FIRST) % DAY_FULL_EVERY === 0;
       }
       /* a blush is half a day long */
-      L.bkDay += dt / (L.bkDayFull ? DAY_T : DAY_T * 0.5) * (slow < 1 ? 0.6 : 1);
+      /* (a stopped clock stops the sun too: the bars lie where they were until the sand is out) */
+      L.bkDay += stop > 0 ? 0 : dt / (L.bkDayFull ? DAY_T : DAY_T * 0.5);
       if (L.bkDayFull && before < 0.38 && L.bkDay >= 0.38 && !L.cry) L.cry = 'bookshelf.lamp';
       if (L.bkDayFull && before < 0.74 && L.bkDay >= 0.74 && !L.cry) L.cry = 'bookshelf.day';
       if (L.bkDay >= 1) {
@@ -1524,16 +1838,16 @@ var Bookshelf = (function () {
 
     /* the clock you can hear: a slow tick and tock, a fifth down, while
        the sand runs; a quick light one while a globe does */
-    if (L.bkPace < 0.9 || L.bkPace > 1.1) {
+    if (stop > 0 || L.bkPace > 1.1) {
       L.bkTick -= dt;
       if (L.bkTick <= 0 && !L.cry) {
-        if (L.bkPace < 1) { L.cry = L.bkTock ? 'bookshelf.tock' : 'bookshelf.tick'; L.bkTock = !L.bkTock; L.bkTick = 0.62; }
+        if (stop > 0) { L.cry = L.bkTock ? 'bookshelf.tock' : 'bookshelf.tick'; L.bkTock = !L.bkTock; L.bkTick = 0.62; }
         else { L.cry = 'bookshelf.tik'; L.bkTick = 0.19; }
       }
     } else L.bkTick = 0;
   }
 
-  /* around a run: the Foreman's jaw drops when you die, and shuts again */
+  /* around a run: Frank's jaw drops when you die, and shuts again */
   function stepScreen(dt, state, run) {
     jaw = approach(jaw, state === 'dying' || state === 'dead' ? 1 : 0, dt * 6);
   }
@@ -1567,6 +1881,7 @@ var Bookshelf = (function () {
       if (ob.broken > 0) return out;
       var kind = kindOf(ob), dx = Math.round(ob.x), dy = Math.round(ob.y), b;
       if (kind === 'book') { b = BOOK_BOX[bookFrame(ob)]; out.push([dx + b[0], dy + b[1], b[2], b[3]]); }
+      else if (kind === 'tome') out.push([dx - 5, dy - 5, 10, 10]);      /* the middle of it, whichever way up it hangs */
       else if (kind === 'pencil') out.push([dx - 2, dy - 10, 4, 20]);
       else if (kind === 'chalk') out.push([dx - 4, dy - 4, 8, 8]);
       else if (kind === 'hot') out.push([dx - 6, dy - 7, 12, 14]);
@@ -1796,7 +2111,7 @@ var Bookshelf = (function () {
 
   return {
     P: P, FX: FX, WARN: WARN, PREVIEW: PREVIEW, COVER: COVER, tiles: T, TUNE: TUNE,
-    CEIL: CEIL, FLOOR: FLOOR, CEIL_KILLS: false, END_MIN: END_MIN,
+    CEIL: CEIL, FLOOR: FLOOR, CEIL_KILLS: true, END_MIN: END_MIN,
     DROP_GRAV: DROP_GRAV, SPLAT_TIME: SPLAT_TIME, BOON_NAME: BOON_NAME, GOLD_NAME: GOLD_NAME,
     build: build,
     drawBackdrop: drawBackdrop, drawMenuBackdrop: drawMenuBackdrop,
@@ -1812,7 +2127,7 @@ var Bookshelf = (function () {
     ACT_X: ACT_X, SLOW: SLOW, FAST: FAST, FAST_LEAP: FAST_LEAP, SAND_T: SAND_T, DAY_T: DAY_T,
     GLOBE_AT: GLOBE_AT, BOTH_AT: BOTH_AT, LEAP_AT: LEAP_AT,
     /* for the room: the sun bars' shape (tiles.sun are the six sheets, SUN_COLS their colours), and the
-       Foreman (tiles.foreman, 128 x 218, his middle at x 64, faceless; drawFaceAt paints the face) */
+       Frank (tiles.frank, and tiles.foreman as round 1 named the same sheet; 128 x 218, his middle at x 64, faceless; drawFaceAt paints the face) */
     SUN: { lean: SUN_LEAN, fall: SUN_FALL, pitch: SUN_PITCH, bar: SUN_BAR, cols: SUN_COLS }, bakeSun: bakeSun,
     drawFaceAt: faceAt, SKULL_Y: SKULL_Y
   };

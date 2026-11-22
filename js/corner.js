@@ -58,7 +58,11 @@
    stays on top of it, and every number the growth keeps is a field of
    the pillar from birth, so Buster's tape has it.
 
-   THE LID is the canopy and it is SOFT: it stops you, with a rustle.
+   THE LID is the canopy and it KILLS (CEIL_KILLS), as every lid in the
+   house does from the Hall on. So its underside is finished the way
+   every leaf that can hurt in here is finished: the lime cap, two
+   pixels deep, and the near-black edge under it, on the kill row - one
+   long crown from wall to wall. Nothing hangs below that line.
    The floor (pale oak, the shag rug's edge) kills.
 
    THE DROPS are STICKERS that have let go: paper, so they side-slip
@@ -66,13 +70,14 @@
    EDGE-ON through the middle of it (a white backing and a dark edge,
    so the thin one is still there to see; its box is as thin as it is).
    Fifteen pixels square, a near-black edge, one flat bright face.
-   The gifts glow and only sway: the HOT STICKER (a glossy chilli), the
-   lime sticker, the GOLD STAR (+5). The spare life is the smallest
+   The gifts glow (the house's light, the engine's) and only sway, and
+   they are DIE-CUT to their own shape where a sticker that hurts is a
+   square: the HOT STICKER (a glossy chilli), the lime, the GOLD STAR (+5). The spare life is the smallest
    fake plant in the room, in the jade every spare life wears.
 
    SOUNDS, registered at the bottom of the file and played only through
    the ledger: corner.grow (a tick as a leaf comes out), corner.beat
-   (the overgrowth's step), corner.rustle (the canopy), corner.peel.
+   (the overgrowth's step), corner.peel.
 
    MEASURED, headless, the shared harness's stock pilot (who never
    steers, so a second pilot was held at x 220 as well):
@@ -140,7 +145,8 @@ var Corner = (function () {
              heat: '#f0722c', heatEdge: '#c8452a',
              glowCore: '255,216,138', glowEdge: '240,114,44' };
 
-  var WARN = { grow:  ['THE PLANTS ARE GROWING', 'FLY AHEAD OF THEM ▶'],
+  var WARN = { ceil:  ['▲ THE CANOPY ▲', 'IT ENDS THE RUN'],
+               grow:  ['THE PLANTS ARE GROWING', 'FLY AHEAD OF THEM ▶'],
                drop:  ['▼ STICKERS PEEL ▼', 'THEY SLIP SIDE TO SIDE'],
                thick: ['THEY ARE FILLING OUT', 'FATTER THE FURTHER LEFT'],
                over:  ['▲ OVERGROWTH ▲', 'GROWING IN FITS AND STARTS'] };
@@ -745,37 +751,48 @@ var Corner = (function () {
     return t;
   }
 
-  /* THE CANOPY, the lid (240 x 42, at 1.0): fig paddles and palm tips
-     hanging over the top of the picture, dense down to the stop line at
-     row 24 - and BELOW it, loose: single leaves and frond tips hanging
-     into the lane as far as row 40, in the light greens, with air
-     between them. They are behind everything that flies or stands, they
-     stop nobody, and the line he is stopped at is still row 24. */
-  var LID_H = 42;
+  /* THE CANOPY, the lid (240 x 24, at 1.0): fig paddles and palm tips
+     hanging over the top of the picture, dense down to the kill line.
+     IT KILLS, so it ends as a crown ends: the last leaves' tips and the
+     two rows over the line in the lime every gap's edge wears, and the
+     kill row itself (23) in the near-black edge, unbroken from wall to
+     wall. Nothing is drawn under it: a leaf he could fly through below a
+     line that ends the run would be a lie about where the line is. */
+  var LID_H = CEIL;
   function bakeLid() {
-    var t = makeCanvas(240, LID_H), c = t.ctx, r = mulberry32(2400), i, o;
-    var soft = { fill: '#5f9a4a', lit: P.figLit, dark: '#3f7b36', rib: '#b5dc7a' };
-    var softPalm = { fill: '#4f8f45', lit: '#86bd5c', dark: '#3a7a3c', rib: '#a9d477' };
-    /* the loose ones first, so the dense canopy lies over their stems */
-    for (i = 0; i < 9; i++) {
-      var hx = (i * 27 + r() * 14) | 0, a = Math.PI / 2 + (r() - 0.5) * 0.9, len = 14 + r() * 9;
-      for (o = -240; o <= 240; o += 240) {
-        if (i % 3 === 2) palmFrond(c, hx + o, CEIL - 6, 16 + r() * 5, a, (r() - 0.5) * 0.6, 7, softPalm);
-        else figLeaf(c, hx + o, CEIL - 7, Math.min(len, (LID_H - 1 - (CEIL - 7)) / Math.max(0.4, Math.sin(a))), len * 0.6, a, soft);
-      }
-    }
+    var t = makeCanvas(240, LID_H), c = t.ctx, r = mulberry32(2400), i, o, x, y;
+    /* the dice the loose leaves used to roll (they hung under the line
+       when the lid was soft), rolled and thrown away, so every leaf above
+       the line is the leaf it has always been */
+    for (i = 0; i < 9; i++) for (o = (i % 3 === 2 ? 9 : 3); o > 0; o--) r();
     rect(c, 0, 0, 240, CEIL - 4, P.figDeep);
     for (i = 0; i < 12; i++) {
       var fx = (r() * 240) | 0;
       for (o = -240; o <= 240; o += 240) palmFrond(c, fx + o, -2, 22 + (i % 3) * 3, Math.PI / 2 + (i % 2 ? 0.5 : -0.5), 0, 9, PAL_PALM);
     }
     for (i = 0; i < 30; i++) {
-      var x = (i * 8.1 + r() * 5) | 0, y = ((r() * 8) | 0) - 3, ln = 15 + ((r() * 8) | 0), an = Math.PI / 2 + (r() - 0.5) * 1.5;
-      /* the dense ones never come through the stop line */
-      ln = Math.min(ln, (CEIL - y) / Math.max(0.3, Math.sin(an)));
+      var lx = (i * 8.1 + r() * 5) | 0, ly = ((r() * 8) | 0) - 3, ln = 15 + ((r() * 8) | 0), an = Math.PI / 2 + (r() - 0.5) * 1.5;
+      /* the dense ones never come through the kill line */
+      ln = Math.min(ln, (CEIL - ly) / Math.max(0.3, Math.sin(an)));
       var pal = i % 4 === 0 ? PAL_FIG_HI : i % 3 === 0 ? PAL_FIG_LOW : PAL_FIG;
-      for (o = -240; o <= 240; o += 240) figLeaf(c, x + o, y, ln, ln * 0.62, an, pal);
+      for (o = -240; o <= 240; o += 240) figLeaf(c, lx + o, ly, ln, ln * 0.62, an, pal);
     }
+    /* THE HARD EDGE. A leaf that reaches the last rows is lime from row 19
+       down (its tip, as a crown's tips are); between the leaves the cap
+       is its two rows; the dark edge is laid over the leaf where the lime
+       starts, so the cap is a cut line and never a light. */
+    var d = c.getImageData(0, 0, 240, LID_H).data, deep = hexRGB(P.figDeep);
+    function leafAt(px, py) {
+      var q = (py * 240 + px) * 4;
+      return d[q + 3] > 0 && !(d[q] === deep[0] && d[q + 1] === deep[1] && d[q + 2] === deep[2]) && !(d[q] < 24 && d[q + 1] < 24 && d[q + 2] < 24);
+    }
+    for (x = 0; x < 240; x++) {
+      var top = CEIL - 3;
+      for (y = CEIL - 5; y <= CEIL - 4; y++) if (leafAt(x, y) && leafAt(x, CEIL - 4)) { top = y; break; }
+      rect(c, x, top, 1, CEIL - 1 - top, LIME);
+      rect(c, x, top - 1, 1, 1, P.outline);
+    }
+    rect(c, 0, CEIL - 1, 240, 1, P.outline);
     return t;
   }
 
@@ -1055,23 +1072,45 @@ var Corner = (function () {
     }
     return out;
   }
-  /* THE GIFTS, 15 x 15: stickers too, but on white, glossy, and each in
-     the one colour its gift wears everywhere in the house */
-  function bakeGifts() {
-    function backing(c) {
-      rect(c, 1, 0, 13, 15, P.ink); rect(c, 0, 1, 15, 13, P.ink);
-      rect(c, 1, 1, 13, 13, '#ffffff');
+  /* THE GIFTS, 15 x 15: stickers too, and each in the one colour its
+     gift wears everywhere in the house - but DIE-CUT, the way a pepper
+     sticker or a star sticker is: the picture's own shape with the white
+     border and the dark edge running round it. A sticker that hurts is a
+     square; a gift never is, so the two are told apart by outline alone,
+     before the colour or the light is read. Same size, same box. */
+  function ringAround(t, col, corners) {
+    var src = t.ctx.getImageData(0, 0, t.w, t.h).data, x, y;
+    function on(px, py) { return px >= 0 && py >= 0 && px < t.w && py < t.h && src[(py * t.w + px) * 4 + 3] > 0; }
+    for (y = 0; y < t.h; y++) for (x = 0; x < t.w; x++) {
+      if (on(x, y)) continue;
+      if (on(x - 1, y) || on(x + 1, y) || on(x, y - 1) || on(x, y + 1) ||
+          (corners && (on(x - 1, y - 1) || on(x + 1, y - 1) || on(x - 1, y + 1) || on(x + 1, y + 1)))) dot(t.ctx, x, y, col);
     }
-    var ch = makeCanvas(15, 15), li = makeCanvas(15, 15), st = makeCanvas(15, 15);
-    backing(ch.ctx);
-    grid(ch.ctx, ['.......gg', '......gg.', '..rrrrg..', '.rhrrrr..', 'rhrrrrr..', 'rrrrrr...', 'rrrrr....', 'drrr.....', '.dd......'],
-         3, 3, { r: P.chilli, h: P.chilliHi, d: P.chilliDeep, g: P.stem });
-    backing(li.ctx);
-    grid(li.ctx, ['..ddddd..', '.dllllld.', 'dlhlwlhld', 'dllwwwlld', 'dlwwwwwld', 'dllwwwlld', 'dlhlwlhld', '.dllllld.', '..ddddd..'],
-         3, 3, { d: P.limeDeep, l: P.lime, h: P.limeHi, w: '#f6fbd8' });
-    backing(st.ctx);
-    grid(st.ctx, ['....g....', '...ghg...', '...ghg...', 'gggghgggg', '.ghhhhhg.', '..ghhhg..', '..ghghg..', '.ghg.ghg.', '.gg...gg.'],
-         3, 3, { g: P.goldDeep, h: P.gold });
+  }
+  function dieCut(rows, pal) {
+    var t = makeCanvas(15, 15);
+    grid(t.ctx, rows, 2, 2, pal);
+    ringAround(t, '#ffffff', true);
+    ringAround(t, P.ink, false);
+    return t;
+  }
+  function bakeGifts() {
+    var ch = dieCut(['.........gg', '........gg.', '.....rrrg..', '...rrrrrr..', '..rhrrrrr..', '.rhrrrrr...', '.rrrrrrr...',
+                     'rrrrrrr....', 'rrrrrr.....', 'drrrr......', '.ddd.......'],
+                    { r: P.chilli, h: P.chilliHi, d: P.chilliDeep, g: P.stem });
+    var lr = [], x, y;
+    for (y = 0; y < 11; y++) {
+      var row = '';
+      for (x = 0; x < 11; x++) {
+        var d2 = (x - 5) * (x - 5) + (y - 5) * (y - 5);
+        row += d2 > 30 ? '.' : d2 > 19 ? 'd' : ((x === 5 || y === 5) && d2 <= 12) ? 'w' : (x === 3 && y === 3) ? 'h' : 'l';
+      }
+      lr.push(row);
+    }
+    var li = dieCut(lr, { d: P.limeDeep, l: P.lime, h: P.limeHi, w: '#f6fbd8' });
+    var st = dieCut(['.....g.....', '....ghg....', '....ghg....', 'gghhhhhhhgg', '.ghhhhhhhg.', '..ghhhhhg..', '..ghhhhhg..',
+                     '.ghhhghhhg.', '.ghhg.ghhg.', 'ghg.....ghg', 'gg.......gg'],
+                    { g: P.goldDeep, h: P.gold });
     dot(st.ctx, 7, 6, P.goldHi); dot(st.ctx, 6, 7, P.goldHi);
     return { chilli: ch, lime: li, star: st };
   }
@@ -1194,8 +1233,6 @@ var Corner = (function () {
     var a = Math.abs(Math.sin(ob.spin || 0));
     return a < 0.22 ? 0 : a < 0.5 ? 1 : a < 0.8 ? 2 : 3;
   }
-  var GLOW = { chilli: ['255,216,138', '240,114,44'], lime: ['242,240,150', '150,200,90'], star: ['255,243,191', '224,176,74'] };
-
   function drawDrop(ctx, ob) {
     var x = Math.round(ob.x), y = Math.round(ob.y), kind = kindOf(ob), age = ob.age || 0;
     if (kind === 'plain') {
@@ -1203,9 +1240,8 @@ var Corner = (function () {
       blitBelowCeil(ctx, f.canvas, x - (f.w >> 1), y - ST_HALF);
       return;
     }
-    var pulse = 0.72 + 0.28 * Math.sin(age * 2.6), g = GLOW[kind];
-    glow(ctx, x, y, Math.round(15 + pulse * 5), 'rgba(' + g[0] + ',' + (0.5 * pulse).toFixed(3) + ')',
-         'rgba(' + g[1] + ',' + (0.22 * pulse).toFixed(3) + ')', 'rgba(' + g[1] + ',0)');
+    /* its light is the house's, laid behind it by the engine for every
+       gift in the room (giftGlow): a gift glows, a sticker never does */
     blitBelowCeil(ctx, T.gift[kind].canvas, x - 7, y - 7);
     /* the gloss: a glint that crosses the sticker now and then */
     var gl = wrap(age * 0.9 + (ob.kind || 0) * 0.3, 1.6);
@@ -1401,7 +1437,9 @@ var Corner = (function () {
         var lx = x + i - Math.round(wrap(S.s, 5)), hh = hash(Math.floor((i + S.s) / 5) * 19);
         rect(ctx, lx, S.y + (hh % Math.max(1, lidH - 3)), 4, 3, hh & 2 ? P.fig : hh & 4 ? P.figLit : P.figDark);
       }
-      rect(ctx, x, S.top - 1, w, 1, P.figDark);
+      /* the lid's own finish: the lime cap, the near-black kill row */
+      if (lidH > 3) rect(ctx, x, S.top - 2, w, 1, LIME);
+      rect(ctx, x, S.top - 1, w, 1, P.outline);
     },
 
     floor: function (ctx, S) {
@@ -1550,15 +1588,17 @@ var Corner = (function () {
     var L = run.ledger, i, ob;
     if (!L) return;
     if (!L.cInit) {
-      L.cInit = true; L.cThick = false; L.cOver = false; L.cTick = 0; L.cTickT = 0; L.cRustleT = 0;
-      L.warn = 'grow';
+      L.cInit = true; L.cThick = false; L.cOver = false; L.cTick = 0; L.cTickT = 0; L.cGrowT = 2.6;
       resetTally();
     }
+    /* the first flap's banner is the canopy's (the engine says WARN.ceil
+       for any lid that kills); the bay's own first word follows it */
+    if (L.cGrowT > 0) { L.cGrowT -= dt; if (L.cGrowT <= 0) L.warn = 'grow'; }
     var stage = stageOf(run.score || 0), k = K_STAGE[stage], px = run.px, scroll = run.scroll || 0;
     count.t[stage] += dt;
     if (stage >= 2 && !L.cThick) { L.cThick = true; L.warn = 'thick'; }
     if (stage >= 3 && !L.cOver) { L.cOver = true; L.warn = 'over'; }
-    L.cTickT -= dt; L.cRustleT -= dt;
+    L.cTickT -= dt;
     var beat = false;
 
     for (i = 0; i < obstacles.length; i++) {
@@ -1616,11 +1656,6 @@ var Corner = (function () {
     /* the sounds: one slot a frame, the beat before the tick */
     if (beat && !L.cry) { L.cry = 'corner.beat'; L.cTick = 0; L.cTickT = 0.12; }
     else if (L.cTick >= 3 && L.cTickT <= 0 && !L.cry) { L.cry = 'corner.grow'; L.cTick = 0; L.cTickT = 0.07; count.ticks++; }
-    /* the canopy: it stops him, and says so */
-    if (run.py - (run.hr || 11) <= CEIL + 1 && L.cRustleT <= 0 && !run.under) {
-      L.cRustleT = 0.45; count.rustles++;
-      if (!L.cry) L.cry = 'corner.rustle';
-    }
   }
 
   /* around the run: what the laptop shows when he goes down */
@@ -1678,7 +1713,7 @@ var Corner = (function () {
 
   return {
     P: P, FX: FX, WARN: WARN, PREVIEW: PREVIEW, COVER: COVER, tiles: T, TUNE: TUNE,
-    CEIL: CEIL, FLOOR: FLOOR, CEIL_KILLS: false, END_MIN: END_MIN,
+    CEIL: CEIL, FLOOR: FLOOR, CEIL_KILLS: true, END_MIN: END_MIN,
     DROP_GRAV: DROP_GRAV, SPLAT_TIME: SPLAT_TIME, BOON_NAME: BOON_NAME, GOLD_NAME: GOLD_NAME, GOLD_GIFT: true,
     build: build,
     drawBackdrop: drawBackdrop, drawMenuBackdrop: drawMenuBackdrop,
@@ -1706,11 +1741,6 @@ Audio3.define('corner.beat', function () {
   Audio3.noise({ freq: 2400, dur: 0.16, vol: 0.13, q: 0.7, attack: 0.02 });
   Audio3.noise({ freq: 1300, dur: 0.12, vol: 0.07, q: 0.9, delay: 0.04 });
   Audio3.tone({ from: 190, to: 150, dur: 0.11, type: 'triangle', vol: 0.07 });
-});
-Audio3.define('corner.rustle', function () {
-  /* the canopy, pushed up into */
-  Audio3.noise({ freq: 2900, dur: 0.20, vol: 0.12, q: 0.6, attack: 0.015 });
-  Audio3.noise({ freq: 1700, dur: 0.14, vol: 0.07, q: 0.8, delay: 0.06 });
 });
 Audio3.define('corner.peel', function () {
   /* a sticker letting go of its sheet */

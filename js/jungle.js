@@ -41,7 +41,7 @@ var Jungle = (function () {
     safe: '#1f7b5f', safeCream: '#efe6b6', safeCamo: '#15483b', cradle: '#5b1f2b',
     /* the closet */
     closetWall: '#e9d9a2', closetShade: '#d2be7c', hanger: '#f5f5f0', wire: '#e6e6e0',
-    /* the Foreman */
+    /* Frank, the skeleton */
     bone: '#efe8d2', boneShade: '#b9ae8e', hardHat: '#ffd21e'
   };
 

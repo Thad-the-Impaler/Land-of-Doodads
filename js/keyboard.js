@@ -18,6 +18,17 @@
    FRERE JACQUES, ODE TO JOY, FUR ELISE, IN THE HALL OF THE MOUNTAIN KING
    (which then comes round again a step higher, twice).
 
+   AND PLAYING IT PAYS. Five printed notes played in a row are worth +3,
+   and every five after that in the same row again. The staff keeps the
+   count on its own five lines: each note played turns one more of them
+   gold, bottom line first; the fifth flashes all five, a gold +3 goes up
+   off the note, and the lines are ink again. What counts is a printed
+   note he flies through himself. A plank's own note neither counts nor
+   breaks the row (nobody can miss it, and the plank has paid for it),
+   and nor does a note the house plays for him while he cannot be hurt
+   (the wave, the blink after a save). One thing breaks it: a printed
+   note missed. The +3 is flat, as SONG CLEAR's +2 is, heat or no heat.
+
    WHAT FALLS IS THE LEFT HAND. Piano-roll NOTE BARS come off the slats,
    each over the key it belongs to, a thin line of its colour running down
    to that key from the moment it appears. A bar falls at a steady rate
@@ -42,7 +53,13 @@
      a tune needs several voices on one frame, each at its own pitch, and
      the ledger's single `cry` cannot carry that. Everything it sounds is
      scheduled at most a twentieth of a second ahead, so a pause cuts it.
-   - No maker's name anywhere: the body says DOODADS and the headphone
+   - THE LADDER DOES NOT HEAR THE BONUS. The engine pays ledger.pay into
+     its pace as well as the score, and every rung in here is keyed to
+     pace; so each rung reads the pace LESS what the fives have paid
+     (S.bonus), the number it read before the bonus existed, and the bars
+     are held until that number reaches the tune's dropScore. Playing the
+     tune well never brings the left hand in early.
+   - No maker's name anywhere: the body says DOODADIO and the headphone
      cups are plain red.
 ------------------------------------------------------------------ */
 'use strict';
@@ -105,6 +122,7 @@ var Piano = (function () {
     chord:  ['▼ CHORDS ▼',         'TWO BARS AT ONCE'],
     arp:    ['▼ ARPEGGIOS ▼',      'THREE BARS, A STAIRCASE'],
     rest:   ['▲ FERMATA ▲',        'A HELD CHORD: GET OVER IT'],
+    five:   ['♪ 5 IN A ROW +3 ♪',  'PLAY THE PRINTED NOTES'],
     clear0: ['♪ SONG CLEAR +2 ♪',  'NEXT: FRERE JACQUES'],
     clear1: ['♪ SONG CLEAR +2 ♪',  'NEXT: ODE TO JOY'],
     clear2: ['♪ SONG CLEAR +2 ♪',  'NEXT: FUR ELISE'],
@@ -150,6 +168,11 @@ var Piano = (function () {
   var FERM_RATE = 0.5;          /* the held chord sinks at half the room's speed             */
   var TOUCH = 15;               /* how near a printed note he must fly to play it            */
   var LOOK = 0.05;              /* seconds ahead a note is handed to the audio clock         */
+  var FIVE = 5, FIVE_PAY = 3;   /* printed notes in a row, and what the row is worth         */
+  var FIVE_FLASH = 0.45;        /* seconds the five lines stay lit when it pays              */
+  KNOB.touch = TOUCH;           /* for the headless checks: a player who never misses a note */
+  KNOB.fivePay = FIVE_PAY;      /* and a five that pays nothing, to show the run is the same run */
+  KNOB.dropAt = TUNE.dropScore; /* the bars' own rung, kept here because the bonus must not move it */
 
   /* -------------------------------------------------------- THE TUNES
      One string per PLANK: the notes of the stretch that starts on that
@@ -339,6 +362,7 @@ var Piano = (function () {
     rect(c, 0, 0, pw, 1, g1); rect(c, 0, 0, 1, ph, g1);
     return t;
   }
+  var PRINT_X = 596, PRINT_Y = 18, PRINT_W = 112, PRINT_H = 72;   /* where the print hangs on the far sheet */
   function bakeFar() {
     var t = makeCanvas(FAR_W, LANE_H), c = t.ctx, x, y, i, p;
     /* the wall: plain, as on every other wall of the room */
@@ -372,7 +396,7 @@ var Piano = (function () {
       if (a > 0 && S0 + x > WALL0 + 2) { c.fillStyle = 'rgba(255,243,204,' + (a * 0.9).toFixed(3) + ')'; c.fillRect(S0 + x, y, 1, 1); }
     }
     /* the print, on the wall past the bars */
-    var pr = bakePrint(), QX = 596, QY = 18, QW = 112, QH = 72;
+    var pr = bakePrint(), QX = PRINT_X, QY = PRINT_Y, QW = PRINT_W, QH = PRINT_H;
     rect(c, QX + 2, QY + 3, QW, QH, P.wallShade);
     c.drawImage(pr.canvas, 0, 0, pr.w, pr.h, QX, QY, QW, QH);
     /* the white desk's corner beyond (6-4), one of its little wooden houses on it */
@@ -428,7 +452,7 @@ var Piano = (function () {
     rect(c, LCD_X - 2, by + LCD_Y - 1, LCD_W + 4, LCD_H + 2, P.bodyEdge);
     rect(c, 198, by + 5, 6, 6, P.yellow); rect(c, 198, by + 5, 6, 1, '#fff0a0');
     for (i = 0; i < 5; i++) { rect(c, 208 + i * 9, by + 5, 7, 6, P.button); rect(c, 208 + i * 9, by + 5, 7, 1, P.buttonHi); }
-    Font.draw(c, 'DOODADS', 256, by + 5, { scale: 1, colour: P.brand });
+    Font.draw(c, 'DOODADIO', 254, by + 5, { scale: 1, colour: P.brand });
     return t;
   }
   function bakeKeys() {
@@ -691,14 +715,21 @@ var Piano = (function () {
   function kbOf(run) { return run && run.ledger && run.ledger.kb; }
 
   /* THE STAFF: five ruled lines right across the picture, and the clef
-     fixed at the left like a mark on the glass. Eight notes played clean
-     in a row turn the lines gold; a fermata lifts them to paper white. */
+     fixed at the left like a mark on the glass. THE LINES KEEP THE COUNT:
+     every printed note played in a row turns one more of them gold, from
+     the bottom line up, and the fifth lights all five for a moment as it
+     pays. A missed note puts them back to ink. A fermata lifts them to
+     paper white, and that is said over the count while the chord is held. */
   function drawStaff(ctx, S) {
-    var gold = S && S.streak >= 8, held = S && S.fermOut > 0, i;
+    var held = S && S.fermOut > 0, i;
+    var paid = S && S.five && S.five.t < FIVE_FLASH, lit = !S || S.dead ? 0 : paid ? FIVE : S.streak % FIVE;
     for (i = -2; i <= 2; i++) {
       var y = MID_Y + i * 2 * STEP_PX;
       if (held) { Tint.rect(ctx, 0, y, VW, 1, P.paper, 13); Tint.rect(ctx, 0, y + 1, VW, 1, P.ink, 4); }
-      else if (gold) { Tint.rect(ctx, 0, y, VW, 1, P.goldDeep, 12); Tint.rect(ctx, 0, y - 1, VW, 1, P.gold, 7); }
+      else if (2 - i < lit) {
+        if (paid) { rect(ctx, 0, y, VW, 1, S.five.t < 0.14 ? '#ffffff' : P.goldHi); Tint.rect(ctx, 0, y - 1, VW, 1, P.gold, 9); Tint.rect(ctx, 0, y + 1, VW, 1, P.gold, 9); }
+        else { rect(ctx, 0, y, VW, 1, P.gold); Tint.rect(ctx, 0, y + 1, VW, 1, P.goldDeep, 10); }
+      }
       else Tint.rect(ctx, 0, y, VW, 1, P.ink, 7);
     }
     ctx.drawImage(T.clef.canvas, 4, MID_Y - 22);
@@ -730,10 +761,33 @@ var Piano = (function () {
     for (var i = 0; i < n && i < SONG_LEN; i++) rect(ctx, x + 2 + i * 6, y + LCD_H - 2, 4, 1, P.lcdInk);
   }
 
+  /* THE ROOM HAS ONE PRINT, and THE LECTERN paints it (Lectern.tiles.print,
+     140 x 90). That file loads after this one and may repaint its tile
+     after the first frame, so it is read here, at draw time, every frame,
+     and laid over the copy baked into the far sheet: the same place, the
+     same size, a breath of the wall over it because this wall is further
+     off, and the loft bed's shade put back across its top. With no Lectern
+     in the house the baked copy is what shows. */
+  function drawPrint(ctx, scroll) {
+    /* Lectern.print() builds the tile if nobody has yet and finishes it once
+       its two doodads' sprites are in: a run that comes straight here gets
+       the same print as one that came through the Lectern */
+    var lp = typeof Lectern !== 'undefined' && (Lectern.print ? Lectern.print() : (Lectern.tiles && Lectern.tiles.print));
+    if (!lp || !lp.canvas) return;
+    var off = scroll * PAR_FAR, x = Math.round(-(((off % FAR_W) + FAR_W) % FAR_W)) + PRINT_X, y = CEIL + PRINT_Y, r;
+    for (; x < VW; x += FAR_W) {
+      if (x + PRINT_W <= 0) continue;
+      ctx.drawImage(lp.canvas, 0, 0, lp.canvas.width, lp.canvas.height, x, y, PRINT_W, PRINT_H);
+      Tint.rect(ctx, x, y, PRINT_W, PRINT_H, P.wall, 3);
+      for (r = PRINT_Y; r < 34; r++) { ctx.fillStyle = 'rgba(60,50,36,' + (0.22 * (1 - r / 34)).toFixed(3) + ')'; ctx.fillRect(x, CEIL + r, PRINT_W, 1); }
+    }
+  }
+
   function drawBackdrop(ctx, scroll, obstacles, run) {
     seen = run || null;
     var S = kbOf(run), x;
     tileX(ctx, T.far.canvas, scroll * PAR_FAR, CEIL);
+    drawPrint(ctx, scroll);
     tileX(ctx, T.rest.canvas, scroll * PAR_REST, FLOOR - BODY_H - REST_H + 2);
     /* the body's panel, with the keys (1.0) */
     var off = wrap(scroll, KBW);
@@ -749,6 +803,11 @@ var Piano = (function () {
       if (S.pop && S.pop.t < 0.7) {
         Font.draw(ctx, '♪', Math.round(S.pop.wx - scroll) + 8, Math.round(S.pop.y - 14 - S.pop.t * 26),
                   { scale: 2, colour: S.pop.t < 0.12 ? '#ffffff' : HUE_HI[S.pop.hue], outline: P.outline });
+      }
+      /* the five's +3, in gold, going up off the note that made it */
+      if (S.five && S.five.t < 0.9) {
+        Font.draw(ctx, '+' + KNOB.fivePay, Math.round(S.five.wx - scroll) + 6, Math.round(S.five.y - 27 - S.five.t * 22),
+                  { scale: 2, colour: S.five.t < 0.14 ? '#ffffff' : P.gold, outline: P.outline });
       }
     }
   }
@@ -866,7 +925,7 @@ var Piano = (function () {
   }
 
   function drawDrop(ctx, ob) {
-    var x = Math.round(ob.x), y = Math.round(ob.y), kind = kindOf(ob), age = ob.age || 0, p, i;
+    var x = Math.round(ob.x), y = Math.round(ob.y), kind = kindOf(ob), age = ob.age || 0, i;
     if (kind === 'bar') {
       if (!ob.armed) return;                      /* its one frame before it has found its key */
       /* THE LINE: from the bar down to its key, from the moment it is there */
@@ -880,7 +939,8 @@ var Piano = (function () {
         var ty = y - BAR_H / 2 - i * 4;
         if (ty > CEIL) Tint.rect(ctx, x - 7 + i, ty, BAR_W - 4 - i * 2, 2, HUE[ob.hue], 8 - i * 2);
       }
-      if (ob.fam === 3) glow(ctx, x, y, 15, 'rgba(' + HUE_RGB[ob.hue] + ',0.55)', 'rgba(' + HUE_RGB[ob.hue] + ',0.22)', 'rgba(' + HUE_RGB[ob.hue] + ',0)');
+      /* no light round a bar, the fermata's four included: in this house
+         a gift glows and a thing that kills never does */
       ctx.drawImage(T.bar[ob.hue].canvas, x - BAR_W / 2, y - BAR_H / 2);
       if (ob.wait > 0 && ob.fam === 3) {          /* the fermata: an arc and a dot over a bar being held */
         rect(ctx, x - 5, y + 7, 11, 1, P.paper); rect(ctx, x - 6, y + 8, 1, 2, P.paper); rect(ctx, x + 6, y + 8, 1, 2, P.paper);
@@ -888,33 +948,15 @@ var Piano = (function () {
       }
       return;
     }
-    p = 0.72 + 0.28 * Math.sin(age * 2.6);
-    if (kind === 'sharp') {
-      glow(ctx, x, y, Math.round(16 + p * 6), 'rgba(' + FX.glowCore + ',' + (0.50 * p).toFixed(3) + ')',
-           'rgba(' + FX.glowEdge + ',' + (0.24 * p).toFixed(3) + ')', 'rgba(184,50,26,0)');
-      for (i = 0; i < 3; i++) {
-        var k = wrap(age * 0.7 + i * 0.41, 1), fy = y - 10 - Math.round(k * 7);
-        if (fy >= CEIL) dot(ctx, x - 4 + Math.round(Math.sin(age * 2 + i) * 4), fy, i % 2 ? FX.hotHi : FX.hot);
-      }
-      blitBelowCeil(ctx, T.sharp.canvas, x - 9 + Math.round(Math.sin(age * 9) * 0.6), y - 10);
-    } else if (kind === 'flat') {
-      glow(ctx, x, y, Math.round(14 + p * 4), 'rgba(214,242,110,' + (0.42 * p).toFixed(3) + ')',
-           'rgba(110,200,90,' + (0.20 * p).toFixed(3) + ')', 'rgba(60,120,40,0)');
-      blitBelowCeil(ctx, T.flat.canvas, x - 7, y - 11);
-    } else if (kind === 'clef') {
-      glow(ctx, x, y, Math.round(16 + p * 5), 'rgba(230,179,255,' + (0.46 * p).toFixed(3) + ')',
-           'rgba(176,97,240,' + (0.22 * p).toFixed(3) + ')', 'rgba(90,42,140,0)');
+    /* A gift's light is the house's, laid behind it by the engine for
+       every gift in the room (giftGlow) with the heat's sparks and the
+       gold's sparkles: nothing of the kind is drawn here. */
+    if (kind === 'sharp') blitBelowCeil(ctx, T.sharp.canvas, x - 9 + Math.round(Math.sin(age * 9) * 0.6), y - 10);
+    else if (kind === 'flat') blitBelowCeil(ctx, T.flat.canvas, x - 7, y - 11);
+    else if (kind === 'clef') {
       var f = T.clefGift[Math.floor(wrap(ob.spin || 0, TAU) / TAU * 5) % 5];
       blitBelowCeil(ctx, f.canvas, x - 8, y - 13);
-    } else {
-      glow(ctx, x, y, Math.round(14 + p * 4), 'rgba(242,207,106,' + (0.45 * p).toFixed(3) + ')',
-           'rgba(224,176,74,' + (0.20 * p).toFixed(3) + ')', 'rgba(224,176,74,0)');
-      for (i = 0; i < 2; i++) {
-        var kk = wrap(age * 0.9 + i * 0.5, 1), sy = y - 8 - Math.round(kk * 6);
-        if (sy >= CEIL) dot(ctx, x - 9 + i * 18, sy, i ? P.goldHi : P.gold);
-      }
-      blitBelowCeil(ctx, T.whole.canvas, x - 11, y - 7);
-    }
+    } else blitBelowCeil(ctx, T.whole.canvas, x - 11, y - 7);
   }
 
   /* the key a bar is coming for wears its colour, brighter as it nears;
@@ -1045,7 +1087,8 @@ var Piano = (function () {
   var uid = 0;
   var TALLY = {};
   function resetTally() {
-    TALLY = { planks: 0, played: 0, hummed: 0, bars: 0, chords: 0, arps: 0, fermatas: 0, landed: 0, air: 0, songs: 0 };
+    TALLY = { planks: 0, played: 0, hummed: 0, bars: 0, chords: 0, arps: 0, fermatas: 0, landed: 0, air: 0, songs: 0,
+              fives: 0, bonus: 0 };
   }
   resetTally();
   function book(run) {
@@ -1062,12 +1105,22 @@ var Piano = (function () {
                fermOut: 0,       /* fermata bars still in the air                        */
                said: {}, sour: 0, dead: false,
                streak: 0,        /* printed notes played in a row */
+               bonus: 0,         /* what the fives have paid: taken off the pace wherever the ladder reads it */
+               five: null,       /* the last five: {wx, y, t}, for the flash and the +3 */
+               quiet: 0,         /* seconds until this bay's last banner is off the screen */
+               barred: false,    /* the first bar has fallen: the engine's NOTE BARS banner has been and gone */
                pop: null };      /* the little note off a dead-centre thread */
       resetTally();
     }
     return L.kb;
   }
   function spacingAt(time) { return Math.max(SP_MIN, SP_START - SP_RAMP * time); }
+  /* THE RUNG HE IS ON: the pace as it would stand had no five ever paid.
+     Every rung of the ladder reads this and never run.score itself. */
+  function rungOf(run) {
+    var S = run && run.ledger && run.ledger.kb;
+    return run ? (run.score || 0) - (S ? S.bonus : 0) : 0;
+  }
 
   /* THE GAP IS THE NOTE. The engine's rolled gapY is not used. */
   function makePillar(x, gapY, gapH, run) {
@@ -1098,7 +1151,7 @@ var Piano = (function () {
                      s: 0, t: 0, str: str, lead: i === 0, pn: pn, k: i });
     }
     /* THE FERMATA: once a tune, over its fourteenth plank */
-    if (run.score >= KNOB.restAt && pn % SONG_LEN === KNOB.restPlank && !S.ferm && !S.fermOut) S.ferm = { wx: wx, sp: sp, c: cy, pn: pn };
+    if (rungOf(run) >= KNOB.restAt && pn % SONG_LEN === KNOB.restPlank && !S.ferm && !S.fermOut) S.ferm = { wx: wx, sp: sp, c: cy, pn: pn };
     TALLY.planks++;
     return { type: 'pillar', x: x, w: COL_W, gapY: gy, gapH: gh, scored: false, pn: pn, hue: bar[0].hue, flash: 0 };
   }
@@ -1119,7 +1172,7 @@ var Piano = (function () {
      3 one of a fermata's four, 4 anybody's sibling. */
   function makeDrop(x, spicy, fall, run, want) {
     var gold = want === 'gold' || (!spicy && want !== 'plain' && chance(KNOB.goldP));
-    var sc = run ? run.score : 0, r = rand(0, 1), fam = 0;
+    var sc = rungOf(run), r = rand(0, 1), fam = 0;
     if (want !== 'plain') {
       if (sc >= KNOB.arpAt && r < KNOB.arpP) fam = 2;
       else if (sc >= KNOB.chordAt && r < KNOB.arpP + KNOB.chordP) fam = 1;
@@ -1255,6 +1308,7 @@ var Piano = (function () {
     if (S.said[key]) return;
     S.said[key] = true;
     L.warn = key;
+    S.quiet = 2.6;
   }
 
   function stepWorld(dt, obstacles, run) {
@@ -1271,8 +1325,8 @@ var Piano = (function () {
       var when = Math.max(0, ahead / speed);
       if (n.str && voices < 3) tick(when, n.str >= 2);
       if (!n.midi) { n.s = 2; continue; }
-      var touched = n.lead || Math.abs(py - n.y) <= TOUCH + hr * 0.4;
-      if (run.grace && !n.lead) touched = true;          /* on the wave, or just saved: the house plays for him */
+      var touched = n.lead || Math.abs(py - n.y) <= KNOB.touch + hr * 0.4, lent = false;
+      if (run.grace && !n.lead) { touched = true; lent = true; }   /* on the wave, or just saved: the house plays for him */
       n.s = touched ? 1 : 2;
       if (voices < 3) {
         voices++;
@@ -1281,7 +1335,29 @@ var Piano = (function () {
           var key = nearestKey(null, px + scroll, ((n.midi % 12) + 12) % 12, 0, 0);
           if (key) light(S, key.c, key.black, n.hue, 1.1);
           TALLY.played++;
-          if (!n.lead) S.streak++;
+          /* THE ROW: his own printed notes only. A plank's note and a
+             note the house lent him leave the count where it was. */
+          if (!n.lead && !lent) {
+            S.streak++;
+            if (S.streak % FIVE === 0) {
+              L.pay = (L.pay || 0) + KNOB.fivePay;
+              S.bonus += KNOB.fivePay;
+              S.five = { wx: n.wx, y: n.y, t: 0 };
+              /* the note again, an octave and two octaves up: in tune with any tune */
+              ep(n.midi + 12 + octave, 0.07, when + 0.04, 0.5);
+              ep(n.midi + 24 + octave, 0.05, when + 0.10, 0.6);
+              TALLY.fives++; TALLY.bonus += KNOB.fivePay;
+              /* said once a run, at the moment it first pays - and only into
+                 a quiet moment: a banner already up is not talked over, nor is
+                 it said in the two planks before the bars' own banner is due
+                 (the engine's, which would cut it short); the next five says
+                 it instead */
+              var rung = rungOf(run) + KNOB.fivePay;   /* this five is in S.bonus already and not yet in the pace */
+              if (!S.said.five && S.quiet <= 0 && !L.warn && (S.barred || rung <= KNOB.dropAt - 2)) {
+                say(L, S, 'five'); if (!L.cry) L.cry = 'keyboard.hush';
+              }
+            }
+          }
         } else {
           ep(n.midi + octave, 0.045, when, 0.5);
           TALLY.hummed++;
@@ -1318,6 +1394,7 @@ var Piano = (function () {
           var nx = setAt(n.pn + 1), cur = setAt(n.pn);
           L.pay = (L.pay || 0) + 2;
           L.warn = nx[1] > 0 ? 'clearUp' : 'clear' + nx[0];
+          S.quiet = 2.6;
           demoRoot = 60 + SONGS[cur[0]].ch[0][0] + cur[1];
           if (demoRoot > 67) demoRoot -= 12;
           if (!L.cry) L.cry = 'keyboard.demo';
@@ -1326,6 +1403,8 @@ var Piano = (function () {
       }
     }
     if (S.pop) S.pop.t += dt;
+    if (S.five) S.five.t += dt;
+    if (S.quiet > 0) S.quiet -= dt;
     for (i = 0; i < obstacles.length; i++) if (obstacles[i].type === 'pillar' && obstacles[i].flash > 0) obstacles[i].flash -= dt;
     /* forget what is well behind */
     while (S.notes.length && S.notes[0].wx - scroll < -40) S.notes.shift();
@@ -1357,7 +1436,7 @@ var Piano = (function () {
       if (!ob.armed) continue;
       live[ob.uid] = ob;
       if (ob.fam === 3) fermOut++;
-      if (!was[ob.uid]) TALLY.bars++;
+      if (!was[ob.uid]) { if (!S.barred) { S.barred = true; S.quiet = Math.max(S.quiet, 2.6); } TALLY.bars++; }   /* the engine's NOTE BARS banner is up */
       if ((ob.fam === 1 || ob.fam === 2) && !ob.sib) {
         ob.sib = true;
         var wx = ob.x + scroll, left = (FLOOR - BAR_H / 2 - ob.y) / ob.rate;
@@ -1413,6 +1492,7 @@ var Piano = (function () {
           for (i = 0; i < 4; i++) run.born.push(bornBar(keys[i].c - scroll, CEIL + 6, FERM_RATE, wait, keys[i], bassMidi(keys[i]) + (i === 3 ? 12 : 0), 3));
           TALLY.fermatas++;
           L.warn = 'rest';
+          S.quiet = 2.6;
           if (!L.cry) L.cry = 'keyboard.rest';
           fermOut = 4;
         }
@@ -1420,7 +1500,10 @@ var Piano = (function () {
     }
     S.fermOut = fermOut;
     peekAt = S; peekScroll = scroll;
-    L.holdDrops = fermOut > 0;                           /* the rest: nothing else falls while the chord is held */
+    /* the rest: nothing else falls while the chord is held. AND the bars
+       wait for their own rung: once a five has paid, the engine's pace is
+       ahead of the planks, and it must not start the left hand early */
+    L.holdDrops = fermOut > 0 || (S.bonus > 0 && rungOf(run) < KNOB.dropAt);
   }
 
   /* the forearm on the keys, once, when the run ends */
