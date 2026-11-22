@@ -694,12 +694,15 @@ staff where they belong. Thread a plank and the keyboard plays it; fly through
 a printed note and you play that one too, with a burst of its colour; miss it
 and the keyboard hums it under its breath, so the tune never stops and never
 depends on you being good. Four tunes, sixteen planks each - FRERE JACQUES,
-ODE TO JOY, FUR ELISE, IN THE HALL OF THE MOUNTAIN KING - and `SONG CLEAR` pays
-+2. **And playing it pays**: every fifth printed note you play in a row is
-`+3`, flat, and the tenth and the fifteenth again. The staff keeps the count on
-its own five lines, one more of them gold for each note, bottom line first;
-the fifth flashes all five and they are ink again. A plank's own note neither
-counts nor breaks the row, and only a printed note missed does. What falls is the left hand: **note bars** come off the slats, each with a
+THE ENTERTAINER (Joplin's syncopation kept: a plank whose beat falls inside a
+tied note shows that note in its gap, still sounding, not struck again), FUR
+ELISE, IN THE HALL OF THE MOUNTAIN KING - and `SONG CLEAR` pays +2. **And
+playing it pays**: every fifth note you play in a row is `+3`, flat, and the
+tenth and the fifteenth again. The plank's own note in its gap counts as one of
+the five (it lights like the rest). The staff keeps the count on its own five
+lines, one more of them gold for each note, bottom line first; the fifth
+flashes all five and they are ink again. Only a printed note missed breaks the
+row. What falls is the left hand: **note bars** come off the slats, each with a
 line down to its key from the moment it appears, timed to land on the beat.
 In the air a bar kills. From **26** each tune has one FERMATA: the bars stop,
 four hang on the slats under the sign and sink together at half speed, a slope
@@ -722,8 +725,9 @@ under the slats, and obeys the same law, so it has to be reeled in, and every
 flap spent fetching it brings every ball on the screen down too. The first
 hangs at the 9th plank, then one every fourteen to seventeen; from the
 **30th** it hangs between the two balls of a parted pair. The print on the
-wall is a grey office: Crow with his feet on the desk, and Hot Wing hanging
-upside down in the corner.
+wall is black and white, an office: Baby in a shirt and tie leans back with his
+feet on the desk under a big clock, and Crow hangs upside down from the ceiling,
+watching him.
 
 **FRANK** was in the Closet, in a yellow fedora and a white coat. From **3**
 the white hangers on the rail swing out round a loop and come back - the loop

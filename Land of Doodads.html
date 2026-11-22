@@ -77220,18 +77220,19 @@ Audio3.define('corner.peel', function () {
    you play that one too (miss it and the keyboard hums it under its
    breath, so the tune never stops and never depends on you being good).
    Four tunes, sixteen planks each, all long out of copyright:
-   FRERE JACQUES, ODE TO JOY, FUR ELISE, IN THE HALL OF THE MOUNTAIN KING
-   (which then comes round again a step higher, twice).
+   FRERE JACQUES, THE ENTERTAINER, FUR ELISE, IN THE HALL OF THE MOUNTAIN
+   KING (which then comes round again a step higher, twice).
 
    AND PLAYING IT PAYS. Five printed notes played in a row are worth +3,
    and every five after that in the same row again. The staff keeps the
    count on its own five lines: each note played turns one more of them
    gold, bottom line first; the fifth flashes all five, a gold +3 goes up
-   off the note, and the lines are ink again. What counts is a printed
-   note he flies through himself. A plank's own note neither counts nor
-   breaks the row (nobody can miss it, and the plank has paid for it),
-   and nor does a note the house plays for him while he cannot be hurt
-   (the wave, the blink after a save). One thing breaks it: a printed
+   off the note, and the lines are ink again. What counts is every note
+   he plays himself, the plank's own note in its gap as well: it lights
+   like the rest, so it is one of the five he counts (round 3 left it out,
+   and the +3 came on what looked like the sixth). A note the house plays
+   for him while he cannot be hurt (the wave, the blink after a save)
+   neither counts nor breaks the row. One thing breaks it: a printed
    note missed. The +3 is flat, as SONG CLEAR's +2 is, heat or no heat.
 
    WHAT FALLS IS THE LEFT HAND. Piano-roll NOTE BARS come off the slats,
@@ -77329,7 +77330,7 @@ var Piano = (function () {
     rest:   ['▲ FERMATA ▲',        'A HELD CHORD: GET OVER IT'],
     five:   ['♪ 5 IN A ROW +3 ♪',  'PLAY THE PRINTED NOTES'],
     clear0: ['♪ SONG CLEAR +2 ♪',  'NEXT: FRERE JACQUES'],
-    clear1: ['♪ SONG CLEAR +2 ♪',  'NEXT: ODE TO JOY'],
+    clear1: ['♪ SONG CLEAR +2 ♪',  'NEXT: THE ENTERTAINER'],
     clear2: ['♪ SONG CLEAR +2 ♪',  'NEXT: FUR ELISE'],
     clear3: ['♪ SONG CLEAR +2 ♪',  'NEXT: MOUNTAIN KING'],
     clearUp:['♪ SONG CLEAR +2 ♪',  'AGAIN, A STEP HIGHER']
@@ -77383,7 +77384,10 @@ var Piano = (function () {
      One string per PLANK: the notes of the stretch that starts on that
      plank, on an even grid (`-` holds or rests). The first note of each
      string is the plank's own - its gap. `ch` is the harmony under each
-     plank as [root, third, fifth] pitch classes, for the bars.          */
+     plank as [root, third, fifth] pitch classes, for the bars. A plank
+     whose downbeat falls inside a note tied over the bar line opens on
+     that note with a `~` (C5~): its gap is the note still sounding, so it
+     is printed and lights as he threads it, but it is not struck again. */
   var F_ = [5, 9, 0], G_ = [7, 11, 2], D_ = [2, 6, 9], Am = [9, 0, 4], E_ = [4, 8, 11],
       B_ = [11, 3, 6], Bb = [10, 2, 5], C_ = [0, 4, 7];
   var SONGS = [
@@ -77393,12 +77397,13 @@ var Piano = (function () {
                'C5 D5 C5 Bb4 A4 - F4 -', 'C5 D5 C5 Bb4 A4 - F4 -',
                'F4 - C4 - F4 - - -', 'F4 - C4 - F4 - - -'],
       ch: [F_, F_, F_, F_, F_, F_, F_, F_] },
-    { name: 'ODE TO JOY',                         /* half a bar to a plank, in eighths */
-      planks: ['B4 - B4 -', 'C5 - D5 -', 'D5 - C5 -', 'B4 - A4 -',
-               'G4 - G4 -', 'A4 - B4 -', 'B4 - - A4', 'A4 - - -',
-               'B4 - B4 -', 'C5 - D5 -', 'D5 - C5 -', 'B4 - A4 -',
-               'G4 - G4 -', 'A4 - B4 -', 'A4 - - G4', 'G4 - - -'],
-      ch: [G_, G_, G_, D_, G_, D_, G_, D_, G_, G_, G_, D_, G_, D_, D_, G_] },
+    { name: 'ENTERTAINER',                        /* Joplin, 1902: a bar of 2/4 to a plank, in sixteenths;
+                                                     the A strain's first two phrases, pick-up and ties as he wrote them */
+      planks: ['E4 C5 - E4 C5 - E4 C5', 'C5~ - - - - C5 D5 D#5',
+               'E5 C5 D5 E5 - B4 D5 -', 'C5 - - - - - D4 D#4',
+               'E4 C5 - E4 C5 - E4 C5', 'C5~ - - - - A4 G4 F#4',
+               'A4 C5 E5 - D5 C5 A4 D5', 'D5~ - - - - - D4 D#4'],
+      ch: [C_, C_, G_, C_, C_, C_, D_, G_] },
     { name: 'FUR ELISE',                          /* a bar of 3/8 to a plank, in sixteenths */
       planks: ['E5 D#5 E5 B4 D5 C5', 'A4 - - C4 E4 A4', 'B4 - - E4 G#4 B4', 'C5 - - E4 E5 D#5',
                'E5 D#5 E5 B4 D5 C5', 'A4 - - C4 E4 A4', 'B4 - - E4 C5 B4', 'A4 - - - E5 D#5'],
@@ -77415,9 +77420,11 @@ var Piano = (function () {
   var LETTER = { C: 0, D: 1, E: 2, F: 3, G: 4, A: 5, B: 6 }, SEMI = [0, 2, 4, 5, 7, 9, 11];
   function parseNote(s) {
     if (s === '-') return null;
+    var tie = s.charAt(s.length - 1) === '~';
+    if (tie) s = s.slice(0, -1);
     var l = LETTER[s.charAt(0)], acc = s.charAt(1) === '#' ? 1 : s.charAt(1) === 'b' ? -1 : 0;
     var oct = +s.charAt(s.length - 1);
-    return { midi: 12 * (oct + 1) + SEMI[l] + acc, pos: oct * 7 + l, acc: acc, hue: l };
+    return { midi: 12 * (oct + 1) + SEMI[l] + acc, pos: oct * 7 + l, acc: acc, hue: l, tie: tie };
   }
   (function () {
     for (var s = 0; s < SONGS.length; s++) {
@@ -78309,7 +78316,7 @@ var Piano = (function () {
                ferm: null,       /* a fermata asked for by makePillar                    */
                fermOut: 0,       /* fermata bars still in the air                        */
                said: {}, sour: 0, dead: false,
-               streak: 0,        /* printed notes played in a row */
+               streak: 0,        /* notes played in a row, the planks' own included */
                bonus: 0,         /* what the fives have paid: taken off the pace wherever the ladder reads it */
                five: null,       /* the last five: {wx, y, t}, for the flash and the +3 */
                quiet: 0,         /* seconds until this bay's last banner is off the screen */
@@ -78353,7 +78360,7 @@ var Piano = (function () {
       var str = i === 0 ? 3 : (i * 2) % N === 0 ? 2 : (i * 4) % N === 0 ? 1 : (N === 6 && i % 2 === 0) ? 1 : 0;
       S.notes.push({ wx: wx + i * sp / N, y: nt ? yOfPos(nt.pos) : 0, midi: nt ? nt.midi + st[1] : 0,
                      pos: nt ? nt.pos : 0, acc: nt ? nt.acc : 0, hue: nt ? nt.hue : 0,
-                     s: 0, t: 0, str: str, lead: i === 0, pn: pn, k: i });
+                     s: 0, t: 0, str: str, lead: i === 0, tie: !!(nt && nt.tie), pn: pn, k: i });
     }
     /* THE FERMATA: once a tune, over its fourteenth plank */
     if (rungOf(run) >= KNOB.restAt && pn % SONG_LEN === KNOB.restPlank && !S.ferm && !S.fermOut) S.ferm = { wx: wx, sp: sp, c: cy, pn: pn };
@@ -78530,19 +78537,20 @@ var Piano = (function () {
       var when = Math.max(0, ahead / speed);
       if (n.str && voices < 3) tick(when, n.str >= 2);
       if (!n.midi) { n.s = 2; continue; }
-      var touched = n.lead || Math.abs(py - n.y) <= KNOB.touch + hr * 0.4, lent = false;
-      if (run.grace && !n.lead) { touched = true; lent = true; }   /* on the wave, or just saved: the house plays for him */
+      var touched = n.lead || Math.abs(py - n.y) <= KNOB.touch + hr * 0.4, lent = !!run.grace;
+      if (lent) touched = true;                          /* on the wave, or just saved: the house plays for him */
       n.s = touched ? 1 : 2;
       if (voices < 3) {
         voices++;
         if (touched) {
-          ep(n.midi + octave, n.lead ? 0.17 : 0.15, when, n.lead ? 1.0 : 0.8);
+          if (!n.tie) ep(n.midi + octave, n.lead ? 0.17 : 0.15, when, n.lead ? 1.0 : 0.8);   /* a tied note is still sounding */
           var key = nearestKey(null, px + scroll, ((n.midi % 12) + 12) % 12, 0, 0);
           if (key) light(S, key.c, key.black, n.hue, 1.1);
           TALLY.played++;
-          /* THE ROW: his own printed notes only. A plank's note and a
-             note the house lent him leave the count where it was. */
-          if (!n.lead && !lent) {
+          /* THE ROW: every note he plays himself, the plank's own
+             included (it lights like the rest). A note the house lent
+             him leaves the count where it was. */
+          if (!lent) {
             S.streak++;
             if (S.streak % FIVE === 0) {
               L.pay = (L.pay || 0) + KNOB.fivePay;
@@ -78980,76 +78988,61 @@ var Lectern = (function () {
     }
   }
 
-  /* THE PRINT (IMG_0744), the Jungle's one rendition of it (published as
-     Lectern.tiles.print, 140 x 90): the canvas on the wall is a grey
-     office with a wall clock, a black figure in a white shirt leaning back
-     in the chair, and a red one hanging in from the top-left corner. Ours
-     is the same picture cast from the roster: CROW lounges in the shirt
-     with his feet on the desk, HOT WING hangs upside down from the corner
-     and is the print's one colour, as the red is in the original. The two
-     are the game's own sprites, drawn at the size the player's doodad is.
-     Everything is then washed toward the wall, because this is backdrop:
-     a charcoal slab out-shouted the balls. `live` is false while the art
-     has not loaded, and the two are then flat shapes until it has. */
+  /* THE PRINT (IMG_0744), the room's one rendition of it (published as
+     Lectern.tiles.print, 140 x 90): a black-and-white office photo. Somebody
+     slumps back in the office chair with nothing to do, under a big wall
+     clock, and a second one hangs upside down from the ceiling at the top
+     left, peering at him. Ours is that picture cast from the roster and
+     told in three values so it reads at the size it hangs: BABY, pale, in
+     a white shirt and tie with his feet up on the desk; CROW, black, hanging
+     by his feet; a mid-grey room behind them both. A few big shapes and
+     nothing small. The two are the game's own sprites, and the last thing
+     done to the canvas takes every colour out of it: greys only, no accent.
+     `live` is false while the art has not loaded, and the two are then flat
+     shapes until it has. */
   function printArt() {
     if (typeof Assets === 'undefined' || typeof Doodads === 'undefined' || !Assets.img) return false;
-    var a = Assets.img('crow_fly'), b = Assets.img('hotwing_fly');
+    var a = Assets.img('baby_fly'), b = Assets.img('crow_fly');
     return !!(a && a.complete && a.naturalWidth && b && b.complete && b.naturalWidth);
   }
   function bakePrint(live) {
-    var t = makeCanvas(140, 90), c = t.ctx, r = mulberry32(744), i, x, y;
-    var g0 = '#62625f', g1 = '#74746f', g2 = '#8a8a85', g3 = '#a4a49f', g4 = '#c0c0ba', g5 = '#dcdcd6';
-    rect(c, 0, 0, 140, 90, g0);
-    /* the office's back wall: a pin-board, a shelf of binders, the clock */
-    rect(c, 46, 6, 20, 15, g1); rect(c, 48, 8, 7, 5, g3); rect(c, 57, 9, 7, 9, g2);
-    for (i = 0; i < 9; i++) rect(c, 98 + i * 4, 8, 3, 14, i % 3 ? g1 : g2);
-    rect(c, 96, 22, 40, 2, g2);
-    disc(c, 82, 15, 9, g3); disc(c, 82, 15, 7, g5);
-    rect(c, 82, 10, 1, 6, g0); rect(c, 82, 15, 4, 1, g0);
-    /* the desk across the bottom, a monitor and drifts of paper on it */
-    rect(c, 0, 66, 140, 24, g1); rect(c, 0, 66, 140, 1, g2);
-    rect(c, 6, 50, 20, 14, g2); rect(c, 8, 52, 16, 9, g4); rect(c, 14, 64, 4, 2, g2);
-    for (i = 0; i < 10; i++) {
-      x = 4 + ((r() * 52) | 0); y = 69 + ((r() * 16) | 0);
-      rect(c, x, y, 8 + ((r() * 8) | 0), 3 + ((r() * 3) | 0), r() < 0.5 ? g4 : g3);
-    }
+    var t = makeCanvas(140, 90), c = t.ctx;
+    var W = '#8c8c8c', K = '#161616', D = '#3a3a3a', M = '#b4b4b4', H = '#f6f6f6';
+    rect(c, 0, 0, 140, 90, W);
+    /* the wall clock, big, over the middle */
+    disc(c, 66, 21, 14, K); disc(c, 66, 21, 11, H);
+    rect(c, 65, 12, 2, 10, K); rect(c, 65, 20, 8, 2, K);
+    /* the desk he is not working at, and the monitor on it */
+    rect(c, 0, 64, 74, 26, D); rect(c, 0, 64, 74, 2, M);
+    rect(c, 6, 42, 26, 19, K); rect(c, 8, 44, 22, 15, H); rect(c, 16, 61, 6, 3, K);
     /* THE LOUNGER: the chair tipped back, the white shirt, his legs up on
-       the desk and his feet crossed at the end of them */
-    stroke(c, 52, 30, 60, 72, '#484846', 4); rect(c, 58, 70, 30, 4, '#484846'); rect(c, 71, 74, 3, 10, '#484846');
-    Jungle.rowsFill(c, [[6, 16], [3, 21], [1, 25], [0, 28], [0, 30], [0, 31], [1, 31], [2, 30], [4, 28], [6, 25], [9, 21]], 62, 54, g5);
-    rect(c, 64, 61, 28, 1, g4); rect(c, 70, 64, 21, 1, g3);
-    stroke(c, 90, 60, 116, 55, '#3a3a3a', 4); stroke(c, 90, 64, 118, 60, '#2c2c2c', 4);
-    rect(c, 117, 50, 6, 9, '#2c2c2c'); rect(c, 121, 55, 6, 9, '#3a3a3a');
-    if (live) Doodads.draw(c, 'crow', 76, 43, 16, -0.42, true);
-    else { disc(c, 76, 43, 15, '#1c1a22'); rect(c, 88, 33, 8, 3, '#55555a'); }
-    /* his collar and tie, over him */
-    Jungle.rowsFill(c, [[0, 13], [1, 11], [2, 9], [3, 7], [4, 5]], 69, 55, g5);
-    rect(c, 74, 56, 3, 9, '#3a3a3a'); rect(c, 73, 56, 5, 2, '#3a3a3a');
-    /* THE ONE HANGING IN, from the top-left corner: he hangs by his feet,
-       upside down, looking at the lounger. The sprite's smoke ring is a
-       grey fuzz at this size, so he is given a clean red disc for a
-       silhouette, the sprite's own colour inside it (clipped to the disc),
-       and then the three things a doodad is known by, set down as whole
-       pixels: the eye, the beak, the crest - the crest hanging DOWN. */
-    var hx = 27, hy = 33, hr = 17;
-    stroke(c, 0, 4, 12, 2, '#8a1b18', 1); stroke(c, 36, 0, 48, 3, '#8a1b18', 1);          /* the red creeping along the top */
-    stroke(c, 21, 0, 22, 17, '#5a1512', 2); stroke(c, 30, 0, 30, 17, '#5a1512', 2);         /* his legs, from the frame's top edge */
-    rect(c, 19, 0, 6, 2, '#5a1512'); rect(c, 28, 0, 6, 2, '#5a1512');
-    Jungle.rowsFill(c, [[2, 3], [1, 5], [0, 7], [1, 7], [0, 9], [2, 7], [1, 9], [3, 8]], hx - 12, hy + hr - 4, '#a3140d');   /* the crest */
-    disc(c, hx, hy, hr, '#5a1512'); disc(c, hx, hy, hr - 1, '#c21a10');
-    if (live) {
-      c.save(); c.beginPath(); c.arc(hx + 0.5, hy + 0.5, hr - 1, 0, TAU); c.clip();
-      Doodads.draw(c, 'hotwing', hx, hy, hr - 1, Math.PI, true, { flip: true });
-      c.restore();
-    }
-    Jungle.rowsFill(c, [[2, 5], [1, 8], [0, 10], [0, 11], [1, 10], [3, 7]], hx - 13, hy - 6, '#8a1b18');   /* the wing, folded */
-    rect(c, hx + 3, hy + 2, 6, 6, '#fbf6e6'); rect(c, hx + 6, hy + 3, 3, 3, P.outline); rect(c, hx + 3, hy + 1, 7, 1, '#5a1512');   /* the eye, and its brow under it */
-    Jungle.rowsFill(c, [[0, 5], [0, 8], [0, 9], [0, 7], [0, 4]], hx + hr - 5, hy - 4, '#4a4a50');             /* the beak */
-    rect(c, hx + hr - 5, hy - 2, 8, 1, '#2a2a2e');
-    /* it stands back with the rest of the wall... */
-    c.fillStyle = alpha(P.wall, 0.3); c.fillRect(0, 0, 140, 90);
-    /* ...and the canvas's edges catch the room */
-    rect(c, 0, 0, 140, 1, g3); rect(c, 0, 0, 1, 90, g3); rect(c, 139, 0, 1, 90, '#55554f'); rect(c, 0, 89, 140, 1, '#55554f');
+       the desk and his shoes at the end of them */
+    stroke(c, 120, 32, 110, 76, D, 5); rect(c, 84, 76, 32, 5, D); rect(c, 98, 81, 4, 9, D);
+    Jungle.rowsFill(c, [[7, 18], [4, 24], [2, 28], [0, 31], [-1, 33], [-1, 34], [-1, 34], [0, 33], [1, 32], [2, 31], [3, 30], [5, 28], [7, 26], [9, 24]], 80, 58, K);
+    Jungle.rowsFill(c, [[8, 16], [5, 22], [3, 26], [1, 29], [0, 31], [0, 32], [0, 32], [1, 31], [2, 30], [3, 29], [4, 28], [6, 26], [8, 24], [10, 22]], 80, 58, H);
+    stroke(c, 84, 67, 58, 59, K, 5); rect(c, 52, 52, 7, 12, K);
+    c.save(); c.imageSmoothingEnabled = true;
+    if (live) Doodads.draw(c, 'baby', 98, 40, 17, 0.45, true, { flip: true });
+    else { disc(c, 98, 40, 17, K); disc(c, 98, 40, 15, '#d8d8d8'); rect(c, 88, 37, 4, 4, K); rect(c, 97, 34, 4, 4, K); }
+    c.restore();
+    /* his tie, over him */
+    rect(c, 93, 58, 4, 12, K); rect(c, 92, 58, 6, 3, K);
+    /* THE ONE HANGING IN, at the top left: by his feet from the top edge,
+       upside down, his wing fallen open below him, one white eye on the
+       lounger (set down as whole pixels: the sprite's own is too small) */
+    var hx = 26, hy = 24, hr = 15;
+    rect(c, hx - 5, 0, 2, hy - hr + 4, K); rect(c, hx + 3, 0, 2, hy - hr + 4, K);
+    rect(c, hx - 8, 0, 6, 2, K); rect(c, hx, 0, 6, 2, K);
+    c.save(); c.imageSmoothingEnabled = true;
+    if (live) Doodads.draw(c, 'crow', hx, hy, hr, Math.PI, true, { flip: true });
+    else disc(c, hx, hy, hr, K);
+    c.restore();
+    rect(c, hx + 4, hy + 1, 6, 6, H); rect(c, hx + 7, hy + 3, 3, 3, K);
+    /* black and white: whatever colour the two sprites brought is taken out */
+    c.globalCompositeOperation = 'saturation'; c.fillStyle = '#808080'; c.fillRect(0, 0, 140, 90);
+    c.globalCompositeOperation = 'source-over';
+    /* the canvas's edges catch the room */
+    rect(c, 0, 0, 140, 1, M); rect(c, 0, 0, 1, 90, M); rect(c, 139, 0, 1, 90, D); rect(c, 0, 89, 140, 1, D);
     return t;
   }
 
@@ -80744,7 +80737,8 @@ var Closet = (function () {
      whole sheet is washed a fifth of the way to the wall: it is behind the
      lane, and nothing in the lane is. */
   var BACK_W = 640, BACK_PAR = 0.70, CORNER = 270;
-  var ROBOT_X = 362, ROBOT_LENS_Y = 50;        /* the robot's eyes, on the sheet (screen rows) */
+  var ROBOT_X = 362;                           /* the toy robot's place along the side wall's shelf */
+  var ROBOT_LAMPS = [[359, 50], [367, 53]];    /* its two lamps, on the sheet (screen rows) */
   function bakeThings() {
     var t = makeCanvas(BACK_W, LANE), c = t.ctx, i, x, y;
     c.save(); c.translate(0, -CEIL);
@@ -80883,31 +80877,80 @@ var Closet = (function () {
     /* the grey bowl of a helmet */
     oval(c, 312, ZY - 9, 19, 9, P.helmet); rect(c, 294, ZY - 16, 37, 3, mix(P.helmet, '#ffffff', 0.4));
     rect(c, 298, ZY - 6, 16, 2, P.robotRed); rect(c, 294, ZY - 2, 37, 2, mix(P.helmet, P.black, 0.3));
-    /* THE TOY ROBOT, in the colours of the one on his shelf (IMG_0759,
-       0760): a white dome with a red cap, a pale grey barrel, two blue
-       legs. Drawn as a plain toy - a dome, a drum, two lamps - with nobody's
-       panels or marks on it. Its two lamps are where they always were
-       (ROBOT_X, ROBOT_LENS_Y): they blink the count-in. */
-    var RX = ROBOT_X, RB = '#2f55b0', RBl = '#5f86dc', RBd = '#1d3572';
-    /* the legs, behind the barrel: a shoulder each, a long shin, a foot */
-    rect(c, RX - 15, ZY - 27, 6, 22, RB); rect(c, RX + 10, ZY - 27, 6, 22, RB);
-    rect(c, RX - 15, ZY - 27, 2, 22, RBl); rect(c, RX + 14, ZY - 27, 2, 22, RBd);
-    rect(c, RX - 17, ZY - 5, 9, 5, RB); rect(c, RX + 9, ZY - 5, 9, 5, RB);
-    rect(c, RX - 17, ZY - 5, 9, 1, RBl); rect(c, RX + 9, ZY - 5, 9, 1, RBl); rect(c, RX - 17, ZY - 1, 9, 1, RBd); rect(c, RX + 9, ZY - 1, 9, 1, RBd);
-    /* the dome: a tall white cap of a head, red on top */
-    oval(c, RX, ZY - 32, 10, 17, P.robotShade); oval(c, RX, ZY - 32, 9, 16, P.robot);
-    rect(c, RX - 4, ZY - 48, 9, 3, P.robotRed); rect(c, RX - 6, ZY - 45, 13, 1, P.robotRed); rect(c, RX - 2, ZY - 49, 5, 1, P.robotRed);
-    rect(c, RX - 3, ZY - 48, 4, 1, '#e8776c');
-    rect(c, RX + 5, ZY - 43, 3, 9, P.robotShade);
-    oval(c, RX - 4, ROBOT_LENS_Y, 2, 2, P.lens); oval(c, RX + 5, ROBOT_LENS_Y, 2, 2, P.lens);
-    rect(c, RX - 9, ZY - 36, 19, 1, P.robotShade); rect(c, RX - 3, ZY - 38, 7, 1, P.robotRed);
-    /* the barrel */
-    boxed(c, RX - 9, ZY - 33, 19, 30, P.robot, P.robotShade);
-    rect(c, RX - 8, ZY - 32, 3, 28, '#ffffff'); rect(c, RX + 6, ZY - 32, 3, 28, P.robotShade);
-    rect(c, RX - 4, ZY - 29, 9, 5, P.robotShade); rect(c, RX - 3, ZY - 28, 3, 3, P.robotDark);
-    rect(c, RX - 4, ZY - 21, 9, 1, P.robotShade); rect(c, RX - 4, ZY - 18, 9, 1, P.robotShade);
-    rect(c, RX - 4, ZY - 14, 4, 6, P.robotRed); rect(c, RX + 1, ZY - 14, 4, 6, P.robotShade);
-    rect(c, RX - 7, ZY - 4, 15, 4, P.robotDark); rect(c, RX - 7, ZY - 4, 15, 1, P.robotShade);
+    /* THE TOY ROBOT, as it really stands on his shelf (IMG_0759, 0760): a
+       wide drum of a body under a wide dome, the whole of it TILTED BACK
+       on two blue side legs and a little wheeled foot in the middle, with
+       a brown claw arm standing up out of the dome. Nobody's name or mark
+       on it. The drum and dome are worked out upright, (u across, v up the
+       axis), and laid down turned; the legs and the arm are drawn square.
+       Its two lamps are ROBOT_LAMPS: they blink the count-in. */
+    var RX = ROBOT_X, RB = '#2f55b0', RBl = '#5f86dc', RBd = '#1d3572', RBr = '#b0683c', RBrL = '#d08c58';
+    var RPX = RX - 6, RPY = ZY - 12, RCA = Math.cos(0.30), RSA = Math.sin(0.30);
+    var robotAt = function (u, v) {
+      var k, col;
+      if (v < 0) {                                   /* the underside, seen from below */
+        if (u * u / 256 + v * v / 25 > 1) return null;
+        return ((u + 2) * (u + 2) / 80 + (v + 1) * (v + 1) / 6 <= 1) ? P.robotDark : '#a3a6a8';
+      }
+      if (v < 22) {                                  /* the drum */
+        if (Math.abs(u) > (v < 5 ? 16 : 15)) return null;
+        col = u <= -12 ? '#ffffff' : u >= 11 ? P.robotShade : P.robot;
+        if (v < 5) return u >= 12 ? P.robotShade : '#f6f6f3';          /* the skirt */
+        if (v === 5 || v === 21) return P.robotShade;
+        if (v >= 9 && v <= 13 && u >= -14 && u <= -5) return '#9da1a4';  /* the grey band */
+        if (v >= 7 && v <= 14 && u >= 0 && u <= 7) {                  /* the vent and its two cans */
+          if (v === 7 || v === 14 || u === 0 || u === 7) return P.robotDark;
+          return (u === 3 || u === 4) ? P.robotDark : (v === 13 ? '#ffffff' : '#c3c7ca');
+        }
+        if (v >= 7 && v <= 16 && (u === -3 || u === 9)) return P.robotShade;   /* panel lines */
+                if (v >= 18 && v <= 19 && u >= -10 && u <= 5) return ((u >= -8 && u <= -5) || (u >= -2 && u <= 3)) ? RBr : P.robotDark;
+        return col;
+      }
+      k = v - 22;                                    /* the dome: a white rim, the band, a silver crown */
+      if (u * u / 240 + k * k / 240 > 1) return null;
+      if (k >= 14 && u >= -2 && u <= 2) return P.robotDark;
+      if (k >= 4 && k <= 9) {                        /* the black band and its red panels */
+        if (u >= -10 && u <= -1) return P.robotRed;
+        if (u >= 6 && u <= 10 && k <= 8) return P.robotRed;
+        return P.robotDark;
+      }
+      if (k === 10 && u >= -8 && u <= -2) return '#e8776c';
+      if (k >= 10) return u <= -4 ? '#d4d6d6' : u >= 6 ? '#8f9396' : P.robotShade;
+      return u <= -9 ? '#ffffff' : u >= 9 ? P.robotShade : P.robot;
+    };
+    /* the far leg's foot, behind everything, and a sliver of its shoulder */
+    rect(c, RX - 20, ZY - 5, 13, 5, RBd); rect(c, RX - 20, ZY - 5, 13, 1, RB);
+    rect(c, RX - 20, ZY - 24, 3, 8, RBd);
+    /* the claw arm, up out of the dome behind it: an elbow, a forearm, two fingers */
+    pline(c, RX + 19, ZY - 38, RX + 14, ZY - 49, 2, RBr); pline(c, RX + 18, ZY - 38, RX + 13, ZY - 49, 1, RBrL);
+    rect(c, RX + 17, ZY - 40, 4, 4, RBr); rect(c, RX + 18, ZY - 39, 2, 2, RBrL);
+    rect(c, RX + 10, ZY - 53, 2, 5, RBr); rect(c, RX + 14, ZY - 53, 2, 4, RBr); rect(c, RX + 12, ZY - 50, 2, 2, RBr);
+    rect(c, RX + 10, ZY - 53, 1, 1, RBrL); rect(c, RX + 14, ZY - 53, 1, 1, RBrL);
+    /* the drum and the dome, turned */
+    var RG = [], gx, gy, gu, gv, gc;
+    for (gy = -44; gy <= 12; gy++) for (gx = -24; gx <= 26; gx++) {
+      gu = Math.round(gx * RCA + gy * RSA); gv = Math.round(gx * RSA - gy * RCA);
+      RG[(gy + 44) * 51 + gx + 24] = robotAt(gu, gv);
+    }
+    for (gy = -44; gy <= 12; gy++) for (gx = -24; gx <= 26; gx++) {
+      gc = RG[(gy + 44) * 51 + gx + 24]; if (!gc) continue;
+      if (!(gx > -24 && RG[(gy + 44) * 51 + gx + 23]) || !(gx < 26 && RG[(gy + 44) * 51 + gx + 25]) ||
+          !(gy > -44 && RG[(gy + 43) * 51 + gx + 24]) || !(gy < 12 && RG[(gy + 45) * 51 + gx + 24])) gc = mix(gc, P.robotDark, 0.42);
+      rect(c, RPX + gx, RPY + gy, 1, 1, gc);
+    }
+    /* the two lamps on the dome's band: an eye in the red, a pale one by it */
+    rect(c, ROBOT_LAMPS[0][0] - 1, ROBOT_LAMPS[0][1] - 1, 3, 3, P.lens); rect(c, ROBOT_LAMPS[0][0] - 1, ROBOT_LAMPS[0][1] - 1, 1, 1, '#5a6068');
+    rect(c, ROBOT_LAMPS[1][0] - 1, ROBOT_LAMPS[1][1] - 1, 3, 3, '#f0c4c8');
+    /* the middle foot: a grey bracket down from the underside, and its wheel */
+    rect(c, RX - 13, ZY - 9, 9, 3, '#7b8085'); rect(c, RX - 12, ZY - 6, 7, 3, '#8f9396'); rect(c, RX - 13, ZY - 9, 9, 1, P.robotDark);
+    oval(c, RX - 9, ZY - 3, 3, 3, P.robotDark); rect(c, RX - 9, ZY - 3, 1, 1, P.robotShade);
+    /* the near leg: a grey shoulder with its blue boss, a blue shin with a
+       silver rod beside it, and the long blue foot flat on the wires */
+    rect(c, RX + 12, ZY - 31, 8, 27, RB); rect(c, RX + 12, ZY - 31, 2, 27, RBl); rect(c, RX + 19, ZY - 31, 1, 27, RBd);
+    rect(c, RX + 13, ZY - 33, 6, 2, RB);
+    rect(c, RX + 14, ZY - 31, 5, 8, P.robotShade); rect(c, RX + 15, ZY - 28, 3, 3, RB); rect(c, RX + 16, ZY - 27, 1, 1, RBd);
+    rect(c, RX + 13, ZY - 19, 2, 13, '#c3c7ca'); rect(c, RX + 16, ZY - 17, 3, 1, RBd); rect(c, RX + 16, ZY - 13, 3, 1, RBd);
+    rect(c, RX + 7, ZY - 7, 16, 7, RB); rect(c, RX + 7, ZY - 7, 16, 1, RBl); rect(c, RX + 7, ZY - 1, 16, 1, RBd); rect(c, RX + 22, ZY - 7, 1, 7, RBd);
     /* the pale green box, leaning; the red-and-yellow box; the blue art box */
     boxed(c, 386, ZY - 42, 26, 42, P.boxGreen, P.boxGreenDark);
     boxed(c, 389, ZY - 39, 20, 36, P.boxGreen, P.boxGreenDark);
@@ -82207,7 +82250,10 @@ var Closet = (function () {
       /* the toy robot counts him in: its eyes light on the beat */
       if (S.mode >= M_TOSS && S.mode <= M_SKULL && S.mt < COUNT_IN && (S.t / BEAT) % 1 < 0.35) {
         var rx = ROBOT_X - off; if (rx < -20) rx += BACK_W;
-        if (rx < VW + 10) { rect(ctx, rx - 5, ROBOT_LENS_Y - 1, 3, 3, P.lensLit); rect(ctx, rx + 4, ROBOT_LENS_Y - 1, 3, 3, P.lensLit); }
+        if (rx < VW + 10) {
+          rect(ctx, rx + ROBOT_LAMPS[0][0] - ROBOT_X - 1, ROBOT_LAMPS[0][1] - 1, 3, 3, P.lensLit);
+          rect(ctx, rx + ROBOT_LAMPS[1][0] - ROBOT_X - 1, ROBOT_LAMPS[1][1] - 1, 3, 3, P.lensLit);
+        }
       }
       drawFrank(ctx, S);
     }
@@ -87353,9 +87399,8 @@ var Bed = (function () {
                             the sill the white surround of the bed
        the SHELF (0.65)     the white cube shelf at the head end: the peg
                             toy, the blue tin and the green castle on it,
-                            bins and bottles in it, the elephant sat
-                            against it
-       the RESIDENTS (0.85) everybody else, where they sit in the photos,
+                            bins and bottles in it
+       the RESIDENTS (0.85) everybody, where they sit in the photos,
                             on the far side of the bedding, a size
                             smaller and dimmed a quarter - NOT the hedgehog: on this bed a
                             hedgehog is always the one that hurts
@@ -87499,13 +87544,10 @@ var Bed = (function () {
     /* a spool and a wooden mallet lying at the end */
     rect(c, X + 244, top - 8, 10, 8, '#c99a5b'); rect(c, X + 244, top - 8, 10, 2, '#2a6bd8');
     rect(c, X + 256, top - 5, 22, 3, '#c99a5b'); rect(c, X + 272, top - 9, 8, 9, '#e3262e');
-    /* THE ELEPHANT, sat on the bed against the second cubby */
     /* WHAT KEEPS ITS OWN COLOUR UNDER THE LIGHT (Lab.led.layer): every
-       saturated thing on and in the shelf, and THE ELEPHANT, sat on the
-       bed against the second cubby. The white carcass takes the full tint. */
+       saturated thing on and in the shelf. The white carcass takes the
+       full tint. */
     T.shelfV = led.vivid(t, 0.3);
-    var el = bakeAnimal(7, 2.0, 1);
-    T.shelfV.ctx.drawImage(el.canvas, X + 66, LANE_H - el.h + 6);
     return t;
   }
 
@@ -87567,6 +87609,10 @@ var Bed = (function () {
       return t;
     }
     function sit(id, k, px, sink) { var a = far(bakeAnimal(id, k, 1)); c.drawImage(a.canvas, px, D - Math.round(gh(px + a.w / 2)) - a.h + sink); }
+    /* THE ELEPHANT (IMG_0673, 0679) sits ON THE BED at the head end, the
+       penguin against its hip: so it is on the bedding's plane with
+       everybody else, and goes up with them. It straddles the tile's seam. */
+    sit(7, 2.0, -8, 6); sit(7, 2.0, RES_W - 8, 6);
     sit(2, 1.25, 40, 7);                                     /* the penguin by the rail      */
     sit(3, 1.5, 128, 0);                                     /* the yellow one on the turtle */
     sit(5, 1.3, 250, 6);                                     /* the cocoa mug                */
@@ -90695,13 +90741,16 @@ var Lost = (function () {
              '...a...', '...a...', '...a...', '...a...', '...a...', '...a...', '...a...', '..bbb..', '.bbbbb.', 'bcbcbcb', 'bcbcbcb',
              'bcbcbcb', 'bcbcbcb', 'b.b.b.b'],
     /* the gifts */
-    puff:   ['...ooooooo.....', '.oooyoooroooo..', 'oooroooooooyoo.', 'ooooooyooooooro', 'oroooooooroooo.',
-             '.ooooyoooooo...', '...oooooo......'],
-    half:   ['..ooo....', '.oooyoo..', 'ooooooos.', 'oyooooss.', 'ooooooss.', '.oooos...', '..ooo....'],
-    coffee: ['........r..', '.......r...', 'i......r..i', 'iwwwwwrwwwi', 'ixwwxxrxwxi', 'ixxwwxrxxxi', 'ixwwxxxwwxi', 'ixxxxxxwwxi',
-             'ixxwwxxxxxi', 'ixxwwxxxxxi', 'ixTTTTTTTxi', 'iTTTTTTTTTi', 'iTTTTTTTTTi', '.iTTTTTTTi.', '.iTTTTTTTi.', '..iiiiiii..'],
-    inhaler: ['..SSSSS....', '..SgggS....', '..SgggS....', '.bbbbbbb...', '.bwwwwbb...', '.bwwwwbb...', '.bbbbbbb...',
-              '.bbbbbbb...', '.bbbbbbbbbb', '.bbbbbbbBBb', '.bbbbbbbBBb', '.BBBBBBBbbb']
+    /* (their looks are the owner's note of 2026-11-22: a cheese puff is a
+       knobbly crooked curl and not an oval, the coffee is the Kitchen's can
+       glass with ice and no straw, the inhaler is red) */
+    puff:   ['..........oooo..', '.ooo....ooyyooo.', 'oyyoooooodyoooro', 'oyoroooooodoooo.', 'oooodooyooooo...',
+             '.ooooorooodo....', '..odoooooo......', '....ooo.........'],
+    half:   ['.oooo.....', 'oyyooos..s', 'oyodooss..', 'oooooooss.', '.odooos...', '..oooo....'],
+    coffee: ['.wwwwwwww.', 'iggggggggi', 'igwwcgwwgi', 'iwwccwwcci', 'ihccmmccmi', 'ihmmmmmmxi', 'ihmxmmmxxi', 'ihxmmxxxxi',
+             'ihxxxmxxxi', 'ihxxxxxxTi', 'ixxxxxxTTi', 'ixxxTxTTTi', 'ixTTTTTTTi', 'iTTTTTTTTi', 'iLLLLLDDDi', 'iiiiiiiiii'],
+    inhaler: ['...SSSS....', '...SwSg....', '...SwSg....', '...SwSg....', '..rrrrrr...', '..rhrrRr...', '..rhrrRr...',
+              '..rhrrRr...', '..rhrrRr...', '..rhrrrrrrr', '..rhrrrrKKr', '..rrrrrrKKr', '..RRRRRRRRR']
   };
   var SOCK_PALS = [
     { a: '#f4f2ec', b: '#e3262e', c: '#e3262e' },     /* white, red bands */
@@ -91095,13 +91144,14 @@ var Lost = (function () {
     bakeFar('door', fromMap(MAPS.door, FAR_PAL));
     bakeFar('wheel', wheelSprite());
     bakeFar('mop', fromMap(MAPS.mop, FAR_PAL));
-    bakeGift('puff', fromMap(MAPS.puff, { o: '#ff7a1e', r: '#e3262e', y: '#ffc04a' }));
-    bakeGift('half', fromMap(MAPS.half, { o: '#ff9a2e', y: '#ffd070', s: '#ffe6b0' }));
-    bakeGift('coffee', fromMap(MAPS.coffee, { x: '#b07a48', T: '#8a5a30', w: '#f2fbff', i: '#cfeaf6', r: '#e3262e' }));
+    bakeGift('puff', fromMap(MAPS.puff, { o: '#ff8412', d: '#e2590a', r: '#e3262e', y: '#ffb53a' }));
+    bakeGift('half', fromMap(MAPS.half, { o: '#ff9a2e', d: '#ee7a14', y: '#ffd070', s: '#ffe6b0' }));
+    bakeGift('coffee', fromMap(MAPS.coffee, { i: '#cfeaf6', w: '#f6fcff', g: '#7f9cb4', c: '#bfe4f4', h: '#f6fcff', m: '#d9b488',
+                                               x: '#a8703c', T: '#7a4a24', L: '#e6f4fa', D: '#9fc0d2' }));
     bakeGift('gsock', fromMap(SOCK, GOLD_PAL));
     Object.keys(BIG).forEach(function (n) { bakeBig(n, BIG[n]()); });
     /* the spare life is not a drop, and stays the size it was */
-    bakeGift('inhaler', fromMap(MAPS.inhaler, { b: '#8fb0d8', B: '#5f7fae', S: '#d4dae4', g: '#8d93a0', w: '#f4f8ff' }), 1.25);
+    bakeGift('inhaler', fromMap(MAPS.inhaler, { r: '#e3262e', R: '#a3121c', h: '#ff7a72', K: '#4a0a12', S: '#d4dae4', g: '#8d93a0', w: '#f4f8ff' }), 1.25);
   }
 
   /* one frame of a sheet, centred, whole pixels */
@@ -92435,7 +92485,7 @@ var Lost = (function () {
   }
   function makeBoon(x, run) {
     return { type: 'boon', x: x, y: Math.round(MIDY + rand(-46, 46)), w: 14, dx: 0, dy: 0, taken: false,
-             phase: rand(0, TAU), name: BOON_NAME, burst: ['#e8fff6', P.lifePale, P.lifeJade, '#7f9ac8'] };
+             phase: rand(0, TAU), name: BOON_NAME, burst: ['#e8fff6', P.lifePale, P.lifeJade, '#e3262e'] };
   }
   /* THE WAY DOWN. `warp` is the Hum itself, looked up now: hum.js loads
      after this file. It floats at mid-lane with clear air over and under. */
@@ -92848,11 +92898,11 @@ var Hum = (function () {
     outlet: '#e9e2c4', outletDark: '#6c6442',
     dark: '#070603', lit: '#e9df9a', dimRoom: '#3a2c08',
     /* the only three colours in the place */
-    puff: '#ff8a1e', puffHi: '#ffbe58', puffLo: '#c9560c', puffDust: '#e3262e', puffLine: '#6e2a06',
-    glass: '#eef6f4', glassLine: '#3a2714', coffee: '#9a6232', coffeeHi: '#c08e58', coffeeLo: '#6e4018', cream: '#ead0a4',
-    ice: '#f4fbff', iceLo: '#b9d6e6', straw: '#e23b2e', strawHi: '#fbe9e4',
-    inhaler: '#7f9cc4', inhalerHi: '#a9c0de', inhalerLo: '#55729c', canister: '#cdd6df',
-    canisterLo: '#98a4b2', inhalerLine: '#27344c',
+    puff: '#ff8412', puffHi: '#ffb53a', puffLo: '#e2590a', puffDust: '#e3262e', puffLine: '#6e2a06',
+    glass: '#eef6f4', glassLine: '#3a2714', coffee: '#a8703c', coffeeHi: '#c08e58', coffeeLo: '#7a4a24', cream: '#d9b488',
+    ice: '#f4fbff', iceLo: '#b9d6e6',
+    inhaler: '#e3262e', inhalerHi: '#ff7a72', inhalerLo: '#a3121c', inhalerMouth: '#4a0a12', canister: '#cdd6df',
+    canisterLo: '#98a4b2', inhalerLine: '#3a0a10',
     lifeJade: '#5fae9a', lifePale: '#93d8bd',
     void0: Lab.P.rift0, void1: Lab.P.rift1, void2: Lab.P.rift2, voidStar: '#b89ae0'
   };
@@ -93410,55 +93460,59 @@ var Hum = (function () {
      Each is drawn from a little table of rows, with a dark line round it:
      in a room that is one colour, an object needs an edge before it
      needs a glow. */
+  /* (their looks are 7-5's, by the owner's note of 2026-11-22: the puff a
+     knobbly crooked curl, the coffee the Kitchen's can glass with ice and
+     no straw, the inhaler red) */
   function bakePuff() {
-    /* a cheese puff lying on the carpet: a knobbly curl, 18x10, dusted red */
-    var t = makeCanvas(20, 12), c = t.ctx, r = mulberry32(31);
-    var rows = [[5, 6], [3, 10], [2, 13], [1, 15], [1, 16], [2, 15], [3, 13], [5, 10], [8, 5]];
-    Lab.rowsOutline(c, rows, 1, 1, P.puffLine);
-    Lab.rowsFill(c, rows, 1, 1, P.puff);
+    /* a cheese puff lying on the carpet: a knobbly dog-legged curl, 18x10 */
+    var t = makeCanvas(20, 12), c = t.ctx;
+    var rows = [[12, 4], [10, 7], [8, 10], [2, 15], [0, 14], [0, 12], [1, 9], [3, 5]];
+    Lab.rowsOutline(c, rows, 1, 2, P.puffLine);
+    Lab.rowsFill(c, rows, 1, 2, P.puff);
     c.fillStyle = P.puffHi;
-    c.fillRect(7, 2, 4, 1); c.fillRect(5, 3, 3, 1); c.fillRect(11, 3, 3, 1); c.fillRect(14, 4, 2, 1);
+    c.fillRect(13, 2, 3, 1); c.fillRect(11, 3, 2, 1); c.fillRect(16, 3, 1, 1); c.fillRect(4, 5, 3, 1); c.fillRect(2, 6, 2, 1);
+    c.fillRect(9, 6, 1, 1);
     c.fillStyle = P.puffLo;
-    c.fillRect(4, 8, 9, 1); c.fillRect(9, 9, 4, 1); c.fillRect(14, 7, 3, 1); c.fillRect(6, 5, 1, 1); c.fillRect(11, 6, 1, 1);
+    c.fillRect(12, 6, 4, 1); c.fillRect(3, 9, 6, 1); c.fillRect(9, 8, 3, 1); c.fillRect(6, 7, 1, 1); c.fillRect(13, 4, 1, 1);
     c.fillStyle = P.puffDust;
-    for (var i = 0; i < 9; i++) c.fillRect(4 + ((r() * 12) | 0), 3 + ((r() * 5) | 0), 1, 1);
+    c.fillRect(15, 4, 1, 1); c.fillRect(10, 5, 1, 1); c.fillRect(4, 7, 1, 1); c.fillRect(8, 8, 1, 1);
     return t;
   }
   function bakeCoffee() {
-    /* a full glass of iced coffee, 12 wide and 19 tall, with a straw:
-       milk going down into the coffee, and the ice not melted */
+    /* a full glass of iced coffee, 14 wide and 20 tall: the Kitchen's
+       straight can glass (a shoulder under the rim, a thick clear base),
+       milk going down into the coffee, the ice not melted, and no straw */
     var t = makeCanvas(16, 26), c = t.ctx, y;
-    var body = [P.glass, P.cream, P.cream, P.cream, P.coffeeHi, P.coffeeHi, P.coffeeHi, P.coffee,
-                P.coffee, P.coffee, P.coffee, P.coffee, P.coffeeLo, P.coffeeLo, P.coffeeLo, P.coffeeLo];
-    /* the straw first, leaning out over the rim, so the glass is in front of it */
-    c.fillStyle = P.glassLine; c.fillRect(9, 0, 4, 3); c.fillRect(8, 2, 4, 6);
-    c.fillStyle = P.straw;     c.fillRect(10, 1, 2, 2); c.fillRect(9, 3, 2, 5);
-    c.fillStyle = P.strawHi;   c.fillRect(10, 2, 2, 1); c.fillRect(9, 5, 2, 1);
-    c.fillStyle = P.glassLine;
-    c.fillRect(1, 7, 14, 1); c.fillRect(1, 7, 1, 17); c.fillRect(14, 7, 1, 17);
-    c.fillRect(2, 23, 1, 2); c.fillRect(13, 23, 1, 2); c.fillRect(3, 25, 10, 1);
-    for (y = 0; y < 16; y++) {
+    var body = [P.cream, P.cream, P.cream, P.coffeeHi, P.coffeeHi, P.coffeeHi, P.coffee,
+                P.coffee, P.coffee, P.coffee, P.coffee, P.coffeeLo, P.coffeeLo, P.coffeeLo];
+    c.fillStyle = P.glassLine; c.fillRect(2, 6, 12, 1); c.fillRect(1, 7, 14, 19);
+    c.fillStyle = P.glass;     c.fillRect(2, 8, 12, 17);
+    c.fillStyle = '#ffffff';   c.fillRect(2, 7, 12, 1);
+    c.fillStyle = P.iceLo;     c.fillRect(3, 8, 10, 1);
+    for (y = 0; y < 14; y++) {
       c.fillStyle = body[y];
-      c.fillRect(2, 8 + y, 12, 1);
+      c.fillRect(3, 9 + y, 10, 1);
     }
-    c.fillStyle = P.coffeeLo; c.fillRect(3, 24, 10, 1);
-    c.fillStyle = P.ice;     c.fillRect(3, 9, 4, 4); c.fillRect(9, 10, 4, 4); c.fillRect(5, 14, 4, 3);
-    c.fillStyle = P.iceLo;   c.fillRect(3, 12, 4, 1); c.fillRect(9, 13, 4, 1); c.fillRect(5, 16, 4, 1);
-    c.fillStyle = '#ffffff'; c.fillRect(2, 9, 1, 13); c.fillRect(4, 10, 1, 1); c.fillRect(10, 11, 1, 1);
-    c.fillStyle = P.straw;   c.fillRect(9, 8, 2, 1);
+    c.fillStyle = P.ice;     c.fillRect(3, 23, 10, 1);
+    c.fillStyle = P.iceLo;   c.fillRect(8, 23, 5, 1); c.fillRect(3, 24, 10, 1);
+    c.fillStyle = P.iceLo;   c.fillRect(4, 9, 4, 4); c.fillRect(9, 10, 3, 4);
+    c.fillStyle = P.ice;     c.fillRect(4, 9, 3, 3); c.fillRect(9, 10, 2, 3);
+    c.fillStyle = '#ffffff'; c.fillRect(3, 14, 1, 7); c.fillRect(5, 10, 1, 1); c.fillRect(10, 11, 1, 1);
     return t;
   }
   function bakeInhaler() {
-    /* an inhaler standing on its mouthpiece: the canister up out of the
-       boot, 13x17 */
+    /* a red inhaler standing on its mouthpiece: the silver canister up
+       out of the boot, 13x19 */
     var t = makeCanvas(16, 20), c = t.ctx;
     c.fillStyle = P.inhalerLine;
-    c.fillRect(3, 0, 8, 6); c.fillRect(2, 5, 10, 14); c.fillRect(2, 12, 13, 7);
-    c.fillStyle = P.canister;   c.fillRect(4, 1, 6, 5);
-    c.fillStyle = P.canisterLo; c.fillRect(8, 1, 2, 5); c.fillRect(4, 4, 6, 1);
-    c.fillStyle = P.inhaler;    c.fillRect(3, 6, 8, 12); c.fillRect(3, 13, 11, 5);
-    c.fillStyle = P.inhalerHi;  c.fillRect(4, 7, 2, 10); c.fillRect(11, 14, 2, 1);
-    c.fillStyle = P.inhalerLo;  c.fillRect(9, 6, 2, 7); c.fillRect(3, 17, 11, 1); c.fillRect(13, 14, 1, 3);
+    c.fillRect(4, 0, 6, 8); c.fillRect(2, 7, 10, 12); c.fillRect(2, 12, 13, 7);
+    c.fillStyle = P.canister;   c.fillRect(5, 1, 4, 7);
+    c.fillStyle = '#ffffff';    c.fillRect(6, 1, 1, 6);
+    c.fillStyle = P.canisterLo; c.fillRect(8, 1, 1, 7);
+    c.fillStyle = P.inhaler;    c.fillRect(3, 8, 8, 10); c.fillRect(3, 13, 11, 5);
+    c.fillStyle = P.inhalerHi;  c.fillRect(4, 9, 1, 8);
+    c.fillStyle = P.inhalerLo;  c.fillRect(9, 8, 2, 5); c.fillRect(3, 17, 11, 1);
+    c.fillStyle = P.inhalerMouth; c.fillRect(11, 14, 2, 3);
     return t;
   }
 

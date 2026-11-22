@@ -15,18 +15,19 @@
    you play that one too (miss it and the keyboard hums it under its
    breath, so the tune never stops and never depends on you being good).
    Four tunes, sixteen planks each, all long out of copyright:
-   FRERE JACQUES, ODE TO JOY, FUR ELISE, IN THE HALL OF THE MOUNTAIN KING
-   (which then comes round again a step higher, twice).
+   FRERE JACQUES, THE ENTERTAINER, FUR ELISE, IN THE HALL OF THE MOUNTAIN
+   KING (which then comes round again a step higher, twice).
 
    AND PLAYING IT PAYS. Five printed notes played in a row are worth +3,
    and every five after that in the same row again. The staff keeps the
    count on its own five lines: each note played turns one more of them
    gold, bottom line first; the fifth flashes all five, a gold +3 goes up
-   off the note, and the lines are ink again. What counts is a printed
-   note he flies through himself. A plank's own note neither counts nor
-   breaks the row (nobody can miss it, and the plank has paid for it),
-   and nor does a note the house plays for him while he cannot be hurt
-   (the wave, the blink after a save). One thing breaks it: a printed
+   off the note, and the lines are ink again. What counts is every note
+   he plays himself, the plank's own note in its gap as well: it lights
+   like the rest, so it is one of the five he counts (round 3 left it out,
+   and the +3 came on what looked like the sixth). A note the house plays
+   for him while he cannot be hurt (the wave, the blink after a save)
+   neither counts nor breaks the row. One thing breaks it: a printed
    note missed. The +3 is flat, as SONG CLEAR's +2 is, heat or no heat.
 
    WHAT FALLS IS THE LEFT HAND. Piano-roll NOTE BARS come off the slats,
@@ -124,7 +125,7 @@ var Piano = (function () {
     rest:   ['▲ FERMATA ▲',        'A HELD CHORD: GET OVER IT'],
     five:   ['♪ 5 IN A ROW +3 ♪',  'PLAY THE PRINTED NOTES'],
     clear0: ['♪ SONG CLEAR +2 ♪',  'NEXT: FRERE JACQUES'],
-    clear1: ['♪ SONG CLEAR +2 ♪',  'NEXT: ODE TO JOY'],
+    clear1: ['♪ SONG CLEAR +2 ♪',  'NEXT: THE ENTERTAINER'],
     clear2: ['♪ SONG CLEAR +2 ♪',  'NEXT: FUR ELISE'],
     clear3: ['♪ SONG CLEAR +2 ♪',  'NEXT: MOUNTAIN KING'],
     clearUp:['♪ SONG CLEAR +2 ♪',  'AGAIN, A STEP HIGHER']
@@ -178,7 +179,10 @@ var Piano = (function () {
      One string per PLANK: the notes of the stretch that starts on that
      plank, on an even grid (`-` holds or rests). The first note of each
      string is the plank's own - its gap. `ch` is the harmony under each
-     plank as [root, third, fifth] pitch classes, for the bars.          */
+     plank as [root, third, fifth] pitch classes, for the bars. A plank
+     whose downbeat falls inside a note tied over the bar line opens on
+     that note with a `~` (C5~): its gap is the note still sounding, so it
+     is printed and lights as he threads it, but it is not struck again. */
   var F_ = [5, 9, 0], G_ = [7, 11, 2], D_ = [2, 6, 9], Am = [9, 0, 4], E_ = [4, 8, 11],
       B_ = [11, 3, 6], Bb = [10, 2, 5], C_ = [0, 4, 7];
   var SONGS = [
@@ -188,12 +192,13 @@ var Piano = (function () {
                'C5 D5 C5 Bb4 A4 - F4 -', 'C5 D5 C5 Bb4 A4 - F4 -',
                'F4 - C4 - F4 - - -', 'F4 - C4 - F4 - - -'],
       ch: [F_, F_, F_, F_, F_, F_, F_, F_] },
-    { name: 'ODE TO JOY',                         /* half a bar to a plank, in eighths */
-      planks: ['B4 - B4 -', 'C5 - D5 -', 'D5 - C5 -', 'B4 - A4 -',
-               'G4 - G4 -', 'A4 - B4 -', 'B4 - - A4', 'A4 - - -',
-               'B4 - B4 -', 'C5 - D5 -', 'D5 - C5 -', 'B4 - A4 -',
-               'G4 - G4 -', 'A4 - B4 -', 'A4 - - G4', 'G4 - - -'],
-      ch: [G_, G_, G_, D_, G_, D_, G_, D_, G_, G_, G_, D_, G_, D_, D_, G_] },
+    { name: 'ENTERTAINER',                        /* Joplin, 1902: a bar of 2/4 to a plank, in sixteenths;
+                                                     the A strain's first two phrases, pick-up and ties as he wrote them */
+      planks: ['E4 C5 - E4 C5 - E4 C5', 'C5~ - - - - C5 D5 D#5',
+               'E5 C5 D5 E5 - B4 D5 -', 'C5 - - - - - D4 D#4',
+               'E4 C5 - E4 C5 - E4 C5', 'C5~ - - - - A4 G4 F#4',
+               'A4 C5 E5 - D5 C5 A4 D5', 'D5~ - - - - - D4 D#4'],
+      ch: [C_, C_, G_, C_, C_, C_, D_, G_] },
     { name: 'FUR ELISE',                          /* a bar of 3/8 to a plank, in sixteenths */
       planks: ['E5 D#5 E5 B4 D5 C5', 'A4 - - C4 E4 A4', 'B4 - - E4 G#4 B4', 'C5 - - E4 E5 D#5',
                'E5 D#5 E5 B4 D5 C5', 'A4 - - C4 E4 A4', 'B4 - - E4 C5 B4', 'A4 - - - E5 D#5'],
@@ -210,9 +215,11 @@ var Piano = (function () {
   var LETTER = { C: 0, D: 1, E: 2, F: 3, G: 4, A: 5, B: 6 }, SEMI = [0, 2, 4, 5, 7, 9, 11];
   function parseNote(s) {
     if (s === '-') return null;
+    var tie = s.charAt(s.length - 1) === '~';
+    if (tie) s = s.slice(0, -1);
     var l = LETTER[s.charAt(0)], acc = s.charAt(1) === '#' ? 1 : s.charAt(1) === 'b' ? -1 : 0;
     var oct = +s.charAt(s.length - 1);
-    return { midi: 12 * (oct + 1) + SEMI[l] + acc, pos: oct * 7 + l, acc: acc, hue: l };
+    return { midi: 12 * (oct + 1) + SEMI[l] + acc, pos: oct * 7 + l, acc: acc, hue: l, tie: tie };
   }
   (function () {
     for (var s = 0; s < SONGS.length; s++) {
@@ -1104,7 +1111,7 @@ var Piano = (function () {
                ferm: null,       /* a fermata asked for by makePillar                    */
                fermOut: 0,       /* fermata bars still in the air                        */
                said: {}, sour: 0, dead: false,
-               streak: 0,        /* printed notes played in a row */
+               streak: 0,        /* notes played in a row, the planks' own included */
                bonus: 0,         /* what the fives have paid: taken off the pace wherever the ladder reads it */
                five: null,       /* the last five: {wx, y, t}, for the flash and the +3 */
                quiet: 0,         /* seconds until this bay's last banner is off the screen */
@@ -1148,7 +1155,7 @@ var Piano = (function () {
       var str = i === 0 ? 3 : (i * 2) % N === 0 ? 2 : (i * 4) % N === 0 ? 1 : (N === 6 && i % 2 === 0) ? 1 : 0;
       S.notes.push({ wx: wx + i * sp / N, y: nt ? yOfPos(nt.pos) : 0, midi: nt ? nt.midi + st[1] : 0,
                      pos: nt ? nt.pos : 0, acc: nt ? nt.acc : 0, hue: nt ? nt.hue : 0,
-                     s: 0, t: 0, str: str, lead: i === 0, pn: pn, k: i });
+                     s: 0, t: 0, str: str, lead: i === 0, tie: !!(nt && nt.tie), pn: pn, k: i });
     }
     /* THE FERMATA: once a tune, over its fourteenth plank */
     if (rungOf(run) >= KNOB.restAt && pn % SONG_LEN === KNOB.restPlank && !S.ferm && !S.fermOut) S.ferm = { wx: wx, sp: sp, c: cy, pn: pn };
@@ -1325,19 +1332,20 @@ var Piano = (function () {
       var when = Math.max(0, ahead / speed);
       if (n.str && voices < 3) tick(when, n.str >= 2);
       if (!n.midi) { n.s = 2; continue; }
-      var touched = n.lead || Math.abs(py - n.y) <= KNOB.touch + hr * 0.4, lent = false;
-      if (run.grace && !n.lead) { touched = true; lent = true; }   /* on the wave, or just saved: the house plays for him */
+      var touched = n.lead || Math.abs(py - n.y) <= KNOB.touch + hr * 0.4, lent = !!run.grace;
+      if (lent) touched = true;                          /* on the wave, or just saved: the house plays for him */
       n.s = touched ? 1 : 2;
       if (voices < 3) {
         voices++;
         if (touched) {
-          ep(n.midi + octave, n.lead ? 0.17 : 0.15, when, n.lead ? 1.0 : 0.8);
+          if (!n.tie) ep(n.midi + octave, n.lead ? 0.17 : 0.15, when, n.lead ? 1.0 : 0.8);   /* a tied note is still sounding */
           var key = nearestKey(null, px + scroll, ((n.midi % 12) + 12) % 12, 0, 0);
           if (key) light(S, key.c, key.black, n.hue, 1.1);
           TALLY.played++;
-          /* THE ROW: his own printed notes only. A plank's note and a
-             note the house lent him leave the count where it was. */
-          if (!n.lead && !lent) {
+          /* THE ROW: every note he plays himself, the plank's own
+             included (it lights like the rest). A note the house lent
+             him leaves the count where it was. */
+          if (!lent) {
             S.streak++;
             if (S.streak % FIVE === 0) {
               L.pay = (L.pay || 0) + KNOB.fivePay;

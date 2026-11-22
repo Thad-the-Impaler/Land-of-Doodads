@@ -247,13 +247,16 @@ var Lost = (function () {
              '...a...', '...a...', '...a...', '...a...', '...a...', '...a...', '...a...', '..bbb..', '.bbbbb.', 'bcbcbcb', 'bcbcbcb',
              'bcbcbcb', 'bcbcbcb', 'b.b.b.b'],
     /* the gifts */
-    puff:   ['...ooooooo.....', '.oooyoooroooo..', 'oooroooooooyoo.', 'ooooooyooooooro', 'oroooooooroooo.',
-             '.ooooyoooooo...', '...oooooo......'],
-    half:   ['..ooo....', '.oooyoo..', 'ooooooos.', 'oyooooss.', 'ooooooss.', '.oooos...', '..ooo....'],
-    coffee: ['........r..', '.......r...', 'i......r..i', 'iwwwwwrwwwi', 'ixwwxxrxwxi', 'ixxwwxrxxxi', 'ixwwxxxwwxi', 'ixxxxxxwwxi',
-             'ixxwwxxxxxi', 'ixxwwxxxxxi', 'ixTTTTTTTxi', 'iTTTTTTTTTi', 'iTTTTTTTTTi', '.iTTTTTTTi.', '.iTTTTTTTi.', '..iiiiiii..'],
-    inhaler: ['..SSSSS....', '..SgggS....', '..SgggS....', '.bbbbbbb...', '.bwwwwbb...', '.bwwwwbb...', '.bbbbbbb...',
-              '.bbbbbbb...', '.bbbbbbbbbb', '.bbbbbbbBBb', '.bbbbbbbBBb', '.BBBBBBBbbb']
+    /* (their looks are the owner's note of 2026-11-22: a cheese puff is a
+       knobbly crooked curl and not an oval, the coffee is the Kitchen's can
+       glass with ice and no straw, the inhaler is red) */
+    puff:   ['..........oooo..', '.ooo....ooyyooo.', 'oyyoooooodyoooro', 'oyoroooooodoooo.', 'oooodooyooooo...',
+             '.ooooorooodo....', '..odoooooo......', '....ooo.........'],
+    half:   ['.oooo.....', 'oyyooos..s', 'oyodooss..', 'oooooooss.', '.odooos...', '..oooo....'],
+    coffee: ['.wwwwwwww.', 'iggggggggi', 'igwwcgwwgi', 'iwwccwwcci', 'ihccmmccmi', 'ihmmmmmmxi', 'ihmxmmmxxi', 'ihxmmxxxxi',
+             'ihxxxmxxxi', 'ihxxxxxxTi', 'ixxxxxxTTi', 'ixxxTxTTTi', 'ixTTTTTTTi', 'iTTTTTTTTi', 'iLLLLLDDDi', 'iiiiiiiiii'],
+    inhaler: ['...SSSS....', '...SwSg....', '...SwSg....', '...SwSg....', '..rrrrrr...', '..rhrrRr...', '..rhrrRr...',
+              '..rhrrRr...', '..rhrrRr...', '..rhrrrrrrr', '..rhrrrrKKr', '..rrrrrrKKr', '..RRRRRRRRR']
   };
   var SOCK_PALS = [
     { a: '#f4f2ec', b: '#e3262e', c: '#e3262e' },     /* white, red bands */
@@ -647,13 +650,14 @@ var Lost = (function () {
     bakeFar('door', fromMap(MAPS.door, FAR_PAL));
     bakeFar('wheel', wheelSprite());
     bakeFar('mop', fromMap(MAPS.mop, FAR_PAL));
-    bakeGift('puff', fromMap(MAPS.puff, { o: '#ff7a1e', r: '#e3262e', y: '#ffc04a' }));
-    bakeGift('half', fromMap(MAPS.half, { o: '#ff9a2e', y: '#ffd070', s: '#ffe6b0' }));
-    bakeGift('coffee', fromMap(MAPS.coffee, { x: '#b07a48', T: '#8a5a30', w: '#f2fbff', i: '#cfeaf6', r: '#e3262e' }));
+    bakeGift('puff', fromMap(MAPS.puff, { o: '#ff8412', d: '#e2590a', r: '#e3262e', y: '#ffb53a' }));
+    bakeGift('half', fromMap(MAPS.half, { o: '#ff9a2e', d: '#ee7a14', y: '#ffd070', s: '#ffe6b0' }));
+    bakeGift('coffee', fromMap(MAPS.coffee, { i: '#cfeaf6', w: '#f6fcff', g: '#7f9cb4', c: '#bfe4f4', h: '#f6fcff', m: '#d9b488',
+                                               x: '#a8703c', T: '#7a4a24', L: '#e6f4fa', D: '#9fc0d2' }));
     bakeGift('gsock', fromMap(SOCK, GOLD_PAL));
     Object.keys(BIG).forEach(function (n) { bakeBig(n, BIG[n]()); });
     /* the spare life is not a drop, and stays the size it was */
-    bakeGift('inhaler', fromMap(MAPS.inhaler, { b: '#8fb0d8', B: '#5f7fae', S: '#d4dae4', g: '#8d93a0', w: '#f4f8ff' }), 1.25);
+    bakeGift('inhaler', fromMap(MAPS.inhaler, { r: '#e3262e', R: '#a3121c', h: '#ff7a72', K: '#4a0a12', S: '#d4dae4', g: '#8d93a0', w: '#f4f8ff' }), 1.25);
   }
 
   /* one frame of a sheet, centred, whole pixels */
@@ -1987,7 +1991,7 @@ var Lost = (function () {
   }
   function makeBoon(x, run) {
     return { type: 'boon', x: x, y: Math.round(MIDY + rand(-46, 46)), w: 14, dx: 0, dy: 0, taken: false,
-             phase: rand(0, TAU), name: BOON_NAME, burst: ['#e8fff6', P.lifePale, P.lifeJade, '#7f9ac8'] };
+             phase: rand(0, TAU), name: BOON_NAME, burst: ['#e8fff6', P.lifePale, P.lifeJade, '#e3262e'] };
   }
   /* THE WAY DOWN. `warp` is the Hum itself, looked up now: hum.js loads
      after this file. It floats at mid-lane with clear air over and under. */

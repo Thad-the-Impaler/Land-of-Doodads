@@ -207,76 +207,61 @@ var Lectern = (function () {
     }
   }
 
-  /* THE PRINT (IMG_0744), the Jungle's one rendition of it (published as
-     Lectern.tiles.print, 140 x 90): the canvas on the wall is a grey
-     office with a wall clock, a black figure in a white shirt leaning back
-     in the chair, and a red one hanging in from the top-left corner. Ours
-     is the same picture cast from the roster: CROW lounges in the shirt
-     with his feet on the desk, HOT WING hangs upside down from the corner
-     and is the print's one colour, as the red is in the original. The two
-     are the game's own sprites, drawn at the size the player's doodad is.
-     Everything is then washed toward the wall, because this is backdrop:
-     a charcoal slab out-shouted the balls. `live` is false while the art
-     has not loaded, and the two are then flat shapes until it has. */
+  /* THE PRINT (IMG_0744), the room's one rendition of it (published as
+     Lectern.tiles.print, 140 x 90): a black-and-white office photo. Somebody
+     slumps back in the office chair with nothing to do, under a big wall
+     clock, and a second one hangs upside down from the ceiling at the top
+     left, peering at him. Ours is that picture cast from the roster and
+     told in three values so it reads at the size it hangs: BABY, pale, in
+     a white shirt and tie with his feet up on the desk; CROW, black, hanging
+     by his feet; a mid-grey room behind them both. A few big shapes and
+     nothing small. The two are the game's own sprites, and the last thing
+     done to the canvas takes every colour out of it: greys only, no accent.
+     `live` is false while the art has not loaded, and the two are then flat
+     shapes until it has. */
   function printArt() {
     if (typeof Assets === 'undefined' || typeof Doodads === 'undefined' || !Assets.img) return false;
-    var a = Assets.img('crow_fly'), b = Assets.img('hotwing_fly');
+    var a = Assets.img('baby_fly'), b = Assets.img('crow_fly');
     return !!(a && a.complete && a.naturalWidth && b && b.complete && b.naturalWidth);
   }
   function bakePrint(live) {
-    var t = makeCanvas(140, 90), c = t.ctx, r = mulberry32(744), i, x, y;
-    var g0 = '#62625f', g1 = '#74746f', g2 = '#8a8a85', g3 = '#a4a49f', g4 = '#c0c0ba', g5 = '#dcdcd6';
-    rect(c, 0, 0, 140, 90, g0);
-    /* the office's back wall: a pin-board, a shelf of binders, the clock */
-    rect(c, 46, 6, 20, 15, g1); rect(c, 48, 8, 7, 5, g3); rect(c, 57, 9, 7, 9, g2);
-    for (i = 0; i < 9; i++) rect(c, 98 + i * 4, 8, 3, 14, i % 3 ? g1 : g2);
-    rect(c, 96, 22, 40, 2, g2);
-    disc(c, 82, 15, 9, g3); disc(c, 82, 15, 7, g5);
-    rect(c, 82, 10, 1, 6, g0); rect(c, 82, 15, 4, 1, g0);
-    /* the desk across the bottom, a monitor and drifts of paper on it */
-    rect(c, 0, 66, 140, 24, g1); rect(c, 0, 66, 140, 1, g2);
-    rect(c, 6, 50, 20, 14, g2); rect(c, 8, 52, 16, 9, g4); rect(c, 14, 64, 4, 2, g2);
-    for (i = 0; i < 10; i++) {
-      x = 4 + ((r() * 52) | 0); y = 69 + ((r() * 16) | 0);
-      rect(c, x, y, 8 + ((r() * 8) | 0), 3 + ((r() * 3) | 0), r() < 0.5 ? g4 : g3);
-    }
+    var t = makeCanvas(140, 90), c = t.ctx;
+    var W = '#8c8c8c', K = '#161616', D = '#3a3a3a', M = '#b4b4b4', H = '#f6f6f6';
+    rect(c, 0, 0, 140, 90, W);
+    /* the wall clock, big, over the middle */
+    disc(c, 66, 21, 14, K); disc(c, 66, 21, 11, H);
+    rect(c, 65, 12, 2, 10, K); rect(c, 65, 20, 8, 2, K);
+    /* the desk he is not working at, and the monitor on it */
+    rect(c, 0, 64, 74, 26, D); rect(c, 0, 64, 74, 2, M);
+    rect(c, 6, 42, 26, 19, K); rect(c, 8, 44, 22, 15, H); rect(c, 16, 61, 6, 3, K);
     /* THE LOUNGER: the chair tipped back, the white shirt, his legs up on
-       the desk and his feet crossed at the end of them */
-    stroke(c, 52, 30, 60, 72, '#484846', 4); rect(c, 58, 70, 30, 4, '#484846'); rect(c, 71, 74, 3, 10, '#484846');
-    Jungle.rowsFill(c, [[6, 16], [3, 21], [1, 25], [0, 28], [0, 30], [0, 31], [1, 31], [2, 30], [4, 28], [6, 25], [9, 21]], 62, 54, g5);
-    rect(c, 64, 61, 28, 1, g4); rect(c, 70, 64, 21, 1, g3);
-    stroke(c, 90, 60, 116, 55, '#3a3a3a', 4); stroke(c, 90, 64, 118, 60, '#2c2c2c', 4);
-    rect(c, 117, 50, 6, 9, '#2c2c2c'); rect(c, 121, 55, 6, 9, '#3a3a3a');
-    if (live) Doodads.draw(c, 'crow', 76, 43, 16, -0.42, true);
-    else { disc(c, 76, 43, 15, '#1c1a22'); rect(c, 88, 33, 8, 3, '#55555a'); }
-    /* his collar and tie, over him */
-    Jungle.rowsFill(c, [[0, 13], [1, 11], [2, 9], [3, 7], [4, 5]], 69, 55, g5);
-    rect(c, 74, 56, 3, 9, '#3a3a3a'); rect(c, 73, 56, 5, 2, '#3a3a3a');
-    /* THE ONE HANGING IN, from the top-left corner: he hangs by his feet,
-       upside down, looking at the lounger. The sprite's smoke ring is a
-       grey fuzz at this size, so he is given a clean red disc for a
-       silhouette, the sprite's own colour inside it (clipped to the disc),
-       and then the three things a doodad is known by, set down as whole
-       pixels: the eye, the beak, the crest - the crest hanging DOWN. */
-    var hx = 27, hy = 33, hr = 17;
-    stroke(c, 0, 4, 12, 2, '#8a1b18', 1); stroke(c, 36, 0, 48, 3, '#8a1b18', 1);          /* the red creeping along the top */
-    stroke(c, 21, 0, 22, 17, '#5a1512', 2); stroke(c, 30, 0, 30, 17, '#5a1512', 2);         /* his legs, from the frame's top edge */
-    rect(c, 19, 0, 6, 2, '#5a1512'); rect(c, 28, 0, 6, 2, '#5a1512');
-    Jungle.rowsFill(c, [[2, 3], [1, 5], [0, 7], [1, 7], [0, 9], [2, 7], [1, 9], [3, 8]], hx - 12, hy + hr - 4, '#a3140d');   /* the crest */
-    disc(c, hx, hy, hr, '#5a1512'); disc(c, hx, hy, hr - 1, '#c21a10');
-    if (live) {
-      c.save(); c.beginPath(); c.arc(hx + 0.5, hy + 0.5, hr - 1, 0, TAU); c.clip();
-      Doodads.draw(c, 'hotwing', hx, hy, hr - 1, Math.PI, true, { flip: true });
-      c.restore();
-    }
-    Jungle.rowsFill(c, [[2, 5], [1, 8], [0, 10], [0, 11], [1, 10], [3, 7]], hx - 13, hy - 6, '#8a1b18');   /* the wing, folded */
-    rect(c, hx + 3, hy + 2, 6, 6, '#fbf6e6'); rect(c, hx + 6, hy + 3, 3, 3, P.outline); rect(c, hx + 3, hy + 1, 7, 1, '#5a1512');   /* the eye, and its brow under it */
-    Jungle.rowsFill(c, [[0, 5], [0, 8], [0, 9], [0, 7], [0, 4]], hx + hr - 5, hy - 4, '#4a4a50');             /* the beak */
-    rect(c, hx + hr - 5, hy - 2, 8, 1, '#2a2a2e');
-    /* it stands back with the rest of the wall... */
-    c.fillStyle = alpha(P.wall, 0.3); c.fillRect(0, 0, 140, 90);
-    /* ...and the canvas's edges catch the room */
-    rect(c, 0, 0, 140, 1, g3); rect(c, 0, 0, 1, 90, g3); rect(c, 139, 0, 1, 90, '#55554f'); rect(c, 0, 89, 140, 1, '#55554f');
+       the desk and his shoes at the end of them */
+    stroke(c, 120, 32, 110, 76, D, 5); rect(c, 84, 76, 32, 5, D); rect(c, 98, 81, 4, 9, D);
+    Jungle.rowsFill(c, [[7, 18], [4, 24], [2, 28], [0, 31], [-1, 33], [-1, 34], [-1, 34], [0, 33], [1, 32], [2, 31], [3, 30], [5, 28], [7, 26], [9, 24]], 80, 58, K);
+    Jungle.rowsFill(c, [[8, 16], [5, 22], [3, 26], [1, 29], [0, 31], [0, 32], [0, 32], [1, 31], [2, 30], [3, 29], [4, 28], [6, 26], [8, 24], [10, 22]], 80, 58, H);
+    stroke(c, 84, 67, 58, 59, K, 5); rect(c, 52, 52, 7, 12, K);
+    c.save(); c.imageSmoothingEnabled = true;
+    if (live) Doodads.draw(c, 'baby', 98, 40, 17, 0.45, true, { flip: true });
+    else { disc(c, 98, 40, 17, K); disc(c, 98, 40, 15, '#d8d8d8'); rect(c, 88, 37, 4, 4, K); rect(c, 97, 34, 4, 4, K); }
+    c.restore();
+    /* his tie, over him */
+    rect(c, 93, 58, 4, 12, K); rect(c, 92, 58, 6, 3, K);
+    /* THE ONE HANGING IN, at the top left: by his feet from the top edge,
+       upside down, his wing fallen open below him, one white eye on the
+       lounger (set down as whole pixels: the sprite's own is too small) */
+    var hx = 26, hy = 24, hr = 15;
+    rect(c, hx - 5, 0, 2, hy - hr + 4, K); rect(c, hx + 3, 0, 2, hy - hr + 4, K);
+    rect(c, hx - 8, 0, 6, 2, K); rect(c, hx, 0, 6, 2, K);
+    c.save(); c.imageSmoothingEnabled = true;
+    if (live) Doodads.draw(c, 'crow', hx, hy, hr, Math.PI, true, { flip: true });
+    else disc(c, hx, hy, hr, K);
+    c.restore();
+    rect(c, hx + 4, hy + 1, 6, 6, H); rect(c, hx + 7, hy + 3, 3, 3, K);
+    /* black and white: whatever colour the two sprites brought is taken out */
+    c.globalCompositeOperation = 'saturation'; c.fillStyle = '#808080'; c.fillRect(0, 0, 140, 90);
+    c.globalCompositeOperation = 'source-over';
+    /* the canvas's edges catch the room */
+    rect(c, 0, 0, 140, 1, M); rect(c, 0, 0, 1, 90, M); rect(c, 139, 0, 1, 90, D); rect(c, 0, 89, 140, 1, D);
     return t;
   }
 

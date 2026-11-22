@@ -754,9 +754,8 @@ var Bed = (function () {
                             the sill the white surround of the bed
        the SHELF (0.65)     the white cube shelf at the head end: the peg
                             toy, the blue tin and the green castle on it,
-                            bins and bottles in it, the elephant sat
-                            against it
-       the RESIDENTS (0.85) everybody else, where they sit in the photos,
+                            bins and bottles in it
+       the RESIDENTS (0.85) everybody, where they sit in the photos,
                             on the far side of the bedding, a size
                             smaller and dimmed a quarter - NOT the hedgehog: on this bed a
                             hedgehog is always the one that hurts
@@ -900,13 +899,10 @@ var Bed = (function () {
     /* a spool and a wooden mallet lying at the end */
     rect(c, X + 244, top - 8, 10, 8, '#c99a5b'); rect(c, X + 244, top - 8, 10, 2, '#2a6bd8');
     rect(c, X + 256, top - 5, 22, 3, '#c99a5b'); rect(c, X + 272, top - 9, 8, 9, '#e3262e');
-    /* THE ELEPHANT, sat on the bed against the second cubby */
     /* WHAT KEEPS ITS OWN COLOUR UNDER THE LIGHT (Lab.led.layer): every
-       saturated thing on and in the shelf, and THE ELEPHANT, sat on the
-       bed against the second cubby. The white carcass takes the full tint. */
+       saturated thing on and in the shelf. The white carcass takes the
+       full tint. */
     T.shelfV = led.vivid(t, 0.3);
-    var el = bakeAnimal(7, 2.0, 1);
-    T.shelfV.ctx.drawImage(el.canvas, X + 66, LANE_H - el.h + 6);
     return t;
   }
 
@@ -968,6 +964,10 @@ var Bed = (function () {
       return t;
     }
     function sit(id, k, px, sink) { var a = far(bakeAnimal(id, k, 1)); c.drawImage(a.canvas, px, D - Math.round(gh(px + a.w / 2)) - a.h + sink); }
+    /* THE ELEPHANT (IMG_0673, 0679) sits ON THE BED at the head end, the
+       penguin against its hip: so it is on the bedding's plane with
+       everybody else, and goes up with them. It straddles the tile's seam. */
+    sit(7, 2.0, -8, 6); sit(7, 2.0, RES_W - 8, 6);
     sit(2, 1.25, 40, 7);                                     /* the penguin by the rail      */
     sit(3, 1.5, 128, 0);                                     /* the yellow one on the turtle */
     sit(5, 1.3, 250, 6);                                     /* the cocoa mug                */

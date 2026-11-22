@@ -328,7 +328,8 @@ var Closet = (function () {
      whole sheet is washed a fifth of the way to the wall: it is behind the
      lane, and nothing in the lane is. */
   var BACK_W = 640, BACK_PAR = 0.70, CORNER = 270;
-  var ROBOT_X = 362, ROBOT_LENS_Y = 50;        /* the robot's eyes, on the sheet (screen rows) */
+  var ROBOT_X = 362;                           /* the toy robot's place along the side wall's shelf */
+  var ROBOT_LAMPS = [[359, 50], [367, 53]];    /* its two lamps, on the sheet (screen rows) */
   function bakeThings() {
     var t = makeCanvas(BACK_W, LANE), c = t.ctx, i, x, y;
     c.save(); c.translate(0, -CEIL);
@@ -467,31 +468,80 @@ var Closet = (function () {
     /* the grey bowl of a helmet */
     oval(c, 312, ZY - 9, 19, 9, P.helmet); rect(c, 294, ZY - 16, 37, 3, mix(P.helmet, '#ffffff', 0.4));
     rect(c, 298, ZY - 6, 16, 2, P.robotRed); rect(c, 294, ZY - 2, 37, 2, mix(P.helmet, P.black, 0.3));
-    /* THE TOY ROBOT, in the colours of the one on his shelf (IMG_0759,
-       0760): a white dome with a red cap, a pale grey barrel, two blue
-       legs. Drawn as a plain toy - a dome, a drum, two lamps - with nobody's
-       panels or marks on it. Its two lamps are where they always were
-       (ROBOT_X, ROBOT_LENS_Y): they blink the count-in. */
-    var RX = ROBOT_X, RB = '#2f55b0', RBl = '#5f86dc', RBd = '#1d3572';
-    /* the legs, behind the barrel: a shoulder each, a long shin, a foot */
-    rect(c, RX - 15, ZY - 27, 6, 22, RB); rect(c, RX + 10, ZY - 27, 6, 22, RB);
-    rect(c, RX - 15, ZY - 27, 2, 22, RBl); rect(c, RX + 14, ZY - 27, 2, 22, RBd);
-    rect(c, RX - 17, ZY - 5, 9, 5, RB); rect(c, RX + 9, ZY - 5, 9, 5, RB);
-    rect(c, RX - 17, ZY - 5, 9, 1, RBl); rect(c, RX + 9, ZY - 5, 9, 1, RBl); rect(c, RX - 17, ZY - 1, 9, 1, RBd); rect(c, RX + 9, ZY - 1, 9, 1, RBd);
-    /* the dome: a tall white cap of a head, red on top */
-    oval(c, RX, ZY - 32, 10, 17, P.robotShade); oval(c, RX, ZY - 32, 9, 16, P.robot);
-    rect(c, RX - 4, ZY - 48, 9, 3, P.robotRed); rect(c, RX - 6, ZY - 45, 13, 1, P.robotRed); rect(c, RX - 2, ZY - 49, 5, 1, P.robotRed);
-    rect(c, RX - 3, ZY - 48, 4, 1, '#e8776c');
-    rect(c, RX + 5, ZY - 43, 3, 9, P.robotShade);
-    oval(c, RX - 4, ROBOT_LENS_Y, 2, 2, P.lens); oval(c, RX + 5, ROBOT_LENS_Y, 2, 2, P.lens);
-    rect(c, RX - 9, ZY - 36, 19, 1, P.robotShade); rect(c, RX - 3, ZY - 38, 7, 1, P.robotRed);
-    /* the barrel */
-    boxed(c, RX - 9, ZY - 33, 19, 30, P.robot, P.robotShade);
-    rect(c, RX - 8, ZY - 32, 3, 28, '#ffffff'); rect(c, RX + 6, ZY - 32, 3, 28, P.robotShade);
-    rect(c, RX - 4, ZY - 29, 9, 5, P.robotShade); rect(c, RX - 3, ZY - 28, 3, 3, P.robotDark);
-    rect(c, RX - 4, ZY - 21, 9, 1, P.robotShade); rect(c, RX - 4, ZY - 18, 9, 1, P.robotShade);
-    rect(c, RX - 4, ZY - 14, 4, 6, P.robotRed); rect(c, RX + 1, ZY - 14, 4, 6, P.robotShade);
-    rect(c, RX - 7, ZY - 4, 15, 4, P.robotDark); rect(c, RX - 7, ZY - 4, 15, 1, P.robotShade);
+    /* THE TOY ROBOT, as it really stands on his shelf (IMG_0759, 0760): a
+       wide drum of a body under a wide dome, the whole of it TILTED BACK
+       on two blue side legs and a little wheeled foot in the middle, with
+       a brown claw arm standing up out of the dome. Nobody's name or mark
+       on it. The drum and dome are worked out upright, (u across, v up the
+       axis), and laid down turned; the legs and the arm are drawn square.
+       Its two lamps are ROBOT_LAMPS: they blink the count-in. */
+    var RX = ROBOT_X, RB = '#2f55b0', RBl = '#5f86dc', RBd = '#1d3572', RBr = '#b0683c', RBrL = '#d08c58';
+    var RPX = RX - 6, RPY = ZY - 12, RCA = Math.cos(0.30), RSA = Math.sin(0.30);
+    var robotAt = function (u, v) {
+      var k, col;
+      if (v < 0) {                                   /* the underside, seen from below */
+        if (u * u / 256 + v * v / 25 > 1) return null;
+        return ((u + 2) * (u + 2) / 80 + (v + 1) * (v + 1) / 6 <= 1) ? P.robotDark : '#a3a6a8';
+      }
+      if (v < 22) {                                  /* the drum */
+        if (Math.abs(u) > (v < 5 ? 16 : 15)) return null;
+        col = u <= -12 ? '#ffffff' : u >= 11 ? P.robotShade : P.robot;
+        if (v < 5) return u >= 12 ? P.robotShade : '#f6f6f3';          /* the skirt */
+        if (v === 5 || v === 21) return P.robotShade;
+        if (v >= 9 && v <= 13 && u >= -14 && u <= -5) return '#9da1a4';  /* the grey band */
+        if (v >= 7 && v <= 14 && u >= 0 && u <= 7) {                  /* the vent and its two cans */
+          if (v === 7 || v === 14 || u === 0 || u === 7) return P.robotDark;
+          return (u === 3 || u === 4) ? P.robotDark : (v === 13 ? '#ffffff' : '#c3c7ca');
+        }
+        if (v >= 7 && v <= 16 && (u === -3 || u === 9)) return P.robotShade;   /* panel lines */
+                if (v >= 18 && v <= 19 && u >= -10 && u <= 5) return ((u >= -8 && u <= -5) || (u >= -2 && u <= 3)) ? RBr : P.robotDark;
+        return col;
+      }
+      k = v - 22;                                    /* the dome: a white rim, the band, a silver crown */
+      if (u * u / 240 + k * k / 240 > 1) return null;
+      if (k >= 14 && u >= -2 && u <= 2) return P.robotDark;
+      if (k >= 4 && k <= 9) {                        /* the black band and its red panels */
+        if (u >= -10 && u <= -1) return P.robotRed;
+        if (u >= 6 && u <= 10 && k <= 8) return P.robotRed;
+        return P.robotDark;
+      }
+      if (k === 10 && u >= -8 && u <= -2) return '#e8776c';
+      if (k >= 10) return u <= -4 ? '#d4d6d6' : u >= 6 ? '#8f9396' : P.robotShade;
+      return u <= -9 ? '#ffffff' : u >= 9 ? P.robotShade : P.robot;
+    };
+    /* the far leg's foot, behind everything, and a sliver of its shoulder */
+    rect(c, RX - 20, ZY - 5, 13, 5, RBd); rect(c, RX - 20, ZY - 5, 13, 1, RB);
+    rect(c, RX - 20, ZY - 24, 3, 8, RBd);
+    /* the claw arm, up out of the dome behind it: an elbow, a forearm, two fingers */
+    pline(c, RX + 19, ZY - 38, RX + 14, ZY - 49, 2, RBr); pline(c, RX + 18, ZY - 38, RX + 13, ZY - 49, 1, RBrL);
+    rect(c, RX + 17, ZY - 40, 4, 4, RBr); rect(c, RX + 18, ZY - 39, 2, 2, RBrL);
+    rect(c, RX + 10, ZY - 53, 2, 5, RBr); rect(c, RX + 14, ZY - 53, 2, 4, RBr); rect(c, RX + 12, ZY - 50, 2, 2, RBr);
+    rect(c, RX + 10, ZY - 53, 1, 1, RBrL); rect(c, RX + 14, ZY - 53, 1, 1, RBrL);
+    /* the drum and the dome, turned */
+    var RG = [], gx, gy, gu, gv, gc;
+    for (gy = -44; gy <= 12; gy++) for (gx = -24; gx <= 26; gx++) {
+      gu = Math.round(gx * RCA + gy * RSA); gv = Math.round(gx * RSA - gy * RCA);
+      RG[(gy + 44) * 51 + gx + 24] = robotAt(gu, gv);
+    }
+    for (gy = -44; gy <= 12; gy++) for (gx = -24; gx <= 26; gx++) {
+      gc = RG[(gy + 44) * 51 + gx + 24]; if (!gc) continue;
+      if (!(gx > -24 && RG[(gy + 44) * 51 + gx + 23]) || !(gx < 26 && RG[(gy + 44) * 51 + gx + 25]) ||
+          !(gy > -44 && RG[(gy + 43) * 51 + gx + 24]) || !(gy < 12 && RG[(gy + 45) * 51 + gx + 24])) gc = mix(gc, P.robotDark, 0.42);
+      rect(c, RPX + gx, RPY + gy, 1, 1, gc);
+    }
+    /* the two lamps on the dome's band: an eye in the red, a pale one by it */
+    rect(c, ROBOT_LAMPS[0][0] - 1, ROBOT_LAMPS[0][1] - 1, 3, 3, P.lens); rect(c, ROBOT_LAMPS[0][0] - 1, ROBOT_LAMPS[0][1] - 1, 1, 1, '#5a6068');
+    rect(c, ROBOT_LAMPS[1][0] - 1, ROBOT_LAMPS[1][1] - 1, 3, 3, '#f0c4c8');
+    /* the middle foot: a grey bracket down from the underside, and its wheel */
+    rect(c, RX - 13, ZY - 9, 9, 3, '#7b8085'); rect(c, RX - 12, ZY - 6, 7, 3, '#8f9396'); rect(c, RX - 13, ZY - 9, 9, 1, P.robotDark);
+    oval(c, RX - 9, ZY - 3, 3, 3, P.robotDark); rect(c, RX - 9, ZY - 3, 1, 1, P.robotShade);
+    /* the near leg: a grey shoulder with its blue boss, a blue shin with a
+       silver rod beside it, and the long blue foot flat on the wires */
+    rect(c, RX + 12, ZY - 31, 8, 27, RB); rect(c, RX + 12, ZY - 31, 2, 27, RBl); rect(c, RX + 19, ZY - 31, 1, 27, RBd);
+    rect(c, RX + 13, ZY - 33, 6, 2, RB);
+    rect(c, RX + 14, ZY - 31, 5, 8, P.robotShade); rect(c, RX + 15, ZY - 28, 3, 3, RB); rect(c, RX + 16, ZY - 27, 1, 1, RBd);
+    rect(c, RX + 13, ZY - 19, 2, 13, '#c3c7ca'); rect(c, RX + 16, ZY - 17, 3, 1, RBd); rect(c, RX + 16, ZY - 13, 3, 1, RBd);
+    rect(c, RX + 7, ZY - 7, 16, 7, RB); rect(c, RX + 7, ZY - 7, 16, 1, RBl); rect(c, RX + 7, ZY - 1, 16, 1, RBd); rect(c, RX + 22, ZY - 7, 1, 7, RBd);
     /* the pale green box, leaning; the red-and-yellow box; the blue art box */
     boxed(c, 386, ZY - 42, 26, 42, P.boxGreen, P.boxGreenDark);
     boxed(c, 389, ZY - 39, 20, 36, P.boxGreen, P.boxGreenDark);
@@ -1791,7 +1841,10 @@ var Closet = (function () {
       /* the toy robot counts him in: its eyes light on the beat */
       if (S.mode >= M_TOSS && S.mode <= M_SKULL && S.mt < COUNT_IN && (S.t / BEAT) % 1 < 0.35) {
         var rx = ROBOT_X - off; if (rx < -20) rx += BACK_W;
-        if (rx < VW + 10) { rect(ctx, rx - 5, ROBOT_LENS_Y - 1, 3, 3, P.lensLit); rect(ctx, rx + 4, ROBOT_LENS_Y - 1, 3, 3, P.lensLit); }
+        if (rx < VW + 10) {
+          rect(ctx, rx + ROBOT_LAMPS[0][0] - ROBOT_X - 1, ROBOT_LAMPS[0][1] - 1, 3, 3, P.lensLit);
+          rect(ctx, rx + ROBOT_LAMPS[1][0] - ROBOT_X - 1, ROBOT_LAMPS[1][1] - 1, 3, 3, P.lensLit);
+        }
       }
       drawFrank(ctx, S);
     }

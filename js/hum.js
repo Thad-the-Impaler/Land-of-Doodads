@@ -154,11 +154,11 @@ var Hum = (function () {
     outlet: '#e9e2c4', outletDark: '#6c6442',
     dark: '#070603', lit: '#e9df9a', dimRoom: '#3a2c08',
     /* the only three colours in the place */
-    puff: '#ff8a1e', puffHi: '#ffbe58', puffLo: '#c9560c', puffDust: '#e3262e', puffLine: '#6e2a06',
-    glass: '#eef6f4', glassLine: '#3a2714', coffee: '#9a6232', coffeeHi: '#c08e58', coffeeLo: '#6e4018', cream: '#ead0a4',
-    ice: '#f4fbff', iceLo: '#b9d6e6', straw: '#e23b2e', strawHi: '#fbe9e4',
-    inhaler: '#7f9cc4', inhalerHi: '#a9c0de', inhalerLo: '#55729c', canister: '#cdd6df',
-    canisterLo: '#98a4b2', inhalerLine: '#27344c',
+    puff: '#ff8412', puffHi: '#ffb53a', puffLo: '#e2590a', puffDust: '#e3262e', puffLine: '#6e2a06',
+    glass: '#eef6f4', glassLine: '#3a2714', coffee: '#a8703c', coffeeHi: '#c08e58', coffeeLo: '#7a4a24', cream: '#d9b488',
+    ice: '#f4fbff', iceLo: '#b9d6e6',
+    inhaler: '#e3262e', inhalerHi: '#ff7a72', inhalerLo: '#a3121c', inhalerMouth: '#4a0a12', canister: '#cdd6df',
+    canisterLo: '#98a4b2', inhalerLine: '#3a0a10',
     lifeJade: '#5fae9a', lifePale: '#93d8bd',
     void0: Lab.P.rift0, void1: Lab.P.rift1, void2: Lab.P.rift2, voidStar: '#b89ae0'
   };
@@ -716,55 +716,59 @@ var Hum = (function () {
      Each is drawn from a little table of rows, with a dark line round it:
      in a room that is one colour, an object needs an edge before it
      needs a glow. */
+  /* (their looks are 7-5's, by the owner's note of 2026-11-22: the puff a
+     knobbly crooked curl, the coffee the Kitchen's can glass with ice and
+     no straw, the inhaler red) */
   function bakePuff() {
-    /* a cheese puff lying on the carpet: a knobbly curl, 18x10, dusted red */
-    var t = makeCanvas(20, 12), c = t.ctx, r = mulberry32(31);
-    var rows = [[5, 6], [3, 10], [2, 13], [1, 15], [1, 16], [2, 15], [3, 13], [5, 10], [8, 5]];
-    Lab.rowsOutline(c, rows, 1, 1, P.puffLine);
-    Lab.rowsFill(c, rows, 1, 1, P.puff);
+    /* a cheese puff lying on the carpet: a knobbly dog-legged curl, 18x10 */
+    var t = makeCanvas(20, 12), c = t.ctx;
+    var rows = [[12, 4], [10, 7], [8, 10], [2, 15], [0, 14], [0, 12], [1, 9], [3, 5]];
+    Lab.rowsOutline(c, rows, 1, 2, P.puffLine);
+    Lab.rowsFill(c, rows, 1, 2, P.puff);
     c.fillStyle = P.puffHi;
-    c.fillRect(7, 2, 4, 1); c.fillRect(5, 3, 3, 1); c.fillRect(11, 3, 3, 1); c.fillRect(14, 4, 2, 1);
+    c.fillRect(13, 2, 3, 1); c.fillRect(11, 3, 2, 1); c.fillRect(16, 3, 1, 1); c.fillRect(4, 5, 3, 1); c.fillRect(2, 6, 2, 1);
+    c.fillRect(9, 6, 1, 1);
     c.fillStyle = P.puffLo;
-    c.fillRect(4, 8, 9, 1); c.fillRect(9, 9, 4, 1); c.fillRect(14, 7, 3, 1); c.fillRect(6, 5, 1, 1); c.fillRect(11, 6, 1, 1);
+    c.fillRect(12, 6, 4, 1); c.fillRect(3, 9, 6, 1); c.fillRect(9, 8, 3, 1); c.fillRect(6, 7, 1, 1); c.fillRect(13, 4, 1, 1);
     c.fillStyle = P.puffDust;
-    for (var i = 0; i < 9; i++) c.fillRect(4 + ((r() * 12) | 0), 3 + ((r() * 5) | 0), 1, 1);
+    c.fillRect(15, 4, 1, 1); c.fillRect(10, 5, 1, 1); c.fillRect(4, 7, 1, 1); c.fillRect(8, 8, 1, 1);
     return t;
   }
   function bakeCoffee() {
-    /* a full glass of iced coffee, 12 wide and 19 tall, with a straw:
-       milk going down into the coffee, and the ice not melted */
+    /* a full glass of iced coffee, 14 wide and 20 tall: the Kitchen's
+       straight can glass (a shoulder under the rim, a thick clear base),
+       milk going down into the coffee, the ice not melted, and no straw */
     var t = makeCanvas(16, 26), c = t.ctx, y;
-    var body = [P.glass, P.cream, P.cream, P.cream, P.coffeeHi, P.coffeeHi, P.coffeeHi, P.coffee,
-                P.coffee, P.coffee, P.coffee, P.coffee, P.coffeeLo, P.coffeeLo, P.coffeeLo, P.coffeeLo];
-    /* the straw first, leaning out over the rim, so the glass is in front of it */
-    c.fillStyle = P.glassLine; c.fillRect(9, 0, 4, 3); c.fillRect(8, 2, 4, 6);
-    c.fillStyle = P.straw;     c.fillRect(10, 1, 2, 2); c.fillRect(9, 3, 2, 5);
-    c.fillStyle = P.strawHi;   c.fillRect(10, 2, 2, 1); c.fillRect(9, 5, 2, 1);
-    c.fillStyle = P.glassLine;
-    c.fillRect(1, 7, 14, 1); c.fillRect(1, 7, 1, 17); c.fillRect(14, 7, 1, 17);
-    c.fillRect(2, 23, 1, 2); c.fillRect(13, 23, 1, 2); c.fillRect(3, 25, 10, 1);
-    for (y = 0; y < 16; y++) {
+    var body = [P.cream, P.cream, P.cream, P.coffeeHi, P.coffeeHi, P.coffeeHi, P.coffee,
+                P.coffee, P.coffee, P.coffee, P.coffee, P.coffeeLo, P.coffeeLo, P.coffeeLo];
+    c.fillStyle = P.glassLine; c.fillRect(2, 6, 12, 1); c.fillRect(1, 7, 14, 19);
+    c.fillStyle = P.glass;     c.fillRect(2, 8, 12, 17);
+    c.fillStyle = '#ffffff';   c.fillRect(2, 7, 12, 1);
+    c.fillStyle = P.iceLo;     c.fillRect(3, 8, 10, 1);
+    for (y = 0; y < 14; y++) {
       c.fillStyle = body[y];
-      c.fillRect(2, 8 + y, 12, 1);
+      c.fillRect(3, 9 + y, 10, 1);
     }
-    c.fillStyle = P.coffeeLo; c.fillRect(3, 24, 10, 1);
-    c.fillStyle = P.ice;     c.fillRect(3, 9, 4, 4); c.fillRect(9, 10, 4, 4); c.fillRect(5, 14, 4, 3);
-    c.fillStyle = P.iceLo;   c.fillRect(3, 12, 4, 1); c.fillRect(9, 13, 4, 1); c.fillRect(5, 16, 4, 1);
-    c.fillStyle = '#ffffff'; c.fillRect(2, 9, 1, 13); c.fillRect(4, 10, 1, 1); c.fillRect(10, 11, 1, 1);
-    c.fillStyle = P.straw;   c.fillRect(9, 8, 2, 1);
+    c.fillStyle = P.ice;     c.fillRect(3, 23, 10, 1);
+    c.fillStyle = P.iceLo;   c.fillRect(8, 23, 5, 1); c.fillRect(3, 24, 10, 1);
+    c.fillStyle = P.iceLo;   c.fillRect(4, 9, 4, 4); c.fillRect(9, 10, 3, 4);
+    c.fillStyle = P.ice;     c.fillRect(4, 9, 3, 3); c.fillRect(9, 10, 2, 3);
+    c.fillStyle = '#ffffff'; c.fillRect(3, 14, 1, 7); c.fillRect(5, 10, 1, 1); c.fillRect(10, 11, 1, 1);
     return t;
   }
   function bakeInhaler() {
-    /* an inhaler standing on its mouthpiece: the canister up out of the
-       boot, 13x17 */
+    /* a red inhaler standing on its mouthpiece: the silver canister up
+       out of the boot, 13x19 */
     var t = makeCanvas(16, 20), c = t.ctx;
     c.fillStyle = P.inhalerLine;
-    c.fillRect(3, 0, 8, 6); c.fillRect(2, 5, 10, 14); c.fillRect(2, 12, 13, 7);
-    c.fillStyle = P.canister;   c.fillRect(4, 1, 6, 5);
-    c.fillStyle = P.canisterLo; c.fillRect(8, 1, 2, 5); c.fillRect(4, 4, 6, 1);
-    c.fillStyle = P.inhaler;    c.fillRect(3, 6, 8, 12); c.fillRect(3, 13, 11, 5);
-    c.fillStyle = P.inhalerHi;  c.fillRect(4, 7, 2, 10); c.fillRect(11, 14, 2, 1);
-    c.fillStyle = P.inhalerLo;  c.fillRect(9, 6, 2, 7); c.fillRect(3, 17, 11, 1); c.fillRect(13, 14, 1, 3);
+    c.fillRect(4, 0, 6, 8); c.fillRect(2, 7, 10, 12); c.fillRect(2, 12, 13, 7);
+    c.fillStyle = P.canister;   c.fillRect(5, 1, 4, 7);
+    c.fillStyle = '#ffffff';    c.fillRect(6, 1, 1, 6);
+    c.fillStyle = P.canisterLo; c.fillRect(8, 1, 1, 7);
+    c.fillStyle = P.inhaler;    c.fillRect(3, 8, 8, 10); c.fillRect(3, 13, 11, 5);
+    c.fillStyle = P.inhalerHi;  c.fillRect(4, 9, 1, 8);
+    c.fillStyle = P.inhalerLo;  c.fillRect(9, 8, 2, 5); c.fillRect(3, 17, 11, 1);
+    c.fillStyle = P.inhalerMouth; c.fillRect(11, 14, 2, 3);
     return t;
   }
 
