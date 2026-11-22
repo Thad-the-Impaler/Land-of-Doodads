@@ -4,13 +4,15 @@
    DO NOT OPEN THIS DOOR. OH. YOU OPENED IT.
 
    The hall closet behind its two bifold doors, seen square-on from the
-   doorway at 1.6 px to the centimetre: four deep white shelves on wooden
-   cleats, packed with the real things in their real places - the clear
-   bins with the flashlights, the MEDICAL KIT, the sunscreen and the cotton
-   swabs; the sponges, the box of trash bags, the dish wand and the rags;
-   the towels, the tall green game and the row of board games under their
-   wooden tray; the jugs. The underside of the top shelf is the lid (it
-   only stops you), and the doorway's oak is the floor.
+   doorway: the top shelf, and under it five deep white shelves on wooden
+   cleats, packed with the real things in their real places - the
+   flashlights, the MEDICAL KIT and the sunscreen; the clear bins of
+   lotions, cotton swabs and first aid; the sponges, the box of trash
+   bags, the dish wand and the rags; the towels, the tall green game and
+   the row of board games; the jugs - and on the floor the boxes of bags,
+   with the mop standing at one end and the vacuum at the other. The
+   underside of the top shelf is the lid, and it kills; the oak is the
+   floor.
 
    THE BIG IDEA: THE AVALANCHE STAYS WHERE IT LANDS. Whatever falls out
    of this closet piles up, and the pile is the floor: the lane gets
@@ -19,11 +21,11 @@
    that has happened all day.
 
    THE RULES
-     * THE HEAP is a chain of wide `spike` mounds, each with its own
-       height, so it kills through the ordinary path and Maximus, Teef and
-       a spare life all meet it as they meet any floor hazard. It is one
-       baked jumble; a mound shows the top `hgt` rows of it and its boxes
-       are cut from the jumble's own silhouette.
+     * THE HEAP is a chain of wide mounds, each with its own height, and
+       it is GROUND: the engine is told its line (groundAt), so it kills
+       whoever lands on it as the floor does, Maximus trots along it and
+       Teef dives into it. It is one baked jumble; a mound shows the top
+       `hgt` rows of it, sloping to a lower neighbour.
      * THE COURSE IS SQUEEZED, NOT FLATTENED: a new plank's gap is the
        engine's own, mapped into what is left of the lane above the heap,
        its bottom edge at least 14 px clear; and a mound within reach of
@@ -50,7 +52,6 @@ var HallCloset = (function () {
   var H = HallBath.P;                          /* the room's shared pigments */
   var CEIL = HallBath.CEIL, FLOOR = HallBath.FLOOR;
   var wrap = HallBath.wrap, hash = HallBath.hash;
-  var blitBelowCeil = HallBath.blitBelowCeil;
   var LANE_H = FLOOR - CEIL;                   /* 218 */
 
   /* P: the closet's own pigments (the engine never reads P). The things
@@ -123,9 +124,9 @@ var HallCloset = (function () {
      shows of it, so nothing in the closet is ever in view twice. */
   var LAP = 560, SHELF_W = 448, PAR = 0.70;     /* 448 of shelves, then the closet's side wall end-on: nothing is ever on screen twice */
   var LID_LAP = 640;
-  var FRONT_LAP = 816, FRONT_PAR = 0.85;       /* the mop and the vacuum, standing in front */
-  var MOP_U = 70, VAC_U = 470;                 /* where they stand in that lap */
-  var SHELF = [56, 112, 168];                  /* shelf tops, lane rows */
+  var MOP_U = 5, VAC_U = 410;                  /* where the mop and the vacuum stand: the two ends of the shelves */
+  var BACK_STEP = '#6f6349';                   /* the washed wall's own tone: the bake's last step back */
+  var SHELF = [34, 62, 96, 140, 184];          /* shelf tops A..E, lane rows; the floor is the sixth line */
 
   /* the heap */
   var MW = 96;                                 /* a mound's width */
@@ -203,12 +204,17 @@ var HallCloset = (function () {
   }
   function turns(src) { var a = turned(src), b = turned(a); return [src, a, b, turned(b)]; }
 
-  /* THE SMALL PRINT: a 3 x 5 alphabet for a spine or a pouch, only the
-     letters the closet needs. No maker's name is written anywhere in
-     here: every printed word is DOODADS, and the pouch's own two. */
-  var F3 = { A: '010101111101101', C: '011100100100011', D: '110101101101110', E: '111100110100111',
-             I: '111010010010111', K: '101101110101101', L: '100100100100111', M: '101111111101101',
-             O: '010101101101010', S: '011100010001110', T: '111010010010010' };
+  /* THE SMALL PRINT: a 3 x 5 alphabet for a spine or a pouch. No maker's
+     name is written anywhere in here: the pouch says what it is, and the
+     few packages big enough to carry a word carry the game's own nonsense
+     (DOODOX, FABULOODAD, OOPSDAD...), each one once. Most packaging in a
+     closet, seen from the doorway, is blocks of colour - and so it is here. */
+  var F3 = { A: '010101111101101', B: '110101110101110', C: '011100100100011', D: '110101101101110', E: '111100110100111',
+             F: '111100110100100', G: '011100101101011', H: '101101111101101', I: '111010010010111', J: '001001001101010',
+             K: '101101110101101', L: '100100100100111', M: '101111111101101', N: '110101101101101', O: '010101101101010',
+             P: '110101110100100', Q: '010101101110011', R: '110101110101101', S: '011100010001110', T: '111010010010010',
+             U: '101101101101111', V: '101101101101010', W: '101101111111101', X: '101101010101101', Y: '101101010010010',
+             Z: '111001010100111' };
   function text3(c, str, x, y, col, down) {
     c.fillStyle = col;
     for (var i = 0; i < str.length; i++) {
@@ -319,200 +325,283 @@ var HallCloset = (function () {
     R(c, x, f - h + 4, 2, 3, head);
   }
 
+  /* a gallon jug at the shelves' scale: cap, neck, four rows of shoulder,
+     the handle's hole, a label and maybe a band across it */
+  function jugS(c, x, f, w, h, body, shade, cap, label, band) {
+    var top = f - h, cx = x + (w >> 1) - 5, i;
+    R(c, cx, top, 5, 3, cap); R(c, cx + 1, top + 3, 3, 1, shade);
+    for (i = 0; i < 4; i++) {
+      var ww = 7 + Math.round((w - 7) * (i + 1) / 4);
+      R(c, x + Math.round((w - ww) * 0.4), top + 4 + i, ww, 1, body);
+    }
+    R(c, x, top + 8, w, h - 8, body);
+    R(c, x + w - 2, top + 8, 2, h - 8, shade);
+    R(c, x + 1, top + 9, 1, h - 12, P.gloss);
+    R(c, x + w - 7, top + 6, 4, 7, shade); R(c, x + w - 6, top + 7, 2, 5, P.wallDeep);
+    if (label) { R(c, x + 2, f - 18, w - 5, 13, label); if (band) R(c, x + 2, f - 14, w - 5, 4, band); }
+  }
+  /* one striped scrub sponge at the shelves' scale */
+  function stripeSpongeS(c, x, f, w) {
+    R(c, x, f - 7, w, 7, '#ecdfa0'); R(c, x, f - 4, w, 2, '#3e6fb5');
+    for (var i = x + 1; i < x + w; i += 2) D(c, i, f - 7, '#cfc282');
+    R(c, x + w - 1, f - 7, 1, 7, '#cfc282');
+  }
+
   /* ============================================================ THE ROOM
 
      ONE BAKE at 0.70: the wall, the cleats, the shelves and everything on
      them. The things stand against the wall, so they are one depth with
-     it. Every thing is where the photographs have it, shelf by shelf, at
-     1.6 px to the centimetre; the two shelves of clear bins share the top
-     bay (the lane is 136 cm of a closet that is taller than that). */
+     it. It is the closet of the photographs, board for board: the top
+     shelf is the lid, and under it FIVE shelves and the floor, at about
+     1.2 px to the centimetre so that all of it is in the lane -
 
-  /* BAY A: the bins. Left to right: the blue bottle, the four small
-     flashlights and the big one, the MEDICAL KIT in its bin, the bin of
-     sunscreen sprays, the pump bottle, the bin of lotions lying down, the
-     little blue box, the bin with the cotton swabs, the first-aid bin. */
-  function paintBins(g) {
+       A  the flashlights, the MEDICAL KIT in its bin, the sunscreen
+       B  the clear bins of lotions, cotton swabs and first aid
+       C  the sponges, the purple box of bags, the wand, the rags
+       D  the towels, the tall green game, the board games, the wipes
+       E  the jugs
+       and on the floor only the blue boxes of bags and the pack of wipes.
+
+     The lane's own things (stacks, the heap, what falls) are 1.6 to the
+     centimetre: nearer, so bigger, and never mistaken for the shelves.
+     Very few labels carry a word - packaging across a closet is blocks of
+     colour - and no maker's name is written anywhere: the words that are
+     here are the game's own nonsense. */
+
+  /* SHELF A: the blue bottle, the four small flashlights and the tall
+     one, the MEDICAL KIT in its clear bin, the bin of sunscreen sprays,
+     the pump bottle; and along the rest of the board the pill pots and
+     gauze in a bin, a little blue box, tape, a flashlight lying down. */
+  function paintA(g) {
     var f = SHELF[0], i, x;
-    bottle(g, 8, f, 10, 24, '#2d4f9e', '#1f3873', P.white, 4, 6); R(g, 9, f - 14, 7, 7, '#dfe6f2');
-    for (i = 0; i < 4; i++) flashlight(g, 24 + i * 7, f, 5, 20 + (i & 1));
-    flashlight(g, 55, f, 7, 40);
-    /* the pouch: blue, its flap, the white ridge line and the two words */
-    x = 76;
-    R(g, x + 6, f - 27, 44, 26, P.kit); R(g, x + 6, f - 27, 44, 7, P.kitDark); R(g, x + 6, f - 27, 44, 1, P.kitLit);
-    R(g, x + 22, f - 30, 12, 3, P.kitDark); R(g, x + 25, f - 29, 6, 1, P.wallDark);
-    for (i = 0; i < 9; i++) D(g, x + 12 + i, f - 16 - (i < 5 ? i : 8 - i), P.white);
-    for (i = 0; i < 7; i++) D(g, x + 20 + i, f - 16 - (i < 4 ? i : 6 - i) + 1, P.white);
-    text3(g, 'MEDICAL', x + 14, f - 13, P.white); text3(g, 'KIT', x + 22, f - 7, P.white);
-    bin(g, x, f, 56, 34);
-    /* the sprays and the pill pots */
-    x = 142;
-    bottle(g, x + 5, f - 1, 7, 26, P.black, '#111114', '#3a3a40', 5, 5); R(g, x + 5, f - 14, 7, 6, P.sun);
-    bottle(g, x + 15, f - 1, 8, 28, P.sun, P.sunDark, '#2f62b8', 5, 6); R(g, x + 15, f - 16, 6, 7, '#f6dc5a');
-    bottle(g, x + 26, f - 1, 8, 31, P.white, P.whiteShade, P.sun, 5, 6); R(g, x + 27, f - 14, 4, 6, '#e8793a');
-    bx(g, x + 37, f - 1, 5, 9, P.white, P.whiteShade); R(g, x + 37, f - 11, 5, 2, P.red);
-    bx(g, x + 43, f - 1, 5, 8, '#c9cdd2', '#9aa0a8'); R(g, x + 43, f - 10, 5, 2, P.white);
-    bin(g, x, f, 52, 34);
+    bottle(g, 36, f, 8, 18, '#2d4f9e', '#1f3873', P.white, 3, 4); R(g, 37, f - 11, 5, 5, '#dfe6f2');
+    for (i = 0; i < 4; i++) flashlight(g, 50 + i * 6, f, 4, 15 + (i & 1));
+    flashlight(g, 76, f, 5, 28);
+    /* the pouch: blue, its flap, the white ridge line and its two words */
+    x = 92;
+    R(g, x + 5, f - 21, 36, 20, P.kit); R(g, x + 5, f - 21, 36, 5, P.kitDark); R(g, x + 5, f - 21, 36, 1, P.kitLit);
+    R(g, x + 18, f - 23, 10, 2, P.kitDark);
+    for (i = 0; i < 7; i++) D(g, x + 10 + i, f - 17 - (i < 4 ? i : 6 - i), P.white);
+    for (i = 0; i < 5; i++) D(g, x + 16 + i, f - 17 - (i < 3 ? i : 4 - i), P.white);
+    text3(g, 'MEDICAL', x + 10, f - 14, P.white); text3(g, 'KIT', x + 18, f - 8, P.white);
+    bin(g, x, f, 46, 26);
+    /* the sprays and two pill pots */
+    x = 150;
+    bottle(g, x + 4, f - 1, 5, 19, P.black, '#111114', '#3a3a40', 4, 3); R(g, x + 4, f - 11, 5, 4, P.sun);
+    bottle(g, x + 11, f - 1, 6, 21, P.sun, P.sunDark, '#2f62b8', 4, 4); R(g, x + 11, f - 12, 4, 5, '#f6dc5a');
+    bottle(g, x + 19, f - 1, 6, 23, P.white, P.whiteShade, P.sun, 4, 4); R(g, x + 20, f - 11, 3, 5, '#e8793a');
+    bx(g, x + 27, f - 1, 4, 7, P.white, P.whiteShade); R(g, x + 27, f - 9, 4, 2, P.red);
+    bx(g, x + 32, f - 1, 4, 6, '#c9cdd2', '#9aa0a8'); R(g, x + 32, f - 8, 4, 2, P.white);
+    bin(g, x, f, 40, 26);
     /* the pump bottle on its own */
-    bottle(g, 201, f, 11, 21, P.white, P.whiteShade, P.whiteShade, 5, 3); R(g, 203, f - 24, 7, 2, P.white); R(g, 203, f - 12, 7, 6, '#9fc7e8');
-    /* the lotions, lying about in their bin */
-    x = 220;
-    R(g, x + 4, f - 9, 28, 8, P.white); R(g, x + 32, f - 8, 5, 6, '#2f8a4e'); R(g, x + 9, f - 7, 14, 4, '#d9d5c8');
-    R(g, x + 16, f - 18, 30, 8, P.white); R(g, x + 32, f - 18, 14, 8, '#27306b'); R(g, x + 16, f - 18, 30, 1, P.gloss);
-    R(g, x + 46, f - 6, 6, 5, '#e8793a'); R(g, x + 52, f - 7, 3, 7, P.white);
-    bottle(g, x + 6, f - 9, 7, 15, '#c8423c', '#8f2a26', P.white, 4, 5);
-    for (i = 0; i < 12; i++) R(g, x + 22 + i, f - 31 + i, 7, 1, P.white);
-    R(g, x + 20, f - 33, 6, 4, '#2f8a4e');
-    bin(g, x, f, 58, 34);
-    bx(g, 284, f, 10, 16, P.blue, P.blueDark, P.blueLit); R(g, 286, f - 9, 6, 6, P.white);
-    /* the cotton swabs: the green bag, the box with its window of white
-       heads, the black pouch, the white box with its bar code */
-    x = 302;
-    lump(g, x + 4, f - 15, 22, 15, '#7fd04a', '#5fa834', '#b4ec7a');
-    R(g, x + 20, f - 24, 36, 10, '#2b4fa3'); R(g, x + 22, f - 22, 16, 6, P.white);
-    for (i = 0; i < 16; i += 2) { D(g, x + 22 + i, f - 21, P.whiteShade); D(g, x + 23 + i, f - 19, P.whiteShade); }
-    mark(g, x + 44, f - 22);
-    R(g, x + 26, f - 14, 26, 6, P.black);
-    R(g, x + 6, f - 13, 36, 12, P.white); R(g, x + 6, f - 13, 36, 1, P.gloss);
-    for (i = 0; i < 12; i += 2) R(g, x + 22 + i, f - 9, 1, 6, P.black);
-    R(g, x + 42, f - 5, 14, 4, '#b9413c');
-    bin(g, x, f, 60, 34);
-    /* first aid: slim boxes on end, a red one, a green-and-yellow one,
-       the bag of cotton balls */
-    x = 372;
-    bx(g, x + 4, f - 1, 8, 20, P.white, P.whiteShade); R(g, x + 4, f - 16, 6, 4, P.blue);
-    bx(g, x + 13, f - 1, 8, 18, '#dfe9f6', '#a9bcd6'); R(g, x + 13, f - 8, 6, 3, P.blue);
-    bx(g, x + 23, f - 1, 12, 9, P.red, P.redDark, '#e0584e');
-    bx(g, x + 24, f - 10, 14, 10, '#4f9a4a', '#35703a', '#e8d24a');
-    lump(g, x + 38, f - 1, 13, 17, P.white, P.whiteShade, P.gloss);
-    bin(g, x, f, 54, 34);
-    /* two rolls of tape and a thermometer case, loose at the end */
-    R(g, 432, f - 6, 8, 6, P.white); R(g, 434, f - 4, 4, 2, P.whiteShade);
+    bottle(g, 200, f, 8, 15, P.white, P.whiteShade, P.whiteShade, 4, 2); R(g, 201, f - 17, 6, 1, P.white); R(g, 201, f - 9, 5, 4, '#9fc7e8');
+    /* pill pots and rolls of gauze, in a low bin */
+    x = 226;
+    for (i = 0; i < 3; i++) { bx(g, x + 4 + i * 7, f - 1, 5, 9 + (i & 1) * 2, P.white, P.whiteShade); R(g, x + 4 + i * 7, f - 12 - (i & 1) * 2, 5, 2, i === 1 ? P.blue : P.red); }
+    bx(g, x + 26, f - 1, 5, 10, P.amber, P.amberDark); R(g, x + 26, f - 13, 5, 3, P.white);
+    R(g, x + 33, f - 7, 6, 6, P.white); D(g, x + 35, f - 5, P.whiteShade); D(g, x + 36, f - 4, P.whiteShade);
+    bin(g, x, f, 42, 20);
+    bx(g, 280, f, 8, 12, P.blue, P.blueDark, P.blueLit); R(g, 281, f - 7, 5, 4, P.white);
+    R(g, 296, f - 5, 6, 5, P.white); R(g, 298, f - 3, 2, 1, P.whiteShade);
+    R(g, 304, f - 5, 6, 5, '#e9dcc0'); R(g, 306, f - 3, 2, 1, P.wallDark);
+    /* a flashlight lying down, its lens to the right */
+    R(g, 324, f - 4, 12, 4, P.black); R(g, 324, f - 4, 12, 1, P.blackLit); R(g, 336, f - 5, 4, 5, '#33333a'); R(g, 339, f - 4, 1, 3, '#c9d3da');
+    bottle(g, 356, f, 6, 17, P.sun, P.sunDark, P.white, 3, 4);
+    bottle(g, 364, f, 6, 14, P.white, P.whiteShade, '#2f62b8', 3, 4); R(g, 365, f - 8, 3, 4, '#9fc7e8');
   }
 
-  /* BAY B: the scrub pads in their four colours, the three striped
+  /* SHELF B: the three clear bins of the photographs - the lotions lying
+     about; the cotton swabs (the green bag, the box with its window of
+     white heads, the black pouch, the white box with its bar code); the
+     first aid - then a small blue box, and two more bins of the same
+     sort of thing further along. */
+  function paintB(g) {
+    var f = SHELF[1], i, x;
+    x = 36;
+    R(g, x + 3, f - 7, 21, 6, P.white); R(g, x + 24, f - 6, 4, 4, '#2f8a4e'); R(g, x + 7, f - 5, 10, 3, '#d9d5c8');
+    R(g, x + 13, f - 14, 22, 6, P.white); R(g, x + 25, f - 14, 10, 6, '#27306b'); R(g, x + 13, f - 14, 22, 1, P.gloss);
+    R(g, x + 35, f - 5, 4, 4, '#e8793a'); R(g, x + 39, f - 6, 2, 5, P.white);
+    bottle(g, x + 5, f - 7, 5, 11, '#c8423c', '#8f2a26', P.white, 3, 3);
+    bin(g, x, f, 46, 20);
+    x = 92;
+    lump(g, x + 3, f - 1, 16, 11, '#7fd04a', '#5fa834', '#b4ec7a');
+    R(g, x + 16, f - 17, 28, 8, '#2b4fa3'); R(g, x + 18, f - 15, 12, 4, P.white);
+    for (i = 0; i < 12; i += 2) { D(g, x + 18 + i, f - 14, P.whiteShade); D(g, x + 19 + i, f - 13, P.whiteShade); }
+    mark(g, x + 35, f - 15);
+    R(g, x + 21, f - 9, 20, 4, P.black);
+    R(g, x + 20, f - 5, 24, 4, P.white); for (i = 0; i < 8; i += 2) R(g, x + 30 + i, f - 4, 1, 3, P.black);
+    bin(g, x, f, 48, 20);
+    x = 150;
+    bx(g, x + 3, f - 1, 6, 15, P.white, P.whiteShade); R(g, x + 3, f - 12, 4, 3, P.blue);
+    bx(g, x + 10, f - 1, 6, 13, '#dfe9f6', '#a9bcd6'); R(g, x + 10, f - 6, 4, 2, P.blue);
+    bx(g, x + 18, f - 1, 9, 7, P.red, P.redDark, '#e0584e');
+    bx(g, x + 19, f - 8, 10, 7, '#4f9a4a', '#35703a', '#e8d24a');
+    lump(g, x + 29, f - 1, 10, 13, P.white, P.whiteShade, P.gloss);
+    bin(g, x, f, 42, 20);
+    bx(g, 202, f, 8, 12, P.blue, P.blueDark, P.blueLit); R(g, 203, f - 8, 5, 4, P.white);
+    /* bandages: flat boxes, a rolled one, a strip of plasters */
+    x = 226;
+    bx(g, x + 3, f - 1, 16, 6, P.white, P.whiteShade); R(g, x + 3, f - 5, 6, 3, P.red);
+    bx(g, x + 5, f - 7, 14, 6, '#dfe9f6', '#a9bcd6'); R(g, x + 12, f - 11, 6, 3, P.blue);
+    lump(g, x + 23, f - 1, 9, 8, '#e9dcc0', '#c9b990');
+    R(g, x + 34, f - 12, 5, 11, '#f0e2c4'); R(g, x + 34, f - 9, 5, 1, '#c9b990'); R(g, x + 34, f - 5, 5, 1, '#c9b990');
+    bin(g, x, f, 44, 20);
+    /* bottles standing: the brown one, a white one, a green tube */
+    x = 284;
+    bottle(g, x + 4, f - 1, 6, 15, '#6a4526', '#4a2e16', P.white, 3, 4); R(g, x + 4, f - 9, 5, 5, P.white);
+    bottle(g, x + 12, f - 1, 7, 14, P.white, P.whiteShade, '#2f62b8', 3, 4); R(g, x + 13, f - 8, 4, 4, '#9fc7e8');
+    R(g, x + 22, f - 5, 16, 4, '#4f9a4a'); R(g, x + 38, f - 4, 3, 2, P.white);
+    bin(g, x, f, 44, 20);
+    bx(g, 340, f, 12, 6, P.white, P.whiteShade); R(g, 342, f - 4, 5, 2, '#2f8a4e');
+    bx(g, 341, f - 6, 10, 5, '#c9cdd2', '#9aa0a8');
+    R(g, 362, f - 5, 6, 5, P.white); R(g, 364, f - 3, 2, 1, P.whiteShade);
+  }
+
+  /* SHELF C: the scrub pads in their four colours, the three striped
      sponges, the orange sponge, the purple box of trash bags with a clear
      bag spilling down its front, the blue dish wand on end, the white bag
-     with the block of rags in it, the yellow and mint cloths; and round
-     the lap the folded rags, the lime cloths, a pack of sponges on end
+     with the block of rags in it, the yellow and mint cloths; and along
+     the board the folded rags, the lime cloths, a pack of sponges on end
      and a roll of white bags. */
-  function paintSponges(g) {
-    var f = SHELF[1], i, x, pads = ['#5f6f8a', '#d98a3a', '#c9627a', '#7a5a9a'];
-    for (i = 0; i < 4; i++) { R(g, 8, f - 4 - i * 4, 17, 2, pads[i]); R(g, 8, f - 2 - i * 4, 17, 2, '#3a3a40'); }
-    for (i = 0; i < 3; i++) stripeSponge(g, 30, f - i * 9, 18);
-    lump(g, 54, f, 16, 15, '#e0a030', '#b87c1c', '#f4c25a'); R(g, 70, f - 4, 5, 4, '#e8d24a');
-    x = 82;
-    bx(g, x, f, 62, 38, P.purple, P.purpleDark, P.purpleLit);
-    text3(g, 'DOODADS', x + 3, f - 33, P.white, true);
-    R(g, x + 34, f - 30, 24, 22, P.white); R(g, x + 37, f - 26, 18, 2, P.purpleLit); R(g, x + 37, f - 21, 12, 2, P.whiteShade);
-    R(g, x + 37, f - 14, 16, 3, P.black);
+  function paintC(g) {
+    var f = SHELF[2], i, x, pads = ['#5f6f8a', '#d98a3a', '#c9627a', '#7a5a9a'];
+    for (i = 0; i < 4; i++) { R(g, 36, f - 3 - i * 3, 13, 2, pads[i]); R(g, 36, f - 1 - i * 3, 13, 1, '#3a3a40'); }
+    for (i = 0; i < 3; i++) stripeSpongeS(g, 53, f - i * 7, 14);
+    lump(g, 71, f, 12, 11, '#e0a030', '#b87c1c', '#f4c25a'); R(g, 83, f - 3, 4, 3, '#e8d24a');
+    x = 92;
+    bx(g, x, f, 46, 27, P.purple, P.purpleDark, P.purpleLit);
+    R(g, x + 2, f - 24, 4, 21, P.purpleLit);
+    R(g, x + 25, f - 22, 18, 16, P.white); R(g, x + 27, f - 19, 13, 2, P.purpleLit); R(g, x + 27, f - 15, 9, 1, P.whiteShade);
+    R(g, x + 27, f - 10, 12, 2, P.black);
     /* the clear bag draped over it */
-    A(g, x + 11, f - 36, 40, 22, '#f2f2f6', 0.55); A(g, x + 14, f - 14, 30, 6, '#f2f2f6', 0.4);
-    for (i = 0; i < 5; i++) A(g, x + 14 + i * 7, f - 34 + (i & 1) * 3, 1, 16 - i, P.gloss, 0.8);
+    A(g, x + 8, f - 26, 30, 16, '#f2f2f6', 0.55); A(g, x + 10, f - 10, 22, 4, '#f2f2f6', 0.4);
+    for (i = 0; i < 4; i++) A(g, x + 11 + i * 6, f - 25 + (i & 1) * 2, 1, 12 - i, P.gloss, 0.8);
     /* the wand */
-    R(g, 151, f - 32, 6, 30, '#2f6fd0'); R(g, 151, f - 32, 6, 11, '#5a94e6'); R(g, 155, f - 32, 2, 30, '#1f4f9c');
-    for (i = 0; i < 3; i++) D(g, 153, f - 30 + i * 3, '#1f4f9c');
-    R(g, 149, f - 3, 10, 3, '#3f7fd8');
+    R(g, 143, f - 24, 5, 22, '#2f6fd0'); R(g, 143, f - 24, 5, 8, '#5a94e6'); R(g, 146, f - 24, 2, 22, '#1f4f9c');
+    R(g, 142, f - 2, 7, 2, '#3f7fd8');
     /* the bag of rags */
-    lump(g, 166, f, 66, 20, '#e6e3da', P.whiteShade, P.gloss);
-    R(g, 180, f - 15, 38, 10, '#f7f5ee'); R(g, 180, f - 6, 38, 1, P.whiteShade);
-    for (i = 0; i < 4; i++) R(g, 170 + i * 15, f - 6 + (i & 1), 8, 1, P.whiteShade);
-    for (i = 0; i < 6; i++) D(g, 222 + i, f - 19 + i * 2, P.whiteShade);
+    lump(g, 156, f, 50, 15, '#e6e3da', P.whiteShade, P.gloss);
+    R(g, 166, f - 11, 29, 7, '#f7f5ee'); R(g, 166, f - 4, 29, 1, P.whiteShade);
+    for (i = 0; i < 4; i++) D(g, 198 + i, f - 14 + i * 2, P.whiteShade);
     /* the cloths */
-    R(g, 240, f - 6, 36, 6, '#a9d9b0'); R(g, 240, f - 3, 36, 1, '#84b98d');
-    R(g, 240, f - 11, 36, 5, '#e6d77a'); R(g, 240, f - 9, 36, 1, '#c4b455'); R(g, 274, f - 11, 2, 11, '#c4b455');
+    R(g, 214, f - 4, 28, 4, '#a9d9b0'); R(g, 214, f - 2, 28, 1, '#84b98d');
+    R(g, 214, f - 8, 28, 4, '#e6d77a'); R(g, 214, f - 6, 28, 1, '#c4b455'); R(g, 240, f - 8, 2, 8, '#c4b455');
     /* folded white rags */
-    for (i = 0; i < 4; i++) { R(g, 286 + (i & 1), f - 5 - i * 5, 30, 5, P.white); R(g, 286 + (i & 1), f - 1 - i * 5, 30, 1, P.whiteShade); }
+    for (i = 0; i < 4; i++) { R(g, 254 + (i & 1), f - 4 - i * 4, 23, 4, P.white); R(g, 254 + (i & 1), f - 1 - i * 4, 23, 1, P.whiteShade); }
     /* lime cloths */
-    for (i = 0; i < 3; i++) { R(g, 324, f - 4 - i * 4, 26, 4, P.lime); R(g, 324, f - 1 - i * 4, 26, 1, '#86ad44'); }
+    for (i = 0; i < 3; i++) { R(g, 288, f - 3 - i * 3, 20, 3, P.lime); R(g, 288, f - 1 - i * 3, 20, 1, '#86ad44'); }
     /* a pack of three scrub sponges on end */
-    for (i = 0; i < 3; i++) { R(g, 358 + i * 11, f - 17, 10, 17, P.sponge); R(g, 358 + i * 11, f - 17, 10, 5, '#4f9a4a'); R(g, 366 + i * 11, f - 17, 2, 17, P.spongeDark); }
+    for (i = 0; i < 3; i++) { R(g, 320 + i * 8, f - 13, 7, 13, P.sponge); R(g, 320 + i * 8, f - 13, 7, 4, '#4f9a4a'); R(g, 326 + i * 8, f - 13, 1, 13, P.spongeDark); }
     /* a roll of white bags with its blue band */
-    R(g, 398, f - 22, 15, 22, P.white); R(g, 410, f - 22, 3, 22, P.whiteShade); R(g, 398, f - 14, 15, 5, P.blue);
-    for (i = 0; i < 3; i++) { R(g, 420, f - 4 - i * 4, 17, 2, pads[(i + 1) % 4]); R(g, 420, f - 2 - i * 4, 17, 2, '#3a3a40'); }
+    R(g, 352, f - 16, 11, 16, P.white); R(g, 361, f - 16, 2, 16, P.whiteShade); R(g, 352, f - 10, 11, 4, P.blue);
+    for (i = 0; i < 2; i++) stripeSpongeS(g, 372, f - i * 7, 14);
   }
 
-  /* BAY C: the tub and the sprays, the paper-towel roll, the fringed
-     towels on their block, the tall green game on end, the row of board
-     games with the wooden tray lying on them, the wipes in front. Every
-     spine is a plain colour and two of them say DOODADS. */
-  function paintGames(g) {
-    var f = SHELF[2], i, x;
-    R(g, 6, f - 24, 22, 24, P.white); R(g, 25, f - 24, 3, 24, P.whiteShade); R(g, 5, f - 28, 24, 4, '#3b6fb0'); R(g, 8, f - 16, 14, 8, '#c8dcf0');
-    spray(g, 34, f, 9, 26, P.white, P.red);
-    bottle(g, 45, f, 8, 22, P.white, P.whiteShade, '#2f8a4e', 5, 6);
-    bottle(g, 54, f, 8, 20, P.white, P.whiteShade, '#2f8a4e', 5, 6);
-    towelRoll(g, 66, f, 18, 40);
-    R(g, 90, f - 5, 54, 5, '#c98a45'); R(g, 90, f - 1, 54, 1, '#9a6a30');
-    towels(g, 88, f - 5, 58, 4, 8);
+  /* SHELF D: behind the mop's handle the white tub and the sprays; the
+     paper-towel roll, the fringed towels on their block, the tall green
+     game on end (the one name on this shelf), the row of board games
+     under the little wooden shelf that lies on them, the wipes in front.
+     The spines are plain colour: across a closet that is what they are. */
+  function paintD(g) {
+    var f = SHELF[3], i, x;
+    R(g, 8, f - 18, 16, 18, P.white); R(g, 22, f - 18, 2, 18, P.whiteShade); R(g, 7, f - 21, 18, 3, '#3b6fb0'); R(g, 10, f - 12, 10, 6, '#c8dcf0');
+    spray(g, 31, f, 7, 19, P.white, P.red);
+    bottle(g, 40, f, 6, 16, P.white, P.whiteShade, '#2f8a4e', 4, 4);
+    bottle(g, 47, f, 6, 15, P.white, P.whiteShade, '#2f8a4e', 4, 4);
+    towelRoll(g, 58, f, 13, 30);
+    R(g, 77, f - 4, 40, 4, '#c98a45'); R(g, 77, f - 1, 40, 1, '#9a6a30');
+    towels(g, 76, f - 4, 42, 4, 6);
     /* the tall green game */
-    x = 150;
-    R(g, x, f - 51, 17, 51, P.lime); R(g, x + 15, f - 51, 2, 51, '#86ad44');
-    R(g, x, f - 51, 17, 9, P.white); mark(g, x + 6, f - 49);
-    R(g, x + 1, f - 41, 7, 30, '#86ad44'); text3(g, 'DOODADS', x + 2, f - 40, P.limeDark, true);
-    for (i = 0; i < 3; i++) { R(g, x + 10, f - 38 + i * 9, 5, 5, P.limeLit); R(g, x + 11, f - 37 + i * 9, 3, 3, P.lime); D(g, x + 12, f - 36 + i * 9, P.limeLit); }
-    R(g, x + 1, f - 9, 15, 8, P.white);
-    for (i = 0; i < 4; i++) D(g, x + 3 + i * 3, f - 6 + (i & 1) * 2, P.pawn[i]);
+    x = 123;
+    R(g, x, f - 38, 13, 38, P.lime); R(g, x + 11, f - 38, 2, 38, '#86ad44');
+    R(g, x, f - 38, 13, 6, P.white); mark(g, x + 4, f - 37);
+    R(g, x + 1, f - 31, 7, 24, '#86ad44'); text3(g, 'DOODIO', x + 2, f - 31, P.limeDark, true);
+    for (i = 0; i < 3; i++) { R(g, x + 9, f - 30 + i * 7, 3, 4, P.limeLit); D(g, x + 10, f - 29 + i * 7, P.lime); }
+    R(g, x + 1, f - 7, 11, 6, P.white);
+    for (i = 0; i < 3; i++) D(g, x + 3 + i * 3, f - 5 + (i & 1) * 2, P.pawn[i]);
     /* the row */
-    x = 170;
-    spine(g, x, f, 6, 30, P.red, P.redDark);
-    bx(g, x + 4, f, 14, 18, P.black, '#111114', P.blackLit); R(g, x + 6, f - 8, 9, 4, P.white);
-    spine(g, x + 19, f, 12, 43, P.blue, P.blueDark, 'DOODADS', P.yellow); R(g, x + 19, f - 43, 12, 5, P.yellow);
-    spine(g, x + 32, f, 11, 44, P.red, P.redDark, 'DOODADS', P.white);
-    spine(g, x + 44, f, 22, 43, '#cf3f34', P.redDark); R(g, x + 47, f - 38, 15, 9, P.white); R(g, x + 49, f - 24, 11, 12, '#4f9a4a'); R(g, x + 51, f - 21, 7, 6, P.white);
-    spine(g, x + 67, f, 14, 43, P.white, P.whiteShade); R(g, x + 68, f - 41, 11, 8, P.red); for (i = 0; i < 4; i++) R(g, x + 69 + i * 3, f - 28, 1, 20, P.black);
-    spine(g, x + 82, f, 5, 43, P.red, P.redDark);
-    spine(g, x + 88, f, 9, 42, P.white, P.whiteShade); for (i = 0; i < 4; i++) R(g, x + 91, f - 36 + i * 9, 3, 3, P.blue);
-    spine(g, x + 98, f, 8, 42, '#6a4a9a', '#4a3274');
-    spine(g, x + 107, f, 9, 40, '#3a62b0', P.blueDark);
-    spine(g, x + 117, f, 10, 41, P.yellow, P.yellowDark, 'DOODADS', P.redDark);
-    spine(g, x + 128, f, 12, 43, P.black, '#111114'); R(g, x + 130, f - 38, 8, 8, P.yellow);
-    spine(g, x + 141, f, 8, 42, '#2fa39c', '#1f7a76');
-    spine(g, x + 150, f, 12, 40, '#e0762e', '#a8521a'); R(g, x + 152, f - 20, 8, 8, P.white);
-    /* the wooden tray across their tops, a few of its pieces in the dimples */
-    R(g, x + 16, f - 49, 150, 5, P.wood); R(g, x + 16, f - 45, 150, 1, P.woodDark); R(g, x + 16, f - 49, 150, 1, '#ecd09c');
-    for (i = 0; i < 8; i++) R(g, x + 40 + i * 9, f - 51, 4, 2, i < 4 ? P.white : P.black);
-    tub(g, x + 84, f, 20, 33);
-    /* round the lap: a second roll, more towels, the tub again */
-    towelRoll(g, 338, f, 18, 40);
-    R(g, 362, f - 5, 50, 5, '#c98a45'); R(g, 362, f - 1, 50, 1, '#9a6a30');
-    towels(g, 360, f - 5, 54, 3, 9);
-    tub(g, 422, f, 20, 33);
+    x = 140;
+    spine(g, x, f, 5, 22, P.red, P.redDark);
+    bx(g, x + 3, f, 10, 13, P.black, '#111114', P.blackLit); R(g, x + 5, f - 6, 6, 3, P.white);
+    spine(g, x + 14, f, 9, 32, P.blue, P.blueDark); R(g, x + 14, f - 32, 9, 4, P.yellow); R(g, x + 16, f - 22, 4, 12, P.yellow);
+    spine(g, x + 24, f, 8, 33, P.red, P.redDark); R(g, x + 26, f - 26, 3, 16, P.white);
+    spine(g, x + 33, f, 16, 32, '#cf3f34', P.redDark); R(g, x + 35, f - 28, 11, 7, P.white); R(g, x + 37, f - 18, 8, 9, '#4f9a4a'); R(g, x + 39, f - 16, 4, 4, P.white);
+    spine(g, x + 50, f, 10, 32, P.white, P.whiteShade); R(g, x + 51, f - 30, 7, 6, P.red); for (i = 0; i < 3; i++) R(g, x + 52 + i * 2, f - 20, 1, 14, P.black);
+    spine(g, x + 61, f, 4, 32, P.red, P.redDark);
+    spine(g, x + 66, f, 7, 31, P.white, P.whiteShade); for (i = 0; i < 3; i++) R(g, x + 68, f - 26 + i * 8, 2, 3, P.blue);
+    spine(g, x + 74, f, 6, 31, '#6a4a9a', '#4a3274');
+    spine(g, x + 81, f, 7, 30, '#3a62b0', P.blueDark);
+    spine(g, x + 89, f, 8, 31, P.yellow, P.yellowDark); R(g, x + 91, f - 24, 3, 14, P.redDark);
+    spine(g, x + 98, f, 9, 32, P.black, '#111114'); R(g, x + 100, f - 28, 5, 6, P.yellow);
+    spine(g, x + 108, f, 6, 31, '#2fa39c', '#1f7a76');
+    spine(g, x + 115, f, 9, 30, '#e0762e', '#a8521a'); R(g, x + 117, f - 15, 5, 6, P.white);
+    /* the little wooden shelf across their tops */
+    R(g, x + 12, f - 37, 114, 4, P.wood); R(g, x + 12, f - 34, 114, 1, P.woodDark); R(g, x + 12, f - 37, 114, 1, '#ecd09c');
+    tub(g, x + 62, f, 15, 25);
+    /* along the board: a second roll, more towels, the wipes again */
+    towelRoll(g, 278, f, 13, 30);
+    R(g, 299, f - 4, 38, 4, '#c98a45'); R(g, 299, f - 1, 38, 1, '#9a6a30');
+    towels(g, 298, f - 4, 40, 3, 7);
+    tub(g, 348, f, 15, 25);
+    spray(g, 374, f, 7, 19, P.white, '#2f62b8');
   }
 
-  /* BAY D: the jugs. The blue box with a bag stuffed on top of it, the
+  /* SHELF E: the jugs. The blue box with a bag stuffed on top of it, the
      bleach, the purple cleaner, the vinegar, the blue dish soap, the pack
-     of water bottles; then the blue boxes of trash bags and the pack of
-     wipes that sit on the floor under this shelf, and the bleach again. */
-  function paintJugs(g) {
-    var f = LANE_H, i, x;
-    bx(g, 6, f, 32, 35, '#2f5fa8', P.blueDark, P.blueLit); R(g, 10, f - 26, 18, 13, P.white); R(g, 12, f - 22, 14, 3, '#2f5fa8');
-    lump(g, 8, f - 35, 28, 8, P.white, P.whiteShade, P.gloss);
-    jug(g, 44, f, 27, 42, '#eeece6', '#c9c6ba', '#2f62b8', '#3a72c8', P.white);
-    /* the purple cleaner: a tall square bottle, its liquid, a looped cap */
-    x = 76;
-    R(g, x + 8, f - 43, 9, 5, P.white); R(g, x + 16, f - 43, 6, 2, P.white); R(g, x + 21, f - 43, 2, 5, P.white);
-    R(g, x + 2, f - 38, 21, 4, '#8a6aa8'); R(g, x, f - 34, 25, 34, '#5b2f7a'); R(g, x + 22, f - 34, 3, 34, '#40205a');
-    R(g, x + 1, f - 33, 1, 30, '#9a78b8'); R(g, x + 3, f - 30, 19, 5, P.yellow); R(g, x + 3, f - 25, 19, 14, '#b79ad0');
-    mark(g, x + 10, f - 22); R(g, x + 6, f - 15, 13, 3, '#6a3a8a');
-    jug(g, 106, f, 27, 42, '#d6dacb', '#aeb3a2', P.white, '#f0e9c0', P.red); R(g, 112, f - 13, 10, 3, '#4f9a4a');
-    jug(g, 138, f, 27, 39, '#6aa6dc', '#3f7fc4', P.white, '#274f9a', '#dfe9f6');
+     of water bottles - and the same sort of thing along the board, with
+     nothing written on it. */
+  function paintE(g) {
+    var f = SHELF[4], i, x;
+    bx(g, 32, f, 24, 26, '#2f5fa8', P.blueDark, P.blueLit); R(g, 35, f - 20, 14, 10, P.white); R(g, 37, f - 17, 10, 2, '#2f5fa8');
+    lump(g, 34, f - 26, 20, 6, P.white, P.whiteShade, P.gloss);
+    /* the bleach, and its name */
+    x = 62;
+    jugS(g, x, f, 23, 32, '#eeece6', '#c9c6ba', '#2f62b8', '#3a72c8');
+    text3(g, 'DOO', x + 6, f - 17, P.white); text3(g, 'DOX', x + 6, f - 11, P.white);
+    /* the purple cleaner: a tall square bottle, its looped cap, its name */
+    x = 91;
+    R(g, x + 6, f - 34, 7, 4, P.white); R(g, x + 12, f - 34, 5, 2, P.white); R(g, x + 16, f - 34, 2, 4, P.white);
+    R(g, x + 2, f - 30, 16, 3, '#8a6aa8'); R(g, x, f - 27, 20, 27, '#5b2f7a'); R(g, x + 18, f - 27, 2, 27, '#40205a');
+    R(g, x + 1, f - 26, 1, 23, '#9a78b8'); R(g, x + 2, f - 25, 16, 3, P.yellow); R(g, x + 2, f - 22, 16, 19, '#b79ad0');
+    text3(g, 'FABU', x + 3, f - 21, '#40205a'); text3(g, 'LOO', x + 5, f - 15, '#40205a'); text3(g, 'DAD', x + 5, f - 9, '#40205a');
+    jugS(g, 117, f, 23, 32, '#d6dacb', '#aeb3a2', P.white, '#f0e9c0', P.red); R(g, 122, f - 9, 8, 2, '#4f9a4a');
+    jugS(g, 145, f, 22, 30, '#6aa6dc', '#3f7fc4', P.white, '#274f9a', '#dfe9f6');
     /* the water bottles in their wrap */
-    for (i = 0; i < 4; i++) { bottle(g, 172 + i * 11, f, 10, 30, '#8a9aa6', '#62727e', P.white, 3, 5); R(g, 173 + i * 11, f - 18, 8, 6, '#3f6fb0'); }
-    A(g, 171, f - 24, 46, 24, '#dfe9f6', 0.22);
-    /* the two boxes of bags */
-    x = 224;
-    bx(g, x, f, 40, 38, '#2a57a0', '#1c3c74', P.blueLit); R(g, x + 4, f - 34, 32, 8, P.white); text3(g, 'DOODADS', x + 6, f - 32, '#1c3c74');
-    lump(g, x + 9, f - 4, 22, 18, P.black, '#111114', P.blackLit); R(g, x + 17, f - 24, 6, 3, P.red);
-    x = 268;
-    bx(g, x, f, 40, 38, '#3f7cc8', '#2a57a0', '#7fb0ec'); R(g, x + 4, f - 34, 32, 8, P.white); text3(g, 'DOODADS', x + 6, f - 32, '#2a57a0');
-    R(g, x + 5, f - 22, 30, 16, '#e8793a'); R(g, x + 8, f - 19, 24, 10, P.white); R(g, x + 12, f - 16, 16, 4, '#e8793a');
+    for (i = 0; i < 4; i++) { bottle(g, 174 + i * 9, f, 8, 23, '#8a9aa6', '#62727e', P.white, 2, 4); R(g, 175 + i * 9, f - 14, 6, 5, '#3f6fb0'); }
+    A(g, 173, f - 18, 38, 18, '#dfe9f6', 0.22);
+    /* further along */
+    jugS(g, 232, f, 22, 30, '#eeece6', '#c9c6ba', P.red, '#d9dde2', P.red);
+    spray(g, 262, f, 8, 22, '#dfe9f6', '#2f62b8');
+    spray(g, 273, f, 8, 21, P.white, '#4f9a4a');
+    jugS(g, 290, f, 23, 32, '#d6dacb', '#aeb3a2', P.white, '#f0e9c0', '#4f9a4a');
+    for (i = 0; i < 3; i++) { bottle(g, 322 + i * 9, f, 8, 23, '#8a9aa6', '#62727e', P.white, 2, 4); R(g, 323 + i * 9, f - 14, 6, 5, '#3f6fb0'); }
+    A(g, 321, f - 18, 29, 18, '#dfe9f6', 0.22);
+    jugS(g, 358, f, 22, 30, '#6aa6dc', '#3f7fc4', P.white, '#274f9a', '#dfe9f6');
+  }
+
+  /* THE FLOOR, under the jug shelf: the two blue boxes of trash bags and
+     the pack of wipes, and further along a box lying flat and one more of
+     each. The mop and the vacuum stand at the two ends, in front. */
+  function paintUnder(g) {
+    var f = LANE_H, i, x;
+    x = 40;
+    bx(g, x, f, 30, 27, '#2a57a0', '#1c3c74', P.blueLit); R(g, x + 3, f - 24, 24, 6, P.white); R(g, x + 5, f - 22, 14, 2, '#1c3c74');
+    lump(g, x + 7, f - 3, 16, 12, P.black, '#111114', P.blackLit); R(g, x + 13, f - 17, 4, 2, P.red);
+    x = 74;
+    bx(g, x, f, 30, 27, '#3f7cc8', '#2a57a0', '#7fb0ec'); R(g, x + 3, f - 24, 24, 6, P.white); R(g, x + 5, f - 22, 10, 2, '#2a57a0');
+    R(g, x + 4, f - 16, 22, 12, '#e8793a'); R(g, x + 6, f - 14, 18, 8, P.white); R(g, x + 9, f - 12, 12, 3, '#e8793a');
     /* the pack of wipes: three yellow drums in a blue wrap */
-    x = 314;
-    R(g, x, f - 32, 66, 32, '#2f55a8'); R(g, x + 63, f - 32, 3, 32, '#1f3a7a');
-    for (i = 0; i < 3; i++) { R(g, x + 3 + i * 21, f - 30, 18, 6, P.white); R(g, x + 3 + i * 21, f - 24, 18, 24, P.yellow); R(g, x + 18 + i * 21, f - 24, 3, 24, P.yellowDark); R(g, x + 6 + i * 21, f - 18, 10, 8, P.white); }
-    A(g, x, f - 32, 66, 32, '#dfe9f6', 0.18); R(g, x + 20, f - 12, 26, 7, P.red); text3(g, 'DOODADS', x + 20, f - 11, P.white);
-    jug(g, 388, f, 27, 42, '#eeece6', '#c9c6ba', '#2f62b8', '#3a72c8', P.white);
-    jug(g, 418, f, 27, 41, '#d6dacb', '#aeb3a2', P.white, '#f0e9c0', P.red);
+    x = 112;
+    R(g, x, f - 24, 50, 24, '#2f55a8'); R(g, x + 48, f - 24, 2, 24, '#1f3a7a');
+    for (i = 0; i < 3; i++) { R(g, x + 2 + i * 16, f - 22, 14, 4, P.white); R(g, x + 2 + i * 16, f - 18, 14, 18, P.yellow); R(g, x + 14 + i * 16, f - 18, 2, 18, P.yellowDark); R(g, x + 5 + i * 16, f - 13, 7, 6, P.white); }
+    A(g, x, f - 24, 50, 24, '#dfe9f6', 0.18); R(g, x + 15, f - 9, 20, 5, P.red);
+    /* further along */
+    x = 232;
+    bx(g, x, f, 30, 27, '#2a57a0', '#1c3c74', P.blueLit); R(g, x + 3, f - 24, 24, 6, P.white); R(g, x + 5, f - 22, 14, 2, '#1c3c74');
+    lump(g, x + 7, f - 3, 16, 12, P.black, '#111114', P.blackLit);
+    bx(g, 268, f, 36, 13, '#3f7cc8', '#2a57a0', '#7fb0ec'); R(g, 272, f - 10, 20, 6, P.white); R(g, 295, f - 10, 5, 6, '#e8793a');
+    tub(g, 314, f, 15, 24);
+    tub(g, 331, f, 15, 24);
   }
 
   function bakeBack() {
@@ -525,19 +614,23 @@ var HallCloset = (function () {
        one the wooden cleat it sits on, in the shelf's own shadow */
     for (s = 0; s < SHELF.length; s++) {
       var y = SHELF[s];
-      R(c, 0, y + 4, SW, 3, P.cleat); R(c, 0, y + 6, SW, 1, P.cleatDark);
-      for (i = 0; i < 40; i++) R(c, (r() * (SW - 12)) | 0, y + 4 + ((r() * 2) | 0), 3 + ((r() * 9) | 0), 1, P.cleatDark);
-      R(c, 0, y, SW, 1, P.shelfLit); R(c, 0, y + 1, SW, 2, P.shelf); R(c, 0, y + 3, SW, 1, P.shelfShade);
+      R(c, 0, y + 3, SW, 2, P.cleat); R(c, 0, y + 4, SW, 1, P.cleatDark);
+      for (i = 0; i < 40; i++) R(c, (r() * (SW - 12)) | 0, y + 3, 3 + ((r() * 9) | 0), 1, P.cleatDark);
+      R(c, 0, y, SW, 1, P.shelfLit); R(c, 0, y + 1, SW, 1, P.shelf); R(c, 0, y + 2, SW, 1, P.shelfShade);
     }
     /* the things, ringed in one go so each stands off the wall */
     var g = makeCanvas(SHELF_W, LANE_H);
-    paintBins(g.ctx); paintSponges(g.ctx); paintGames(g.ctx); paintJugs(g.ctx);
+    paintA(g.ctx); paintB(g.ctx); paintC(g.ctx); paintD(g.ctx); paintE(g.ctx); paintUnder(g.ctx);
     /* a line of shadow at every foot, on the shelf */
     c.drawImage(ringed(g, '#75694f').canvas, 0, 0);
     /* the shade each shelf throws down its own bay, over the wall and the
        tops of the things alike */
-    var tops = [0, SHELF[0] + 4, SHELF[1] + 4, SHELF[2] + 4];
-    for (s = 0; s < 4; s++) for (k = 0; k < 18; k++) A(c, 0, tops[s] + k, SW, 1, P.void, 0.42 * (1 - k / 18));
+    for (s = -1; s < SHELF.length; s++) {
+      var under = s < 0 ? 0 : SHELF[s] + 5;
+      for (k = 0; k < 12; k++) A(c, 0, under + k, SW, 1, P.void, 0.42 * (1 - k / 12));
+    }
+    /* and under the jug shelf it is darkest of all: the floor of a closet */
+    for (k = 0; k < 29; k++) A(c, 0, SHELF[4] + 5 + k, SW, 1, P.void, 0.16);
     /* THE SIDE WALL, end on, between this closet's shelves and the next
        run of them: a white jamb either side of a pier of the same wall.
        It is what stops the shelves being an aisle - and with it the lap
@@ -555,6 +648,10 @@ var HallCloset = (function () {
        what can hurt carries a black line; nothing in this bake does. */
     A(c, 0, 0, LAP, LANE_H, P.wallDark, 0.30);
     A(c, 0, 0, LAP, LANE_H, '#20170d', 0.40);
+    /* and one step more toward the wall (round 3): the shelves' bottles
+       are now the size of the ones that fall, and what falls must be the
+       only thing at full strength */
+    A(c, 0, 0, LAP, LANE_H, BACK_STEP, 0.24);
     return t;
   }
 
@@ -580,8 +677,10 @@ var HallCloset = (function () {
        loaded shelf, not a white bar */
     c.drawImage(ringed(g, P.bgLine).canvas, 0, 4);
     A(c, 0, 0, LID_LAP, 14, '#2c2114', 0.3);
-    for (i = 0; i < 6; i++) R(c, 0, 18 + i, LID_LAP, 1, i < 2 ? P.shelfUnder : (i < 5 ? '#857f6e' : P.outline));
-    R(c, 0, 18, LID_LAP, 1, P.cleatDark);
+    /* THE LID KILLS, and looks it: under the white edge a hard dark arris,
+       the board's underside in deep shade, and a black line two rows thick
+       where the lane begins - a plank of wood at head height */
+    for (i = 0; i < 6; i++) R(c, 0, 18 + i, LID_LAP, 1, i < 1 ? P.outline : (i < 4 ? '#4a4336' : P.outline));
     return t;
   }
 
@@ -606,64 +705,61 @@ var HallCloset = (function () {
   /* a backdrop thing is baked BARE: no black line. Only what can hurt is outlined. */
   function bare(fn) { fn.bare = true; return fn; }
 
-  /* THE MOP ON ITS HOOK, from the front, in the Floor bay's own pigments:
-     the green loop of the handle, the white pole with the cord coiled on
-     it, the body with its clear tank, the head on the boards. 30 x 186:
-     115 cm of it. It is drawn live so that it can shake, and so that it
-     can be GONE while the real one is out in the lane. */
-  function bakeMopHung() {
+  /* THE MOP WHERE IT IS KEPT, from the front, in the Floor bay's own
+     pigments: standing on the closet floor at the left end of the
+     shelves, as the photographs have it - the lime loop of the handle up
+     in front of the towels, the white pole with the cord wound on it, the
+     body with its clear tank, the head on the boards. 26 x 136: 115 cm of
+     it. It is drawn live so that it can shake, and so that it can be GONE
+     while the real one is out in the lane. */
+  function bakeMopStood() {
     var F = Floor.P;
-    return sprite(30, 186, bare(function (c) {
+    return sprite(26, 136, bare(function (c) {
       var i;
       /* the loop */
-      R(c, 8, 0, 14, 3, F.mopGreen); R(c, 8, 0, 3, 24, F.mopGreen); R(c, 19, 0, 3, 24, F.mopGreen);
-      R(c, 8, 21, 14, 3, F.mopGreenDeep); R(c, 8, 0, 14, 1, F.mopGreenLit); R(c, 8, 0, 1, 22, F.mopGreenLit);
+      R(c, 8, 0, 10, 2, F.mopGreen); R(c, 8, 0, 2, 18, F.mopGreen); R(c, 16, 0, 2, 18, F.mopGreen);
+      R(c, 8, 16, 10, 2, F.mopGreenDeep); R(c, 8, 0, 10, 1, F.mopGreenLit); R(c, 8, 0, 1, 16, F.mopGreenLit);
       /* the pole */
-      R(c, 13, 24, 5, 70, F.mopWhite); R(c, 16, 24, 2, 70, F.mopWhiteShade);
-      /* the cord, looped over its two cleats */
-      R(c, 9, 34, 2, 46, '#1c1c20'); R(c, 20, 34, 2, 46, '#1c1c20'); R(c, 9, 34, 13, 2, '#1c1c20'); R(c, 9, 78, 13, 2, '#1c1c20');
-      R(c, 12, 38, 2, 38, '#2c2c32'); R(c, 18, 38, 1, 38, '#2c2c32');
+      R(c, 11, 18, 4, 50, F.mopWhite); R(c, 14, 18, 1, 50, F.mopWhiteShade);
+      /* the cord, wound over its two cleats */
+      R(c, 8, 26, 2, 32, '#1c1c20'); R(c, 16, 26, 2, 32, '#1c1c20'); R(c, 8, 26, 10, 2, '#1c1c20'); R(c, 8, 56, 10, 2, '#1c1c20');
       /* the body: white shell, green band, the tank, the grey neck */
-      R(c, 6, 94, 19, 14, F.mopWhite); R(c, 22, 94, 3, 14, F.mopWhiteShade);
-      R(c, 5, 108, 21, 5, F.mopGreen); R(c, 5, 108, 21, 1, F.mopGreenLit); R(c, 5, 112, 21, 1, F.mopGreenDeep);
-      R(c, 5, 113, 21, 40, F.mopGreyDeep); R(c, 6, 114, 19, 38, F.mopTank); R(c, 7, 115, 2, 36, F.mopTankLit);
-      R(c, 6, 138, 19, 14, F.mopWater); R(c, 6, 138, 19, 1, F.mopWaterLit);
-      for (i = 0; i < 4; i++) R(c, 11, 97 + i * 3, 9, 1, F.mopGrey);
-      R(c, 10, 153, 11, 15, F.mopGrey); R(c, 18, 153, 3, 15, F.mopGreyDeep);
+      R(c, 5, 68, 16, 11, F.mopWhite); R(c, 19, 68, 2, 11, F.mopWhiteShade);
+      for (i = 0; i < 3; i++) R(c, 9, 71 + i * 2, 7, 1, F.mopGrey);
+      R(c, 4, 79, 18, 4, F.mopGreen); R(c, 4, 79, 18, 1, F.mopGreenLit); R(c, 4, 82, 18, 1, F.mopGreenDeep);
+      R(c, 4, 83, 18, 28, F.mopGreyDeep); R(c, 5, 84, 16, 26, F.mopTank); R(c, 6, 85, 1, 24, F.mopTankLit);
+      R(c, 5, 100, 16, 10, F.mopWater); R(c, 5, 100, 16, 1, F.mopWaterLit);
+      R(c, 9, 111, 8, 11, F.mopGrey); R(c, 15, 111, 2, 11, F.mopGreyDeep);
       /* the head */
-      R(c, 0, 168, 30, 4, F.mopWhite); R(c, 0, 172, 30, 4, F.mopGreen); R(c, 0, 172, 30, 1, F.mopGreenLit);
-      R(c, 0, 176, 30, 8, F.mopTank); for (i = 0; i < 30; i += 4) R(c, i, 176, 2, 8, F.mopGrey);
-      R(c, 0, 184, 30, 2, F.mopGreyDeep);
+      R(c, 0, 122, 26, 3, F.mopWhite); R(c, 0, 125, 26, 3, F.mopGreen); R(c, 0, 125, 26, 1, F.mopGreenLit);
+      R(c, 0, 128, 26, 6, F.mopTank); for (i = 0; i < 26; i += 4) R(c, i, 128, 2, 6, F.mopGrey);
+      R(c, 0, 134, 26, 2, F.mopGreyDeep);
     }));
   }
-  /* its empty hook, for while it is out */
-  function bakeHook() {
-    return sprite(8, 6, bare(function (c) { R(c, 0, 0, 8, 2, '#1c1c20'); R(c, 6, 2, 2, 4, '#1c1c20'); R(c, 3, 4, 3, 2, '#1c1c20'); }));
-  }
 
-  /* THE VACUUM, standing where it stands: black, its handle a tall loop,
-     the ribbed grey hose hooked over its shoulder, the dust cup with the
-     orange band. 44 x 176. */
+  /* THE VACUUM, standing where it stands, at the other end: black, its
+     handle a tall loop, the ribbed grey hose hooked over its shoulder, the
+     dust cup with the orange band. 32 x 130. */
   function bakeVacuum() {
-    return sprite(44, 176, bare(function (c) {
+    return sprite(32, 130, bare(function (c) {
       var i, bk = '#1d1d21', lit = '#3b3b42';
       /* the handle */
-      for (i = 0; i < 30; i++) R(c, 8 + Math.round(i * 0.3), i, 5, 1, bk);
-      R(c, 8, 0, 12, 4, bk); R(c, 17, 4, 4, 14, bk); R(c, 12, 18, 9, 4, bk);
-      R(c, 14, 30, 8, 44, bk); R(c, 15, 30, 1, 44, lit);
+      for (i = 0; i < 22; i++) R(c, 6 + Math.round(i * 0.3), i, 4, 1, bk);
+      R(c, 6, 0, 9, 3, bk); R(c, 13, 3, 3, 10, bk); R(c, 9, 13, 7, 3, bk);
+      R(c, 10, 22, 6, 33, bk); R(c, 11, 22, 1, 33, lit);
       /* the body and the dust cup */
-      R(c, 8, 74, 24, 62, bk); R(c, 9, 75, 1, 60, lit);
-      R(c, 10, 90, 20, 34, '#5a5d62'); R(c, 10, 90, 20, 9, P.amber); R(c, 10, 90, 20, 1, '#f4b25a'); R(c, 26, 90, 4, 34, '#3d4045');
-      R(c, 12, 102, 3, 20, '#8a8e94');
+      R(c, 6, 55, 18, 46, bk); R(c, 7, 56, 1, 44, lit);
+      R(c, 7, 67, 15, 25, '#5a5d62'); R(c, 7, 67, 15, 7, P.amber); R(c, 7, 67, 15, 1, '#f4b25a'); R(c, 19, 67, 3, 25, '#3d4045');
+      R(c, 9, 76, 2, 14, '#8a8e94');
       /* the hose, up and over */
-      for (i = 0; i < 70; i++) {
-        var hx = 28 + Math.round(8 * Math.sin(i / 70 * Math.PI));
-        R(c, hx, 56 + i, 8, 1, i & 1 ? '#77777c' : '#55555a'); D(c, hx, 56 + i, '#9a9aa0');
+      for (i = 0; i < 52; i++) {
+        var hx = 21 + Math.round(6 * Math.sin(i / 52 * Math.PI));
+        R(c, hx, 41 + i, 5, 1, i & 1 ? '#77777c' : '#55555a'); D(c, hx, 41 + i, '#9a9aa0');
       }
-      R(c, 24, 50, 12, 8, '#55555a'); R(c, 30, 124, 8, 6, bk);
+      R(c, 18, 37, 9, 6, '#55555a'); R(c, 22, 92, 6, 4, bk);
       /* the head on the floor */
-      R(c, 2, 136, 40, 30, bk); R(c, 0, 160, 44, 16, bk); R(c, 2, 161, 40, 1, lit); R(c, 4, 140, 30, 2, lit);
-      R(c, 6, 168, 32, 3, '#6e1f1c');
+      R(c, 2, 100, 29, 22, bk); R(c, 0, 118, 32, 12, bk); R(c, 2, 119, 28, 1, lit); R(c, 4, 103, 22, 1, lit);
+      R(c, 5, 124, 22, 2, '#6e1f1c');
     }));
   }
 
@@ -704,9 +800,12 @@ var HallCloset = (function () {
       rows(c, [[2, 5], [1, 7], [0, 9], [0, 9], [0, 9], [0, 9], [0, 9], [1, 7], [2, 5]], 0, 0, P.white);
       R(c, 3, 3, 3, 3, '#c9d3da'); D(c, 4, 4, '#8e9aa4'); R(c, 6, 2, 1, 5, '#dfe5ea'); R(c, 2, 6, 5, 1, '#dfe5ea');
     }));
+    /* the pill bottle is the white pot with the red cap, as on shelf A:
+       an amber one beside the orange sunscreen was a hazard dressed as
+       the gift */
     T.thing[PILLS] = turns(sprite(8, 12, function (c) {
-      R(c, 1, 0, 6, 3, P.white); R(c, 1, 2, 6, 1, P.whiteShade); R(c, 0, 3, 8, 9, P.amber); R(c, 6, 3, 2, 9, P.amberDark);
-      R(c, 0, 6, 8, 4, P.white); R(c, 1, 7, 4, 1, P.blue); D(c, 1, 4, '#f6c27a');
+      R(c, 1, 0, 6, 3, P.red); R(c, 1, 2, 6, 1, P.redDark); R(c, 0, 3, 8, 9, P.white); R(c, 6, 3, 2, 9, P.whiteShade);
+      R(c, 0, 6, 8, 4, P.red); R(c, 1, 7, 4, 1, P.white); D(c, 1, 4, P.gloss);
     }));
     T.game = [];
     for (i = 0; i < 4; i++) T.game.push(turns(sprite(18, 10, (function (ink) {
@@ -789,6 +888,14 @@ var HallCloset = (function () {
      their top (the cap end), the hanging ones from their bottom. The caps
      are the Coop's, 42 x 9. */
   var COL_H = 224;
+  var GAME_NAMES = ['OOPSDAD', 'DADZEE', 'BLOKDAD', 'GO DAD'];
+  /* where a standing stack starts in its column, a whole number of boxes
+     down, so that no two stacks in a row show the same boxes: off fields
+     the stack was born with (never the gap, which Alpha moves) */
+  function colOff(ob) {
+    var n = ((ob.capB || 0) * 2 + (ob.hang || 0)) % 3;
+    return ob.v === 1 ? n * 28 : (ob.v === 2 ? 0 : n * 30);
+  }
   function bakeColumn(kind) {
     var t = makeCanvas(34, COL_H), c = t.ctx, y = 0, i = 0, g, q;
     R(c, 0, 0, 34, COL_H, P.outline);
@@ -799,21 +906,33 @@ var HallCloset = (function () {
       while (y < COL_H) {
         var h = 9 + ((i * 5) % 3), k = inks[(i * 3) % inks.length];
         R(c, 1, y + 1, 32, h - 1, k[0]); R(c, 1, y + 3, 32, 1, k[1]); R(c, 31, y + 1, 2, h - 1, k[1]); R(c, 1, y + 1, 32, 1, k[2] === P.white ? k[0] : k[0]);
-        if (i % 2 === 0 && h >= 10) text3(c, 'DOODADS', 4, y + 5, k[2]);
+        /* one box in six says what it is; the rest are a block and a dot */
+        if (i % 6 === 1) text3(c, GAME_NAMES[((i / 6) | 0) % GAME_NAMES.length], 4, y + 5, k[2]);
         else { R(c, 5, y + 5, 12, 3, k[2]); R(c, 22, y + 5, 3, 3, k[2]); }
         y += h; i++;
       }
-    } else if (kind === 1) {                   /* jugs */
-      g = makeCanvas(34, COL_H); q = g.ctx;
-      var js = [['#eeece6', '#c9c6ba', '#2f62b8', '#3a72c8', P.white], ['#6a3a8a', '#40205a', P.white, P.yellow, '#b79ad0'],
-                ['#d6dacb', '#aeb3a2', P.white, '#f0e9c0', P.red], ['#6aa6dc', '#3f7fc4', P.white, '#274f9a', '#dfe9f6']];
-      for (; y < COL_H; y += 44, i++) { var j = js[i % 4]; jug(q, 2, y + 44, 30, 43, j[0], j[1], j[2], j[3], j[4]); }
-      c.drawImage(ringed(g, P.outline).canvas, 0, 0);
-    } else if (kind === 2) {                   /* paper towels two abreast, and tubs of wipes */
+    } else if (kind === 1) {                   /* the floor's own: boxes of trash bags, dark blue and light */
+      for (; y < COL_H; y += 28, i++) {
+        var dk = i % 2 === 0, ink = dk ? '#1c3c74' : '#2a57a0';
+        R(c, 1, y + 1, 32, 26, dk ? '#2a57a0' : '#3f7cc8'); R(c, 31, y + 1, 2, 26, ink); R(c, 1, y + 1, 32, 1, dk ? P.blueLit : '#7fb0ec');
+        R(c, 1, y + 4, 32, 8, P.white);
+        if (i % 5 === 0) text3(c, 'DOODBAGS', 2, y + 6, ink);
+        else { R(c, 4, y + 6, 14, 2, ink); R(c, 4, y + 9, 9, 1, ink); R(c, 24, y + 6, 5, 4, P.red); }
+        if (dk) lump(c, 9, y + 26, 16, 11, P.black, '#111114', P.blackLit);
+        else { R(c, 5, y + 15, 24, 9, '#e8793a'); R(c, 8, y + 17, 18, 5, P.white); }
+      }
+    } else if (kind === 2) {                   /* paper towels in their packs of two, and tubs of wipes */
       g = makeCanvas(34, COL_H); q = g.ctx;
       for (; y < COL_H; i++) {
         if (i % 3 === 2) { tub(q, 1, y + 34, 16, 31); tub(q, 17, y + 34, 16, 31); y += 34; }
-        else { towelRoll(q, 1, y + 42, 16, 41); towelRoll(q, 17, y + 42, 16, 41); y += 42; }
+        else {
+          towelRoll(q, 1, y + 42, 16, 41); towelRoll(q, 17, y + 42, 16, 41);
+          /* the pack's wrap, and its band */
+          A(q, 1, y + 1, 32, 41, '#dfe9f6', 0.3); R(q, 1, y + 15, 32, 9, '#2f62b8'); R(q, 1, y + 15, 32, 1, P.blueLit);
+          if (i % 3 === 0) text3(q, 'DADSORB', 4, y + 17, P.white);
+          else { R(q, 5, y + 18, 14, 3, P.white); mark(q, 24, y + 17); }
+          y += 42;
+        }
       }
       c.drawImage(ringed(g, P.outline).canvas, 0, 0);
     } else if (kind === 3) {                   /* clear bins, what is in them showing */
@@ -832,7 +951,7 @@ var HallCloset = (function () {
         var fo = i % 3 === 0 ? [P.blue, P.blueDark] : (i % 3 === 1 ? ['#4f9a4a', '#35703a'] : [P.red, P.redDark]);
         R(c, 1, y + 1, 32, 7, fo[0]); R(c, 1, y + 7, 32, 1, fo[1]); R(c, 5, y + 3, 14, 2, '#d9dde2'); R(c, 28, y + 1, 5, 7, P.yellow);
         R(c, 1, y + 9, 32, 18, P.purple); R(c, 30, y + 9, 3, 18, P.purpleDark); R(c, 1, y + 9, 32, 1, P.purpleLit);
-        text3(c, 'DOODADS', 3, y + 12, P.white); R(c, 4, y + 20, 16, 4, P.white); R(c, 22, y + 20, 6, 4, P.black);
+        R(c, 4, y + 12, 3, 12, P.purpleLit); R(c, 10, y + 13, 18, 9, P.white); R(c, 12, y + 15, 12, 2, P.purpleLit); R(c, 12, y + 19, 9, 2, P.black);
       }
     }
     return t;
@@ -840,18 +959,20 @@ var HallCloset = (function () {
   function bakeCap(kind) {
     var t = makeCanvas(42, 9), c = t.ctx, i;
     R(c, 0, 0, 42, 9, P.outline);
-    if (kind === 0) { R(c, 1, 1, 40, 7, P.red); R(c, 1, 1, 40, 1, '#e0584e'); R(c, 39, 1, 2, 7, P.redDark); text3(c, 'DOODADS', 7, 2, P.white); }
+    if (kind === 0) { R(c, 1, 1, 40, 7, P.red); R(c, 1, 1, 40, 1, '#e0584e'); R(c, 39, 1, 2, 7, P.redDark); text3(c, 'DOODOPOLY', 3, 2, P.white); }
     else if (kind === 1) {
       R(c, 1, 1, 40, 7, P.wood); R(c, 1, 1, 40, 1, '#ecd09c'); R(c, 1, 7, 40, 1, P.woodDark);
       for (i = 0; i < 6; i++) { R(c, 5 + i * 6, 3, 3, 3, P.woodDark); if (i % 2) R(c, 5 + i * 6, 2, 3, 2, i % 4 === 1 ? P.white : P.black); }
     } else if (kind === 2) {
       R(c, 1, 1, 40, 7, P.towel); R(c, 1, 1, 40, 1, P.towelStripe); R(c, 1, 4, 34, 1, P.towelStripe); R(c, 1, 7, 40, 1, P.towelDark);
       for (i = 2; i < 8; i += 2) D(c, 40, i, P.towelStripe);
-    } else if (kind === 3) {
-      R(c, 1, 1, 40, 7, P.white); R(c, 1, 1, 14, 7, '#2b4fa3'); R(c, 39, 1, 2, 7, P.whiteShade);
-      for (i = 0; i < 10; i += 2) { D(c, 18 + i * 2, 3, P.whiteShade); D(c, 20 + i * 2, 5, P.whiteShade); }
-      mark(c, 5, 3);
-    } else { R(c, 1, 1, 40, 7, P.purple); R(c, 1, 1, 40, 1, P.purpleLit); R(c, 39, 1, 2, 7, P.purpleDark); R(c, 6, 3, 22, 3, P.white); mark(c, 31, 3); }
+    } else {
+      /* what an upper stack STANDS on: a short white shelf board on its
+         wooden cleat, the closet's own. Nothing in here hangs. */
+      R(c, 1, 1, 40, 5, P.shelf); R(c, 1, 1, 40, 1, P.shelfLit); R(c, 1, 5, 40, 1, P.shelfShade); R(c, 39, 2, 2, 3, P.shelfShade);
+      R(c, 1, 6, 40, 2, P.cleat); R(c, 1, 7, 40, 1, P.cleatDark);
+      for (i = 0; i < 5; i++) R(c, 3 + i * 8 + (kind === 4 ? 3 : 0), 6, 4, 1, P.cleatDark);
+    }
     return t;
   }
 
@@ -871,14 +992,18 @@ var HallCloset = (function () {
         R(q, 9, 2, 8, 4, shade); R(q, 10, 3, 6, 2, P.void); R(q, 19, 5, 17, 13, label); R(q, 6, 1, 30, 1, P.gloss);
       });
     }
-    function flat(k, w) {
+    function flat(k, w, word) {
       return sprite(w, 12, function (q) {
         R(q, 0, 0, w, 12, GAME_INK[k][0]); R(q, 0, 3, w, 1, GAME_INK[k][1]); R(q, w - 2, 0, 2, 12, GAME_INK[k][1]);
-        text3(q, 'DOODADS', 4, 5, k === 3 ? P.redDark : P.white);
+        if (word) text3(q, word, 4, 5, P.white);
+        else { R(q, 4, 6, 14, 3, k === 3 ? P.redDark : P.white); R(q, w - 12, 6, 4, 3, k === 3 ? P.redDark : P.white); }
       });
     }
     big.push(lying('#eeece6', '#c9c6ba', '#2f62b8', '#3a72c8'), lying('#6a3a8a', '#40205a', P.white, '#b79ad0'),
-             lying('#6aa6dc', '#3f7fc4', P.white, '#274f9a'), flat(0, 44), flat(1, 40), flat(2, 46), flat(3, 38),
+             lying('#6aa6dc', '#3f7fc4', P.white, '#274f9a'), flat(0, 44), flat(3, 38),
+             /* the purple box of bags, and a pack of scrub sponges */
+             sprite(40, 20, function (q) { R(q, 0, 0, 40, 20, P.purple); R(q, 0, 0, 40, 1, P.purpleLit); R(q, 37, 0, 3, 20, P.purpleDark); R(q, 3, 3, 4, 14, P.purpleLit); R(q, 12, 4, 20, 11, P.white); R(q, 14, 7, 13, 2, P.purpleLit); R(q, 14, 11, 9, 2, P.black); }),
+             sprite(38, 12, function (q) { for (var k = 0; k < 3; k++) { R(q, k * 13, 0, 12, 12, P.sponge); R(q, k * 13, 0, 12, 4, '#4f9a4a'); R(q, k * 13 + 10, 0, 2, 12, P.spongeDark); } R(q, 12, 0, 1, 12, P.outline); R(q, 25, 0, 1, 12, P.outline); }),
              sprite(30, 17, function (q) { R(q, 0, 0, 30, 17, P.white); R(q, 0, 13, 30, 4, P.whiteShade); R(q, 0, 2, 4, 13, P.whiteShade); R(q, 1, 6, 2, 5, P.shelfUnder); for (var k = 6; k < 28; k += 4) D(q, k, 5 + (k & 4), P.whiteShade); }),
              sprite(36, 10, function (q) { R(q, 0, 0, 36, 10, P.towel); R(q, 0, 0, 36, 1, P.towelStripe); R(q, 0, 5, 30, 1, P.towelStripe); R(q, 0, 9, 36, 1, P.towelDark); }),
              sprite(30, 24, function (q) { R(q, 0, 0, 30, 24, '#2a57a0'); R(q, 27, 0, 3, 24, '#1c3c74'); R(q, 4, 5, 20, 9, P.white); R(q, 6, 8, 16, 2, '#2a57a0'); }),
@@ -886,17 +1011,21 @@ var HallCloset = (function () {
     function stamp(sp, sx, sy) { c.drawImage(sp.canvas, sx, sy); if (sx + sp.w > JW) c.drawImage(sp.canvas, sx - JW, sy); }
     /* five courses of big things, the lowest first, each lapping over
        the one under it so there is very little dark between them */
+    /* ONE game in the whole heap has its name showing, and it is the
+       right one: the first red box of the top course */
+    var oops = flat(0, 44, 'OOPSDAD'), said = false;
     for (i = 0; i < 5; i++) {
       x = -((r() * 30) | 0);
       while (x < JW) {
         s = big[(r() * big.length) | 0];
+        if (i === 4 && s === big[3] && !said && x > 0 && x + 44 < JW) { s = oops; said = true; }
         stamp(s, x, 61 - i * 12 + ((r() * 4) | 0) - 2);
         x += s.w - 2 - ((r() * 4) | 0);
       }
     }
     /* one course of small things along the top, bottoms on row 14: the
        first shelf-load is all of these and nothing else */
-    var small = [T.thing[0], T.thing[1], T.thing[2], T.game[0], T.game[1], T.game[2], T.game[3], T.thing[4], T.thing[5], T.thing[6], T.thing[8]];
+    var small = [T.thing[0], T.thing[1], T.thing[2], T.game[0], T.thing[0], T.game[2], T.thing[6], T.thing[4], T.thing[5], T.thing[6], T.thing[7]];
     x = -((r() * 8) | 0);
     while (x < JW) {
       s = small[(r() * small.length) | 0];
@@ -920,6 +1049,13 @@ var HallCloset = (function () {
     /* the lethal edge, drawn: one dark line along the whole silhouette */
     for (x = 0; x < JW; x++) R(q, x, top[x], 1, 1, P.outline);
     T.jtop = top;
+    /* and the line a foot stands on: the same top with its pits filled so
+       that it never climbs more than a pixel in a pixel (twice round, for
+       the seam). Maximus walks this; everything that lands, lands on it. */
+    var walk = top.slice(), n;
+    for (n = 0; n < 2 * JW; n++) { x = n % JW; walk[x] = Math.min(walk[x], walk[(x + JW - 1) % JW] + 1); }
+    for (n = 2 * JW - 1; n >= 0; n--) { x = n % JW; walk[x] = Math.min(walk[x], walk[(x + 1) % JW] + 1); }
+    T.jwalk = walk;
     return u;
   }
 
@@ -939,12 +1075,14 @@ var HallCloset = (function () {
     T.back = bakeBack();
     T.lid = bakeLid();
     T.floor = bakeFloor();
-    /* the hung mop and the vacuum are FURNITURE: no outline, and washed
-       two thirds of the way to the wall's shadow, so they sit within a
-       step of the wall's own value and can never be read as a stack */
-    T.mopHung = dimmed(dimmed(bakeMopHung(), P.wallDark, 0.55), '#20170d', 0.3);
-    T.hook = dimmed(bakeHook(), P.wallDark, 0.5);
-    T.vac = dimmed(dimmed(bakeVacuum(), P.wallDark, 0.66), '#20170d', 0.22);
+    /* the standing mop and the vacuum are FURNITURE, in the shelves' own
+       depth: the things' wall-toned line round them (never the lane's
+       black one) and the bake's own two washes, so they stand in the
+       closet's shade exactly as the jugs beside them do */
+    T.mopStood = dimmed(dimmed(dimmed(ringed(bakeMopStood(), '#75694f'), P.wallDark, 0.30), '#20170d', 0.40), BACK_STEP, 0.24);
+    /* (the vacuum is black, and black in the lane means a stack: it takes
+       one wash more than the rest, toward the wall) */
+    T.vac = dimmed(dimmed(dimmed(dimmed(ringed(bakeVacuum(), '#75694f'), P.wallDark, 0.30), '#20170d', 0.40), P.wallDark, 0.25), BACK_STEP, 0.24);
     T.door = [bakeDoor(false), bakeDoor(true)];
     bakeThings();
     T.col = [bakeColumn(0), bakeColumn(1), bakeColumn(2), bakeColumn(3), bakeColumn(4)];
@@ -962,42 +1100,73 @@ var HallCloset = (function () {
 
   function stateOf(run) { return run && run.ledger ? run.ledger.hc : null; }
 
-  /* the heap's top over screen x, in px above the floor */
+  /* THE HEAP IS GROUND (round 3). The engine asks `groundAt` where the
+     ground is under the doodad, and from the first time it asks, the heap
+     is ground and not a row of boxes: it kills whoever lands on it as a
+     floor does, Maximus trots along it and Teef dives into it. An engine
+     that never asks gets the mounds' boxes, as before. */
+  var groundAsked = false, liveObs = null;
+
+  function moundAt(px, obs) {
+    for (var i = 0; i < obs.length; i++) { var o = obs[i]; if (o.mound && px >= o.x && px < o.x + MW) return o; }
+    return null;
+  }
+  /* how high the heap stands in a mound, `i` px in from its left edge,
+     before its ragged top: the mound's own height, sloping away one in
+     two toward a LOWER neighbour inside this mound - so the heap is never
+     higher anywhere than its mounds say, and never a cliff a foot cannot
+     climb. hl, hr: the neighbours' heights. */
+  function slopeAt(h, hl, hr, i) {
+    return Math.max(0, Math.min(h, hl + (i >> 1), hr + ((MW - 1 - i) >> 1)));
+  }
+  function sidesOf(m, obs, out) {
+    var h = Math.round(m.hgt), l = groundAsked ? moundAt(m.x - 2, obs) : null, r = groundAsked ? moundAt(m.x + MW + 2, obs) : null;
+    out[0] = h; out[1] = l ? Math.round(l.hgt) : h; out[2] = r ? Math.round(r.hgt) : h;
+    return out;
+  }
+  var sideTmp = [0, 0, 0];
+
+  /* the heap's top over screen x, in px above the floor: ONE line, which
+     the heap is drawn to, things land on, and the engine is told */
   function heapAt(x, obs) {
     if (!obs) return 0;
-    for (var i = 0; i < obs.length; i++) {
-      var o = obs[i];
-      if (!o.mound || x < o.x || x >= o.x + MW) continue;
-      var h = Math.round(o.hgt);
-      if (h <= 0) return 0;
-      return Math.max(0, h - T.jtop[wrap(o.u + Math.round(o.slide) + Math.floor(x - o.x), JW)]);
-    }
-    return 0;
+    var m = moundAt(x, obs);
+    if (!m || Math.round(m.hgt) <= 0) return 0;
+    var i = clamp(Math.floor(x - m.x), 0, MW - 1), sd = sidesOf(m, obs, sideTmp), b = slopeAt(sd[0], sd[1], sd[2], i);
+    if (b <= 0) return 0;
+    return Math.max(0, b - (groundAsked ? T.jwalk : T.jtop)[wrap(m.u + Math.round(m.slide) + i, JW)]);
+  }
+  /* THE ENGINE'S QUESTION (E10): the y of the ground's top at screen x.
+     Pure: it reads the list stepWorld last saw and writes nothing but the
+     fact that it was asked. */
+  function groundAt(x, run) {
+    groundAsked = true;
+    var h = liveObs ? heapAt(x, liveObs) : 0;
+    return h > 0 ? FLOOR - h : FLOOR;
   }
 
-  /* THE ROOM, back to front: the shelves and everything on them at 0.70,
-     then the mop on its hook and the vacuum at 0.85, standing in front
-     of the shelves as they do. The mop on the hook SHAKES while the real
-     one is on its way and is GONE while it is out: there is one mop. */
+  /* THE ROOM: the shelves and everything on them at 0.70, and in the
+     same depth the mop and the vacuum, standing on the closet floor in
+     front of the two ends of the shelves as they do. The standing mop
+     SHAKES while the real one is on its way and is GONE while it is out:
+     there is one mop. */
   function drawBackdrop(ctx, scroll, obstacles, run) {
     seenObs = obstacles || null; seenRun = run || null;
     tileX(ctx, T.back.canvas, scroll * PAR, CEIL);
-    var S = stateOf(run), ph = S ? S.mop.ph : 0, off = wrap(scroll * FRONT_PAR, FRONT_LAP), x;
+    var S = stateOf(run), ph = S ? S.mop.ph : 0, off = wrap(scroll * PAR, LAP), x;
     /* the vacuum has seen the mop come in before. While the mop is eating
        it gives one start, and says so */
     var jolt = ph === 3 && S.mop.t < 0.9 ? Math.round(Math.abs(Math.sin(S.mop.t * 14)) * 3 * (1 - S.mop.t / 0.9)) : 0;
-    for (x = VAC_U - off; x < VW; x += FRONT_LAP) {
-      if (x <= -50) continue;
-      ctx.drawImage(T.vac.canvas, Math.round(x), FLOOR - 177 - jolt);
-      if (ph === 3 && S.mop.t < 1.4) Font.draw(ctx, '!', Math.round(x) + 14, FLOOR - 196 - jolt, { scale: 2, colour: P.gloss, outline: P.outline });
-    }
-    for (x = MOP_U - off; x < VW; x += FRONT_LAP) {
+    for (x = VAC_U - off - LAP; x < VW; x += LAP) {
       if (x <= -40) continue;
+      ctx.drawImage(T.vac.canvas, Math.round(x), FLOOR - 131 - jolt);
+      if (ph === 3 && S.mop.t < 1.4) Font.draw(ctx, '!', Math.round(x) + 9, FLOOR - 150 - jolt, { scale: 2, colour: P.gloss, outline: P.outline });
+    }
+    if (ph < 2) for (x = MOP_U - off - LAP; x < VW; x += LAP) {
+      if (x <= -34) continue;
       var mx = Math.round(x);
-      if (ph >= 2) { ctx.drawImage(T.hook.canvas, mx + 11, FLOOR - 189); continue; }
       if (ph === 1) mx += Math.round(Math.sin(S.mop.t * 46) * (1 + S.mop.t));
-      ctx.drawImage(T.hook.canvas, Math.round(x) + 11, FLOOR - 189);
-      ctx.drawImage(T.mopHung.canvas, mx, FLOOR - 187);
+      ctx.drawImage(T.mopStood.canvas, mx, FLOOR - 137);
     }
     /* THE LIGHT: the hall's warm lamp falling in through the doorway and
        the dark closing round the frame's edges - over the room only, so
@@ -1006,21 +1175,31 @@ var HallCloset = (function () {
   }
   function drawCeiling(ctx, scroll) { tileX(ctx, T.lid.canvas, scroll, 0); }
 
-  /* one mound: the top `hgt` rows of the jumble, from its own place in it */
-  function drawMound(ctx, m) {
+  /* one mound: the top rows of the jumble, from its own place in it - in
+     one piece where the heap is level, column by column where it slopes
+     to a lower neighbour */
+  var drawSides = [0, 0, 0];
+  function drawMound(ctx, m, obs) {
     var h = Math.round(m.hgt);
     if (h <= 0) return;
     var x = Math.round(m.x);
     if (x > VW || x + MW < 0) return;
-    var sx = wrap(m.u + Math.round(m.slide), JW), w1 = Math.min(MW, JW - sx);
-    ctx.drawImage(T.jumble.canvas, sx, 0, w1, h, x, FLOOR - h, w1, h);
-    if (w1 < MW) ctx.drawImage(T.jumble.canvas, 0, 0, MW - w1, h, x + w1, FLOOR - h, MW - w1, h);
+    var sx = wrap(m.u + Math.round(m.slide), JW), w1 = Math.min(MW, JW - sx), sd = sidesOf(m, obs, drawSides), i;
+    if (sd[1] >= h && sd[2] >= h) {
+      ctx.drawImage(T.jumble.canvas, sx, 0, w1, h, x, FLOOR - h, w1, h);
+      if (w1 < MW) ctx.drawImage(T.jumble.canvas, 0, 0, MW - w1, h, x + w1, FLOOR - h, MW - w1, h);
+      return;
+    }
+    for (i = 0; i < MW; i++) {
+      var b = slopeAt(h, sd[1], sd[2], i);
+      if (b > 0) ctx.drawImage(T.jumble.canvas, (sx + i) % JW, 0, 1, b, x + i, FLOOR - b, 1, b);
+    }
   }
   /* THE FLOOR: the heap first (over the stacks' feet and whatever is
      falling into it), then the oak, then the oak's own soft edge. */
   function drawFloor(ctx, scroll) {
     var i;
-    if (seenObs) for (i = 0; i < seenObs.length; i++) if (seenObs[i].mound) drawMound(ctx, seenObs[i]);
+    if (seenObs) for (i = 0; i < seenObs.length; i++) if (seenObs[i].mound) drawMound(ctx, seenObs[i], seenObs);
     tileX(ctx, T.floor.canvas, scroll, FLOOR);
     ctx.drawImage(T.floorShade.canvas, 0, FLOOR);
   }
@@ -1046,7 +1225,7 @@ var HallCloset = (function () {
     ctx.drawImage(T.cap[ob.capT || 3].canvas, x - 4, top - 9);
     ctx.drawImage(T.cap[ob.capB || 0].canvas, x - 4, bot);
     if (bh > 0) {
-      ctx.drawImage(T.col[ob.v || 0].canvas, 0, 0, 34, bh, x, bot + 9, 34, bh);
+      ctx.drawImage(T.col[ob.v || 0].canvas, 0, colOff(ob), 34, bh, x, bot + 9, 34, bh);
       Tint.rect(ctx, x + 34, bot + 9, 7, bh, P.void, 5); Tint.rect(ctx, x + 1, bot + 9, 1, bh, P.gloss, 5);
     }
   }
@@ -1070,6 +1249,16 @@ var HallCloset = (function () {
   /* an avalanche piece that has not let go yet */
   function peeking(ob) { return ob.av && ob.avT < ob.avAt; }
 
+  /* THINGS COME OFF THE TOP SHELF, NOT THROUGH IT: what falls is drawn in
+     front of the board's white edge, and cut only at LIP - the row its
+     load lies on - so it is seen leaving the shelf. */
+  var LIP = 8;
+  function blitBelow(ctx, cv, x, y, line) {
+    var cut = Math.max(0, line - y);
+    if (cut >= cv.height) return;
+    ctx.drawImage(cv, 0, cut, cv.width, cv.height - cut, x, y + cut, cv.width, cv.height - cut);
+  }
+
   function drawDrop(ctx, ob) {
     var x = Math.round(ob.x), y = Math.round(ob.y), s = sheetOf(ob), k = kindOf(ob), i;
     if (peeking(ob)) {
@@ -1078,7 +1267,10 @@ var HallCloset = (function () {
          shelf either side of it */
       var near = ob.avT > ob.avAt - 0.45;
       var wob = Math.round(Math.sin(ob.avT * (near ? 52 : 26) + ob.ph) * (near ? 1.6 : 1));
-      blitBelowCeil(ctx, s.canvas, x - (s.w >> 1) + wob, y - (s.h >> 1));
+      /* it works its way out of the shelf's load and over the front edge:
+         drawn in FRONT of the board, never through it */
+      var out = clamp((ob.avT - ob.show) / 0.2, 0, 1);
+      blitBelow(ctx, s.canvas, x - (s.w >> 1) + wob, y - (s.h >> 1) - Math.round((1 - out) * s.h), LIP);
       for (i = 0; i < 3; i++) {
         var dy = wrap(ob.avT * 38 + i * 9 + ob.ph * 4, 28);
         Tint.rect(ctx, x - 6 + i * 6, CEIL + Math.round(dy), 1, 1 + (i & 1), P.dust, Math.round(13 * (1 - dy / 28)));
@@ -1096,7 +1288,11 @@ var HallCloset = (function () {
       Tint.rect(ctx, x - 2, Math.max(CEIL, y - (s.h >> 1) - 9), 1, Math.min(8, y - (s.h >> 1) - CEIL), P.gloss, 7);
       Tint.rect(ctx, x + 2, Math.max(CEIL, y - (s.h >> 1) - 6), 1, Math.min(5, y - (s.h >> 1) - CEIL), P.gloss, 5);
     }
-    blitBelowCeil(ctx, s.canvas, x - (s.w >> 1), y - (s.h >> 1));
+    /* a thing shed on its own tips off the shelf's front edge too */
+    var young = ob.av || ob.age === undefined ? 1 : clamp(ob.age / 0.25, 0, 1), ga = ctx.globalAlpha;
+    if (young < 1) ctx.globalAlpha = ga * young;
+    blitBelow(ctx, s.canvas, x - (s.w >> 1), y - (s.h >> 1), LIP);
+    ctx.globalAlpha = ga;
     if (k === 'gold') {
       var tw = Math.floor((ob.age || 0) * 6) % 4;
       ctx.fillStyle = P.goldLit;
@@ -1300,17 +1496,45 @@ var HallCloset = (function () {
     ctx.fillStyle = F.mopTankLit;
     for (y = TANK_T + 2; y < TANK_B - 2; y++) if (y <= TANK_T + 14 || y >= TANK_B - 12) ctx.fillRect(bx + leanAt(y) + 5, by + y, 1, 1);
 
-    /* the handle, on up to the shelf, its green grip and its cord */
-    for (y = by - 1; y >= CEIL; y--) {
-      var hx = bx + leanAt(0) + 10 - Math.floor((by - y) / LEAN_K), grip = y >= 44 && y < 62;
-      if (hx + 7 < 0) break;
-      ctx.fillStyle = P.outline; ctx.fillRect(hx, y, 7, 1);
-      ctx.fillStyle = grip ? F.mopGreen : F.mopWhite; ctx.fillRect(hx + 1, y, 3, 1);
-      ctx.fillStyle = grip ? F.mopGreenDeep : F.mopWhiteShade; ctx.fillRect(hx + 4, y, 2, 1);
-      if (grip) { ctx.fillStyle = F.mopGreenLit; ctx.fillRect(hx + 1, y, 1, 1); }
-      ctx.fillStyle = '#1c1c20'; ctx.fillRect(hx - 2, y, 2, 1);
-      if ((y & 15) === 0) { ctx.fillStyle = F.mopGrey; ctx.fillRect(hx - 2, y, 3, 2); }
+    /* THE TANK IS CLEAR LIME PLASTIC at its top, as the machine's is: a
+       wash of the grip's green over the upper third, whatever is in it */
+    for (y = TANK_T + 1; y < TANK_T + 15; y++) Tint.rect(ctx, bx + leanAt(y) + 2, by + y, 31, 1, F.mopGreen, y < TANK_T + 3 ? 9 : 4);
+    /* and where the maker's badge was, the doodad */
+    mark(ctx, bx + leanAt(49) + 15, by + 48);
+
+    /* THE HANDLE, ALL OF IT: the white pole, and at the top of it - under
+       the top shelf, in the frame - the lime loop of the grip with its
+       trigger, which is how anybody knows this machine across a room. The
+       black cord hangs slack down the back of the pole to its cleat on
+       the body. */
+    var HT = FLOOR - 188, GH = 20, hx = 0, CB = by + 24;
+    for (y = HT + 2; y <= CB; y++) {
+      var back = y < by ? bx + leanAt(0) + 10 - Math.floor((by - y) / LEAN_K) : bx + leanAt(y - by) + 1;
+      var cx0 = back - 2 - Math.round(Math.sin((y - HT - 2) / (CB - HT - 2) * Math.PI) * 7);
+      ctx.fillStyle = P.outline; ctx.fillRect(cx0 - 1, y, 4, 1);
+      ctx.fillStyle = '#26262c'; ctx.fillRect(cx0, y, 2, 1);
     }
+    ctx.fillStyle = P.outline; ctx.fillRect(bx + leanAt(24) - 2, CB - 1, 5, 4);
+    ctx.fillStyle = F.mopGrey; ctx.fillRect(bx + leanAt(24) - 1, CB, 3, 2);
+    for (y = by - 1; y >= HT; y--) {
+      hx = bx + leanAt(0) + 10 - Math.floor((by - y) / LEAN_K);
+      ctx.fillStyle = P.outline; ctx.fillRect(hx, y, 7, 1);
+      ctx.fillStyle = F.mopWhite; ctx.fillRect(hx + 1, y, 3, 1);
+      ctx.fillStyle = F.mopWhiteShade; ctx.fillRect(hx + 4, y, 2, 1);
+    }
+    var gx = hx - 3, gy = HT - GH;
+    ctx.fillStyle = P.outline;
+    ctx.fillRect(gx - 1, gy - 1, 15, 5); ctx.fillRect(gx - 1, gy + GH - 4, 15, 5);
+    ctx.fillRect(gx - 1, gy - 1, 5, GH + 2); ctx.fillRect(gx + 9, gy - 1, 5, GH + 2);
+    ctx.fillStyle = F.mopGreen;
+    ctx.fillRect(gx, gy, 13, 3); ctx.fillRect(gx, gy, 3, GH); ctx.fillRect(gx + 10, gy, 3, GH);
+    ctx.fillStyle = F.mopGreenDeep;
+    ctx.fillRect(gx, gy + GH - 3, 13, 3); ctx.fillRect(gx + 12, gy + 1, 1, GH - 1);
+    ctx.fillStyle = F.mopGreenLit;
+    ctx.fillRect(gx, gy, 12, 1); ctx.fillRect(gx, gy, 1, GH - 3);
+    /* the trigger, inside the loop */
+    ctx.fillStyle = P.outline; ctx.fillRect(gx + 4, gy + 4, 3, 4);
+    ctx.fillStyle = F.mopGrey; ctx.fillRect(gx + 4, gy + 4, 2, 3);
 
     /* its contact shadow, then THE HEAD, the roller racing while it eats */
     Tint.rect(ctx, face - 60, FLOOR + 2, 62, 3, P.void, 6);
@@ -1400,7 +1624,7 @@ var HallCloset = (function () {
              u: wrap(n, 4) * MW, hgt: h, hTo: h, slide: 0, spikes: [] };
   }
 
-  var BURST = [[P.sponge, P.scrub], [P.gloss, P.white], [P.white, P.amber], [P.white, P.red], [P.blueLit, P.blue], [P.blackLit, P.black],
+  var BURST = [[P.sponge, P.scrub], [P.gloss, P.white], [P.white, P.red], [P.white, P.red], [P.blueLit, P.blue], [P.blackLit, P.black],
                [P.gloss, P.white], [P.white, P.blue], [P.white, P.yellow]];
   var GOLD_P = 0.03;
   /* ONE MAKER for everything the lid sheds one at a time. The sunscreen
@@ -1637,6 +1861,7 @@ var HallCloset = (function () {
   function stepWorld(dt, obstacles, run) {
     var L = run.ledger, S, i, ob, m;
     if (!L) return;
+    liveObs = obstacles;                        /* for groundAt, which is handed no list */
     if (!L.hc) { L.hc = freshState(); L.hcLand = 0; resetTally(); hintX = 116; }
     S = L.hc;
     S.t += dt;
@@ -1711,9 +1936,11 @@ var HallCloset = (function () {
   /* ===================================================== THE BOXES
 
      Every lethal pixel has a box and nothing harmless has one: the
-     stacks' four; the heap in 8 px strips cut from the jumble's own top
-     edge at the place and height it is drawn; a falling thing's frame; the
-     pouch. A PEEKING piece, the mop, the doors, the litter: none. */
+     stacks' four; a falling thing's frame; the pouch. THE HEAP is ground
+     (groundAt, the line it is drawn to) and has no box - unless the
+     engine has never asked for the ground, when it is boxed in 4 px
+     strips cut from the jumble's own top edge, as it always was. A
+     PEEKING piece, the mop, the doors, the litter: none. */
   function rectsFor(ob, out) {
     var i, k;
     if (ob.type === 'pillar') {
@@ -1723,7 +1950,7 @@ var HallCloset = (function () {
       out.push([ob.x - 4, botY, 42, 9]);
       if (FLOOR - (botY + 9) > 0) out.push([ob.x, botY + 9, 34, FLOOR - (botY + 9)]);
     } else if (ob.type === 'spike') {
-      if (!ob.mound) return out;
+      if (!ob.mound || groundAsked) return out;  /* ground is not a box: the engine has the heap's line */
       var h = Math.round(ob.hgt);
       if (h <= 0) return out;
       var sx = wrap(ob.u + Math.round(ob.slide), JW), top = T.jtop;
@@ -1775,8 +2002,8 @@ var HallCloset = (function () {
       for (var x = S.x - off; x < S.x + S.w; x += t.w) ctx.drawImage(t.canvas, x, S.top);
     },
 
-    /* standing: board games lying flat under a red lid; hanging: clear
-       bins, or the purple boxes, over their cap */
+    /* standing: board games lying flat under a red lid; above: clear
+       bins, or the purple boxes, standing on a shelf board */
     pillar: function (ctx, x, y, w, h, end, p, S) {
       if (h <= 0) return;
       var ch = Math.max(2, Math.round(9 * S.k)), ov = Math.max(1, Math.round(4 * S.k)), u = Math.max(2, Math.round(10 * S.k)), ry, i = 0;
@@ -1801,8 +2028,9 @@ var HallCloset = (function () {
         else { R(ctx, x + 2, Math.max(ty, ry + u - 4), w - 4, Math.min(th, 3), [P.sun, P.kit, '#7fd04a'][i % 3]); R(ctx, x + 1, ty, 1, th, P.binLit); }
       }
       R(ctx, x - ov, y + h - ch, w + 2 * ov, ch, P.outline);
-      R(ctx, x - ov + 1, y + h - ch + 1, w + 2 * ov - 2, ch - 2, boxes ? P.purple : P.white);
-      if (!boxes) R(ctx, x - ov + 1, y + h - ch + 1, Math.max(2, w >> 1), ch - 2, '#2b4fa3');
+      /* the short shelf board the upper stack stands on, and its cleat */
+      R(ctx, x - ov + 1, y + h - ch + 1, w + 2 * ov - 2, ch - 2, P.shelf);
+      if (ch >= 4) R(ctx, x - ov + 1, y + h - 2, w + 2 * ov - 2, 1, P.cleat);
     },
 
     /* the top shelf: what lies on it, its white edge, its underside */
@@ -1954,7 +2182,7 @@ var HallCloset = (function () {
 
   return {
     P: P, FX: FX, WARN: WARN, PREVIEW: PREVIEW, COVER: COVER, TUNE: TUNE, tiles: T,
-    CEIL: CEIL, FLOOR: FLOOR, CEIL_KILLS: false, END_MIN: END_MIN,
+    CEIL: CEIL, FLOOR: FLOOR, CEIL_KILLS: true, END_MIN: END_MIN,
     DROP_GRAV: DROP_GRAV, SPLAT_TIME: SPLAT_TIME, BOON_NAME: BOON_NAME, GOLD_NAME: GOLD_NAME, GOLD_GIFT: true,
     build: build,
     drawBackdrop: drawBackdrop, drawMenuBackdrop: drawMenuBackdrop,
@@ -1964,7 +2192,7 @@ var HallCloset = (function () {
     makePillar: makePillar, makeSpikes: makeSpikes, makeDrop: makeDrop,
     makeLitter: makeLitter, makeBoon: makeBoon,
     stepDrop: stepDrop, stepWorld: stepWorld, stepScreen: stepScreen,
-    rectsFor: rectsFor,
+    rectsFor: rectsFor, groundAt: groundAt,
     /* for the headless checks, read-only: how often each thing really
        happened this run; a jump to a state ('aval', 'double', 'mop',
        'h28'...); where a pilot should stand */

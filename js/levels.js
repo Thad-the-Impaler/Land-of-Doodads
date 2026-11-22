@@ -1151,7 +1151,7 @@ var Levels = (function () {
     id: 'coatrack',
     name: 'THE COAT RACK',
     code: '5-2',
-    unlock: { room: 'hallbath', level: 'bench', score: 20 },
+    unlock: { room: 'hallbath', level: 'bench', score: 30 },
     blurb: ['THE COATS ARE SOFT.', 'THE HOOKS ARE NOT.'],
     art: CoatRack,
     tune: CoatRack.TUNE
@@ -1161,7 +1161,7 @@ var Levels = (function () {
     id: 'hallway',
     name: 'THE HALLWAY',
     code: '5-3',
-    unlock: { room: 'hallbath', level: 'coatrack', score: 20 },
+    unlock: { room: 'hallbath', level: 'coatrack', score: 30 },
     blurb: ['IT IS A SHORT HALLWAY.', 'IT HAS BEEN A WHILE.'],
     art: Hallway,
     tune: Hallway.TUNE
@@ -1171,7 +1171,7 @@ var Levels = (function () {
     id: 'hallcloset',
     name: 'THE HALL CLOSET',
     code: '5-4',
-    unlock: { room: 'hallbath', level: 'hallway', score: 20 },
+    unlock: { room: 'hallbath', level: 'hallway', score: 30 },
     blurb: ['DO NOT OPEN THIS DOOR.', 'OH. YOU OPENED IT.'],
     art: HallCloset,
     tune: HallCloset.TUNE
@@ -1181,7 +1181,7 @@ var Levels = (function () {
     id: 'bathroom',
     name: 'THE BATHROOM',
     code: '5-5',
-    unlock: { room: 'hallbath', level: 'hallcloset', score: 20 },
+    unlock: { room: 'hallbath', level: 'hallcloset', score: 30 },
     blurb: ['SOMEBODY LEFT A TAP ON.', 'ALL OF THE TAPS, IN FACT.'],
     art: Bathroom,
     tune: Bathroom.TUNE
@@ -1201,7 +1201,7 @@ var Levels = (function () {
     id: 'corner',
     name: 'THE CORNER',
     code: '6-2',
-    unlock: { room: 'jungle', level: 'bookshelf', score: 20 },
+    unlock: { room: 'jungle', level: 'bookshelf', score: 30 },
     blurb: ['THE PLANTS ARE FAKE.', 'THE GROWING IS REAL.'],
     art: Corner,
     tune: Corner.TUNE
@@ -1211,7 +1211,7 @@ var Levels = (function () {
     id: 'keyboard',
     name: 'THE KEYBOARD',
     code: '6-3',
-    unlock: { room: 'jungle', level: 'corner', score: 20 },
+    unlock: { room: 'jungle', level: 'corner', score: 30 },
     blurb: ['THE GAPS ARE THE TUNE.', 'TRY NOT TO HIT A FLAT.'],
     art: Piano,
     tune: Piano.TUNE
@@ -1221,7 +1221,7 @@ var Levels = (function () {
     id: 'lectern',
     name: 'THE LECTERN',
     code: '6-4',
-    unlock: { room: 'jungle', level: 'keyboard', score: 20 },
+    unlock: { room: 'jungle', level: 'keyboard', score: 30 },
     blurb: ['FOR EVERY FLAP, AN EQUAL', 'AND OPPOSITE CLACK.'],
     art: Lectern,
     tune: Lectern.TUNE
@@ -1231,7 +1231,7 @@ var Levels = (function () {
     id: 'closet',
     name: 'THE CLOSET',
     code: '6-5',
-    unlock: { room: 'jungle', level: 'lectern', score: 20 },
+    unlock: { room: 'jungle', level: 'lectern', score: 30 },
     blurb: ['SHIRTS, HANGERS, BOXES.', 'AND YES, A SKELETON.'],
     art: Closet,
     tune: Closet.TUNE
@@ -1251,7 +1251,7 @@ var Levels = (function () {
     id: 'den',
     name: 'THE DEN',
     code: '7-2',
-    unlock: { room: 'lab', level: 'toydesk', score: 20 },
+    unlock: { room: 'lab', level: 'toydesk', score: 30 },
     blurb: ['MARBLES HAVE RIGHT OF WAY.', 'LOOK BOTH WAYS. THEN UP.'],
     art: Den,
     tune: Den.TUNE
@@ -1261,7 +1261,7 @@ var Levels = (function () {
     id: 'bed',
     name: 'THE BED',
     code: '7-3',
-    unlock: { room: 'lab', level: 'den', score: 20 },
+    unlock: { room: 'lab', level: 'den', score: 30 },
     blurb: ['THE BED BOUNCES BACK.', 'SO DOES EVERYONE ON IT.'],
     art: Bed,
     tune: Bed.TUNE
@@ -1271,7 +1271,7 @@ var Levels = (function () {
     id: 'brickcity',
     name: 'THE BRICK CITY',
     code: '7-4',
-    unlock: { room: 'lab', level: 'bed', score: 20 },
+    unlock: { room: 'lab', level: 'bed', score: 30 },
     blurb: ['THE CITY BUILDS ITSELF.', 'YOU CARRY THE BRICKS.'],
     art: BrickCity,
     tune: BrickCity.TUNE
@@ -1281,29 +1281,50 @@ var Levels = (function () {
     id: 'lost',
     name: 'THE LAND OF THE LOST',
     code: '7-5',
-    unlock: { room: 'lab', level: 'brickcity', score: 20 },
+    unlock: { room: 'lab', level: 'brickcity', score: 30 },
     blurb: ['WHERE THE OTHER SOCK WENT.', 'DOWN IS A MATTER OF TIME.'],
     art: Lost,
     tune: Lost.TUNE
   };
 
+  /* TWO THINGS THE OWNER ASKED OF THESE THREE ROOMS after he had played them
+     (2026-11-21), and both are DATA on the room and never a check on a name.
+
+     THIRTY, NOT TWENTY. "We are now in a later stage of the game": every
+     bay in here opens at 30 on the bay before it, and so do the Jungle's
+     and the Lab's own doors. HALL + BATH's door is the one exception and it
+     is his: the Dishwasher still opens it at 20, because that price is paid
+     in the Kitchen, which is the earlier stage.
+
+     `giftGlow: true` - A GIFT GLOWS, AND A HAZARD NEVER DOES. That has been
+     the house's rule since the Coop, and his first note on this batch was
+     that gifts and lethal drops were hard to tell apart in it. In a room
+     that carries this flag the engine lays the older bays' own light behind
+     every power-up drop, one look for each kind (scene_play.js, THE GIFT
+     GLOW), so the bays in here draw no halo of their own and the rule is
+     kept in one place. The Hum is inside the Lost's room and is lit with
+     it. The four older rooms do not carry the flag: their bays light their
+     own gifts, as they always have. */
   var HALLBATH = {
     id: 'hallbath', name: 'HALL + BATH',
     unlock: { room: 'kitchen', level: 'dishwasher', score: 20 },
+    giftGlow: true,
     levels: [BENCH_BAY, COATRACK_BAY, HALLWAY_BAY, HALLCLOSET_BAY, BATHROOM_BAY],
     startLevel: 0
   };
 
   var JUNGLE = {
     id: 'jungle', name: 'THE JUNGLE',
-    unlock: { room: 'hallbath', level: 'bathroom', score: 20 },
+    unlock: { room: 'hallbath', level: 'bathroom', score: 30 },
+    giftGlow: true,
     levels: [BOOKSHELF_BAY, CORNER_BAY, KEYBOARD_BAY, LECTERN_BAY, CLOSET_BAY],
     startLevel: 0
   };
 
   var LAB = {
     id: 'lab', name: 'THE LAB',
-    unlock: { room: 'jungle', level: 'closet', score: 20 },
+    unlock: { room: 'jungle', level: 'closet', score: 30 },
+    giftGlow: true,
     levels: [TOYDESK_BAY, DEN_BAY, BED_BAY, BRICKCITY_BAY, LOST_BAY],
     startLevel: 0
   };

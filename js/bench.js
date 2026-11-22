@@ -5,21 +5,24 @@
 
    The entry of the house, standing where the front door is and facing
    the bench wall: the wall-hung white bench with its pale oak top, the
-   basketball on its ring, the tripod tote with a cardboard box and the
-   swim goggles on it, the crook umbrella, the shoes in two rows on the
+   basketball on its ring, the shoes in two rows on the
    sisal rug, the black cowboy boots at the far end - and over the bench
    the MIRROR, which shows what is behind the camera: the oak front door
    with its three lites, the white hall door, and the kitchen beyond.
    A flat elevation at 2 px to the centimetre: the rug's top is row 242,
    the bench's top 46 cm above it, the lid 109 cm - where the coats' hems
-   hang. The lid is coats: IT STOPS, IT DOES NOT KILL.
+   hang. The lid is the whole rack's packed bottom, coat over coat, drawn
+   dark and hard-edged: IT KILLS, as every ceiling in the house now does.
+   (The tripod tote, its box, the goggles and the umbrellas are not on the
+   wall: they are what the lane's columns and gifts are made of.)
 
    THE KICK is the bay, and it is the first thing in the house that comes
    FROM BEHIND. Whoever just got home kicks their shoes off at the door,
    and the door is behind you: the only place you can see it is the
    mirror. The reflected door opens and porch light falls across the
-   glass, a figure steps in and swings a leg, a shoe leaves the foot and
-   grows in the top or the bottom half of the glass - HIGH or LOW - a
+   glass, somebody steps in, draws a leg back and swings it, the shoe
+   leaves the toe and sails out of the side of the glass, climbing or
+   level - HIGH or LOW - (a pair is one shoe off each foot), a
    chevron blinks on the left edge at the row it will come in on, and
    then a sneaker sails in over your shoulder, crosses the whole room and
    lands on the rug beside its waiting mate.
@@ -120,6 +123,7 @@ var Bench = (function () {
 
   /* banners: [heading, subline], 26 characters at most, the font's glyphs */
   var WARN = {
+    ceil:  ['▲ THE COATS ▲', 'PACKED SOLID. NO WAY UP'],
     drop:  ['◀ BEHIND YOU ◀', 'CHECK THE MIRROR'],
     pair:  ['◀ THE OTHER SHOE ◀', 'ONE HIGH, ONE LOW'],
     boots: ['▲ BOOTS ▲', 'SOMEBODY ELSE IS HOME'],
@@ -132,7 +136,7 @@ var Bench = (function () {
                   spike: P.ball, spikeHi: P.ballLit, air: '#fff1cf', gloom: P.void };
 
   var END_MIN = HallBath.END_MIN;
-  var CEIL_KILLS = false;                 /* coat hems: soft */
+  var CEIL_KILLS = true;                  /* the rack's packed bottom: solid (see bakeLid) */
   var BOON_NAME = 'GOGGLES', GOLD_NAME = 'KEY';
   var DROP_GRAV = 190;                    /* a gift off a hem: the house's own fall */
   var SPLAT_TIME = 1.4;                   /* a gift's remains; a landed shoe says its own (KICK_STAY) */
@@ -488,39 +492,61 @@ var Bench = (function () {
   }
 
   /* WHOEVER IT IS: only ever a shape against the porch light, from the
-     thigh up (the glass stops at 59 cm). Three poses: standing, the leg
-     drawn back, and the kick - a sole coming straight at the mirror. */
-  function bakeFigure() {
-    T.fig = [];
-    for (var f = 0; f < 3; f++) {
-      var t = makeCanvas(36, GH), c = t.ctx, col = P.figure;
-      oval(c, 17, 2, 8, 9, col);                                   /* the head, mostly above the glass */
-      rect(c, 14, 10, 7, 5, col);
-      rect(c, 4, 15, 27, 5, col); rect(c, 6, 14, 23, 1, col);      /* shoulders */
-      rect(c, 6, 20, 23, 44, col);                                 /* the coat */
-      rect(c, 2, 17, 5, 46, col); rect(c, 28, 17, 5, 46, col);     /* arms */
-      rect(c, 5, 64, 25, 8, col);
-      rect(c, 6, 72, 10, 32, col);                                 /* the standing leg */
-      if (f === 0) rect(c, 19, 72, 10, 32, col);
-      else if (f === 1) { rect(c, 19, 72, 10, 14, col); rect(c, 22, 84, 11, 9, col); }
-      else {
-        rect(c, 18, 66, 12, 10, col);
-        oval(c, 25, 70, 6, 9, '#3a3d48'); oval(c, 25, 70, 4, 7, '#6a6e7a');    /* the sole, coming */
-        rect(c, 22, 66, 7, 1, '#3a3d48'); rect(c, 22, 70, 7, 1, '#3a3d48'); rect(c, 22, 74, 7, 1, '#3a3d48');
-      }
-      /* the porch lamp catches one edge of them */
-      rect(c, 33, 18, 1, 40, P.figureRim); rect(c, 31, 15, 1, 3, P.figureRim);
-      dot(c, 25, -1 + 3, P.figureRim); rect(c, 26, 4, 1, 5, P.figureRim);
-      T.fig.push(t);
+     thigh up (the glass stops at 59 cm) - and seen from the side, facing
+     the way the shoe will go, because a kick is a thing you read in
+     profile: a body, and TWO LEGS that are posed each on its own. A leg
+     stands, is drawn back, swings up and forward with the shoe still on
+     its toe, and is left out there in its sock when the shoe has gone.
+     The near leg kicks a single shoe and the first of a pair; the far
+     leg, a shade darker, kicks the second - and by then the near foot is
+     back on the floor (readDoor), so it is plainly the OTHER leg that
+     swings: one person, two feet, one shoe off each.
+     A leg's sheet has the hip at (HIP_X, HIP_Y); FOOT is where the foot is
+     from the hip in each pose - standing (under the glass), back, swung. */
+  var HIP_X = 100, HIP_Y = 72, BODY_HIP = 18;
+  var FOOT = [[0, 44], [36, 26], [-60, 16]];
+  var KICKER_X = 50;                                  /* the body's left edge from the doorway's: they stand at its far side, the leg has the room */
+  var FAR_LEG = '#0b0c11';                            /* the far leg: a shade darker than the body, so two legs are two */
+  function limb(c, x0, y0, x1, y1, r0, r1, col) {
+    var n = Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)));
+    for (var i = 0; i <= n; i++) {
+      var k = i / Math.max(1, n);
+      disc(c, Math.round(x0 + (x1 - x0) * k), Math.round(y0 + (y1 - y0) * k), Math.round(r0 + (r1 - r0) * k), col);
     }
-    /* the shoe as the mirror sees it leave the foot: its sole, three sizes */
-    T.rshoe = [];
-    [[7, 9], [10, 13], [14, 18]].forEach(function (s) {
-      var q = makeCanvas(s[0] + 2, s[1] + 2), g = q.ctx, rx = (s[0] - 1) >> 1, ry = (s[1] - 1) >> 1;
-      oval(g, rx + 1, ry + 1, rx, ry, '#e9e6dc'); oval(g, rx + 1, ry + 1, Math.max(1, rx - 1), Math.max(1, ry - 2), '#b9b4a6');
-      for (var y = 3; y < s[1]; y += 3) rect(g, 2, y, s[0] - 2, 1, '#8a8578');
-      T.rshoe.push(ringUnder(q, P.void));
-    });
+  }
+  function bakeFigure() {
+    var t = T.body = makeCanvas(36, GH), c = t.ctx, col = P.figure, f, n;
+    oval(c, 18, 2, 7, 9, col);                                   /* the head, mostly above the glass */
+    rect(c, 9, 3, 3, 3, col);                                    /* a nose, to the left: which way they face */
+    rect(c, 15, 10, 7, 5, col);
+    rect(c, 10, 15, 18, 6, col); rect(c, 12, 14, 14, 1, col);    /* the shoulder */
+    rect(c, 9, 21, 20, 46, col);                                 /* the coat */
+    rect(c, 10, 67, 18, 8, col);
+    rect(c, 15, 22, 7, 38, '#262a36'); rect(c, 15, 58, 7, 5, '#3a3f4e');   /* the near arm, and its hand */
+    /* the porch lamp catches the back of them */
+    rect(c, 29, 22, 1, 42, P.figureRim); rect(c, 28, 16, 1, 5, P.figureRim);
+    rect(c, 25, 0, 1, 7, P.figureRim);
+    T.leg = [];
+    for (n = 0; n < 2; n++) {
+      var set = [], lc = n ? FAR_LEG : P.figure;
+      for (f = 0; f < 3; f++) {
+        var q = makeCanvas(150, GH), g = q.ctx, fx = HIP_X + FOOT[f][0], fy = HIP_Y + FOOT[f][1];
+        if (f === 0) limb(g, HIP_X, HIP_Y, fx, fy, 6, 5, lc);
+        else if (f === 1) {                                      /* drawn back: the knee down and behind, the heel up */
+          limb(g, HIP_X, HIP_Y, HIP_X + 12, HIP_Y + 38, 6, 5, lc);
+          limb(g, HIP_X + 12, HIP_Y + 38, fx, fy, 5, 4, lc);
+        } else {                                                 /* swung: the thigh up, the shin thrown out straight */
+          limb(g, HIP_X, HIP_Y, HIP_X - 30, HIP_Y + 8, 6, 5, lc);
+          limb(g, HIP_X - 30, HIP_Y + 8, fx + 8, fy - 1, 5, 4, lc);
+          /* the foot in its sock (the shoe is drawn over it while it is still on) */
+          oval(g, fx + 1, fy - 1, 7, 4, P.sock); rect(g, fx - 6, fy - 4, 5, 3, P.sock);
+          rect(g, fx + 6, fy - 5, 2, 9, P.sockStripe);
+          
+        }
+        set.push(q);
+      }
+      T.leg.push(set);
+    }
     /* and the doodad's own reflection: a darker shape of it, no more */
     var gh = T.ghost = makeCanvas(26, 24);
     oval(gh.ctx, 12, 12, 11, 10, rgba('#20262a', 0.42));
@@ -654,19 +680,9 @@ var Bench = (function () {
     rect(c, BENCH_X1, 56, WL - BENCH_X1, 5, P.white); rect(c, BENCH_X1, 55, WL - BENCH_X1, 1, '#f8f6f0');
     rect(c, BENCH_X1, 61, WL - BENCH_X1, 1, P.whiteLine); rect(c, BENCH_X1, 62, WL - BENCH_X1, 2, rgba(P.whiteDeep, 0.25));
     panel(c, BENCH_X1 + 10, 76, 52, 136); panel(c, BENCH_X1 + 68, 76, 52, 136);
-    /* the far end of the rack hangs over this wall too: a long puffer's
-       tail and a hoodie's sleeve, back on the wall's own plane, and the
-       black cap on the last hook (no maker's mark on it) */
-    rect(c, BENCH_X1 + 22, 0, 30, 43, P.puffer); rect(c, BENCH_X1 + 23, 43, 28, 2, P.puffer); rect(c, BENCH_X1 + 25, 45, 24, 1, P.pufferLit);
-    for (y = 36; y > 24; y -= 9) { rect(c, BENCH_X1 + 23, y, 28, 1, P.pufferSeam); rect(c, BENCH_X1 + 25, y + 2, 20, 1, P.pufferLit); }
-    rect(c, BENCH_X1 + 22, 0, 1, 42, P.pufferSeam); rect(c, BENCH_X1 + 51, 0, 1, 42, P.pufferSeam);
-    rect(c, BENCH_X1 + 53, 0, 13, 37, P.hood); rect(c, BENCH_X1 + 54, 37, 11, 2, P.hoodLit);
-    for (i = 55; i < 65; i += 2) rect(c, BENCH_X1 + i, 32, 1, 6, P.hoodDark);
-    rect(c, BENCH_X1 + 53, 0, 1, 37, P.hoodDark);
-    rect(c, BENCH_X1 + 97, 0, 2, 30, H.iron);                                               /* the hook's drop */
-    oval(c, BENCH_X1 + 96, 37, 11, 9, P.puffer); oval(c, BENCH_X1 + 94, 35, 7, 5, P.pufferLit); oval(c, BENCH_X1 + 95, 36, 7, 5, P.puffer);
-    rect(c, BENCH_X1 + 84, 44, 22, 3, P.pufferSeam); rect(c, BENCH_X1 + 80, 46, 14, 2, P.pufferSeam);   /* the brim */
-    rect(c, BENCH_X1 + 95, 27, 3, 2, P.pufferLit);
+    /* (the far end of the rack once hung a coat's tail, a sleeve and the cap
+       over this wall: three grey shapes in the band the columns' umbrellas
+       hang in. The wall here is the wainscot's and nothing else.) */
     rect(c, BENCH_X1, 222, WL - BENCH_X1, 20, P.white); rect(c, BENCH_X1, 221, WL - BENCH_X1, 1, P.whiteLine);
     rect(c, BENCH_X1, 224, WL - BENCH_X1, 1, P.whiteShade);
     rect(c, 0, 222, 16, 20, P.white); rect(c, 0, 221, 16, 1, P.whiteLine);
@@ -678,20 +694,20 @@ var Bench = (function () {
     rect(c, GX0 - 12, 0, 12, 146, P.white); rect(c, GX0 - 12, 0, 1, 146, P.whiteLine); rect(c, GX0 - 2, 0, 2, 128, P.whiteShade);
     rect(c, GX0 + GW, 0, 20, 146, P.white); rect(c, GX0 + GW, 0, 2, 128, P.whiteShade); rect(c, GX0 + GW + 19, 0, 1, 146, P.whiteLine);
     rect(c, GX0 - 12, 128, GW + 32, 18, P.white); rect(c, GX0, 128, GW, 1, '#f8f6f0'); rect(c, GX0 - 12, 129, GW + 32, 1, P.whiteShade);
-    for (i = 0; i < 14; i++) rect(c, GX0 + Math.floor(r() * GW), 132 + Math.floor(r() * 11), 2 + Math.floor(r() * 5), 1, P.whiteShade);   /* scuffs */
+    /* (the board had scuffs: at 1x they were speckle. The dice are still
+       rolled, so the oak's streaks below fall where they always fell.) */
+    for (i = 0; i < 14; i++) { r(); r(); r(); }
     /* the glass above the lane: nothing but the coats' backs up there */
     rect(c, GX0, 0, GW, CEIL, mix(P.puffer, P.glass, 0.25));
     /* ...and the glass itself is a hole in this tile: the reflection is laid behind it */
     c.clearRect(GX0, GY0, GW, GH);
 
-    /* ---- under the bench: the wall's boards in its shadow, the cleat and its two brackets */
+    /* ---- under the bench: the wall's boards in its shadow, and the cleat */
     rect(c, BENCH_X0, 186, 300, 56, P.whiteShade);
     rect(c, BENCH_X0, 204, 300, 1, P.whiteLine); rect(c, BENCH_X0, 222, 300, 1, P.whiteLine);
     rect(c, BENCH_X0, 223, 300, 19, P.white);
     for (y = 186; y < 242; y++) rect(c, BENCH_X0, y, 300, 1, rgba('#3a3024', 0.50 - (y - 186) * 0.006));
     rect(c, BENCH_X0 + 6, 186, 288, 5, P.cleat); rect(c, BENCH_X0 + 6, 190, 288, 1, P.benchOakDark);
-    rect(c, BENCH_X0 + 70, 191, 12, 8, P.cleat); rect(c, BENCH_X0 + 70, 198, 12, 1, P.benchOakDark);
-    rect(c, BENCH_X0 + 218, 191, 12, 8, P.cleat); rect(c, BENCH_X0 + 218, 198, 12, 1, P.benchOakDark);
     rect(c, BENCH_X0 + 6, 186, 288, 5, rgba('#3a3024', 0.35));
     /* the rug, running under it */
     rect(c, BENCH_X0 - 6, 238, 312, 4, P.sisalDeep);
@@ -710,39 +726,13 @@ var Bench = (function () {
     rect(c, BENCH_X0 - 3, 156, 306, 2, P.benchOakEdge); rect(c, BENCH_X0 - 2, 158, 304, 1, P.benchOakDark);
     rect(c, BENCH_X0, 159, 300, 27, P.white); rect(c, BENCH_X0, 159, 300, 2, P.whiteShade);
     rect(c, BENCH_X0, 185, 300, 1, P.whiteDeep); rect(c, BENCH_X0, 159, 1, 27, P.whiteLine); rect(c, BENCH_X0 + 299, 159, 1, 27, P.whiteLine);
-    for (i = 0; i < 22; i++) {                                                               /* the apron's scuffs */
-      x = BENCH_X0 + 4 + Math.floor(r() * 290); y = 163 + Math.floor(r() * 20);
-      rect(c, x, y, 1 + Math.floor(r() * 6), 1, r() < 0.7 ? P.whiteShade : P.whiteLine);
-    }
-    /* the shade the things on the bench throw on the mirror's bottom board */
 
-    /* ---- the tote at the left end, the box and the goggles on it, the umbrella behind */
-    rect(c, 59, 44, 3, 60, P.umb); rect(c, 60, 44, 1, 60, P.umbLit);                         /* the umbrella's shaft */
-    rect(c, 52, 34, 3, 12, P.umb); rect(c, 54, 32, 6, 3, P.umb); rect(c, 59, 34, 3, 12, P.umb);   /* its crook */
-    dot(c, 53, 33, P.umb); dot(c, 60, 33, P.umb); rect(c, 55, 32, 4, 1, P.umbLit);
-    var tb = HallBath.tote.body();
-    for (y = 109; y < FLOOR; y += tb.h) c.drawImage(tb.canvas, 0, 0, 34, Math.min(tb.h, FLOOR - y), 22, y, 34, Math.min(tb.h, FLOOR - y));
-    c.drawImage(HallBath.tote.lid().canvas, 22, 100);
-    for (i = 0; i < 44; i++) {                                                               /* the felt strap, slung */
-      y = 150 + Math.round(i * 1.35);
-      rect(c, 14 + i, y, 3, 7, P.felt); dot(c, 14 + i, y, P.feltLit); dot(c, 16 + i, y + 6, P.feltDark);
-    }
-    feltStrap(c, 13, 120, 36); feltStrap(c, 13, 212, 52);
-    disc(c, 54, 215, 2, P.grommet); dot(c, 54, 215, P.toteDeep);
-    rect(c, 50, 196, 5, 40, P.tripod); rect(c, 50, 196, 1, 40, '#f4d060'); rect(c, 49, 226, 7, 6, P.tote); rect(c, 51, 236, 3, 6, P.tripodDark);
-    rect(c, 10, 86, 56, 14, P.card); rect(c, 10, 86, 56, 3, P.cardLit); rect(c, 10, 99, 56, 1, P.cardDark);
-    rect(c, 36, 89, 4, 11, P.tape); rect(c, 10, 89, 1, 11, P.cardDark); rect(c, 65, 89, 1, 11, P.cardDark);
-    /* the goggles: two teal eyecups, blue lenses, the black strap in loops */
-    oval(c, 26, 80, 9, 5, P.void); oval(c, 46, 79, 9, 5, P.void);
-    rect(c, 14, 78, 8, 2, P.void); rect(c, 50, 74, 12, 2, P.void); rect(c, 60, 75, 2, 8, P.void);
-    oval(c, 27, 80, 6, 4, P.teal); oval(c, 45, 79, 6, 4, P.teal);
-    oval(c, 27, 80, 4, 2, P.lens); oval(c, 45, 79, 4, 2, P.lens);
-    rect(c, 24, 78, 3, 1, P.tealLit); rect(c, 42, 77, 3, 1, P.tealLit); rect(c, 33, 79, 6, 2, P.tealDark);
-
-    /* they stand on the wall's plane, not in the lane: a second breath of air on the dark things */
-    c.globalCompositeOperation = 'source-atop';
-    rect(c, 8, 30, 60, 212, rgba('#d9d2c2', 0.58));
-    c.globalCompositeOperation = 'source-over';
+    /* ---- THE TOTE IS NOT ON THIS WALL. It stood here, washed pale, with its
+       box, the goggles and the crook umbrella - a twin of the very columns
+       the lane is made of, 34 px wide like them, and the first thing that
+       made the wall hard to tell from the lane. Every one of those things is
+       still in the bay, where it can be flown into: the tote is the columns,
+       its box their cap, the goggles the spare life. */
 
     /* ---- the basketball on its white ring, in front of the mirror's corner */
     /* THERE IS ONE BALL IN THE HOUSE: it is its own sheet (T.wallBall) and
@@ -754,7 +744,7 @@ var Bench = (function () {
     /* ---- the cowboy boots, standing past the bench's end: 38 cm of shaft */
     var boots = makeCanvas(84, 86);
     bigBoot(boots.ctx, 20, 85, true); bigBoot(boots.ctx, 2, 85, false);
-    tintAtop(boots, '#d9d2c2', 0.60);                 /* no outline, the wall's own value: they are not in the lane */
+    tintAtop(boots, '#d9d2c2', 0.70);                 /* no outline, the wall's own value: they are not in the lane */
     c.drawImage(boots.canvas, BENCH_X1 + 4, 157);
 
     /* ---- IT IS THE WALL, NOT THE LANE: a breath of the room's air over
@@ -771,11 +761,12 @@ var Bench = (function () {
      darker: his five front pairs a bay apart, and in each open bay a kick
      will sooner or later land */
   var FRONT_KINDS = [7, 8, 9, 10, 11];
-  var ROW_DIM = 0.20, ROW_HAZE = '#857a69';       /* the rows are behind the lane: mid-tones, no blacks */
+  var ROW_DIM = 0.30, ROW_HAZE = '#857a69';       /* the rows are behind the lane: mid-tones, no blacks */
+  var ROW_RING = '#7a6e5e';                       /* ...and a soft edge: only what can hit him is edged dark */
   function bakeFront() {
     var t = T.front = makeCanvas(FRONT_LAP, FRONT_H), c = t.ctx;
     for (var i = 0; i < 5; i++) heelPair(c, i * BAY_PITCH + 5, FRONT_H, SHOES[FRONT_KINDS[i]]);
-    ringUnder(t, '#4a3f33');
+    ringUnder(t, ROW_RING);
     tintAtop(t, ROW_HAZE, ROW_DIM);
   }
 
@@ -793,13 +784,44 @@ var Bench = (function () {
      fleece, 3 grey hoodie - a coat every 48 px, some an inch or two
      shorter than their neighbours. The sheet is 24 rows: nothing of it
      can be below the stop line.) */
+  /* AND THE LID KILLS (2026-11-21: every ceiling in the house does now).
+     What is at this height on his wall is the bottom of the whole rack,
+     and in the photographs (Bench_6, Bench_7) that is not five coats but
+     ONE PACKED MASS: coat over coat, no wall between, dark and heavy. So
+     that is what is drawn, in the room's own hard grammar - the Coat
+     Rack's lone coats are loose, rounded and fuzzy-rimmed, and soft; this
+     is two rows deep, its fuzz taken off, darker than any of them, and it
+     ends in one straight black edge. Nothing is invented: they are the
+     same ten hems. */
   var LID_KINDS = [1, 0, 1, 3, 2, 1, 0, 3, 1, 2], LID_UP = [0, 3, 0, 2, 4, 1, 3, 0, 2, 4];
+  function hardHem(k) {
+    /* a hem with its soft dotted rim taken off: the rim is the only part of
+       a coat's sprite that is not fully opaque */
+    var h = copyOf(HallBath.coats.hem(k, 24)), img = h.ctx.getImageData(0, 0, h.w, h.h), d = img.data;
+    for (var i = 3; i < d.length; i += 4) if (d[i] < 250) d[i] = 0;
+    h.ctx.putImageData(img, 0, 0);
+    return h;
+  }
   function bakeLid() {
-    var t = T.lid = makeCanvas(480, CEIL), c = t.ctx;
-    for (var i = 0; i < 10; i++) {
-      var h = HallBath.coats.hem(LID_KINDS[i], 24);
+    var t = T.lid = makeCanvas(480, CEIL), c = t.ctx, i, h;
+    var back = makeCanvas(480, CEIL);
+    for (i = -1; i < 10; i++) {                        /* the coats behind, in the gaps between the front ones */
+      h = hardHem(LID_KINDS[(i + 4) % 10]);
+      back.ctx.drawImage(h.canvas, 48 + i * 48 - 26, -7 - LID_UP[(i + 7) % 10]);
+    }
+    tintAtop(back, P.void, 0.55);
+    c.drawImage(back.canvas, 0, 0);
+    for (i = 0; i < 10; i++) {
+      h = hardHem(LID_KINDS[i]);
       c.drawImage(h.canvas, 24 + i * 48 - 26, -LID_UP[i]);
     }
+    tintAtop(t, P.void, 0.30);                         /* darker and denser than any coat hanging alone in 5-2 */
+    /* no wall shows anywhere in it, and it ends on a straight black edge */
+    c.globalCompositeOperation = 'destination-over';
+    rect(c, 0, 0, 480, CEIL, '#121215');
+    c.globalCompositeOperation = 'source-over';
+    rect(c, 0, CEIL - 3, 480, 1, rgba(P.void, 0.55));
+    rect(c, 0, CEIL - 2, 480, 2, P.void);
   }
 
   /* THE RUG: sisal in a 2 px herringbone, its bound edge, and the oak
@@ -923,8 +945,23 @@ var Bench = (function () {
       T.fly.push(bakeTurns(side, i === K_BOOT ? 48 : 36, TURNS));
       t = makeCanvas(22, i === K_BOOT ? 40 : 26); c = t.ctx;
       heelShoe(c, 1, t.h - 1, S, 34);
-      ringUnder(t, '#4a3f33');
+      ringUnder(t, ROW_RING);
       T.heel.push(tintAtop(t, ROW_HAZE, ROW_DIM));
+    }
+    /* THE SAME SHOES AS THE MIRROR SEES THEM, across the entry and so smaller
+       (six tenths: a little over the glass's true half, so a shoe is still a shoe at 1x): eight turns of
+       each for its flight out of the glass, and one, toe to the left, for
+       while it is still on the foot. Its own colours, a breath of the
+       glass over them: the maroon shoe in the mirror is the maroon shoe
+       that comes in over his shoulder. */
+    T.mini = []; T.miniFoot = [];
+    for (i = 0; i < KICK_SHOE.length; i++) {
+      var cell = i === K_BOOT ? 30 : 22, turns = [];
+      for (var m = 0; m < 8; m++) turns.push(tintAtop(ringUnder(shrink(T.fly[i][m * 2], cell, cell), P.void), '#7c9391', 0.22));
+      T.mini.push(turns);
+      var sd = sideShoe(SHOES[KICK_SHOE[i]]), fl = makeCanvas(sd.w, sd.h);
+      fl.ctx.translate(sd.w, 0); fl.ctx.scale(-1, 1); fl.ctx.drawImage(sd.canvas, 0, 0);
+      T.miniFoot.push(tintAtop(ringUnder(shrink(fl, Math.round(sd.w * 0.62), Math.round(sd.h * 0.62)), P.void), '#7c9391', 0.22));
     }
     /* the heat: a small basketball, on fire (three licks of flame) */
     T.fire = [];
@@ -1000,26 +1037,58 @@ var Bench = (function () {
      room: the tell swings it open in 0.35 s, the shoe's first half second
      in the air swings it shut again. */
   var TELL = 1.4;
-  var door = { open: 0, fig: -1, n: 0, shoes: [] };
+  /* the beats of one kick, in seconds into its tell: they step in, the leg
+     is drawn back, it swings (the shoe still on it), THE SHOE LEAVES */
+  var T_IN = 0.22, T_BACK = 0.55, T_SWING = 0.76, T_OFF = 0.88;
+  var door = { open: 0, fig: -1, n: 0, shoes: [], leg: [0, 0], shod: [-1, -1] };
   function readDoor(obstacles) {
     door.open = 0; door.fig = -1; door.n = 0;
+    door.leg[0] = door.leg[1] = 0; door.shod[0] = door.shod[1] = -1;
     if (!obstacles) return;
-    for (var i = 0; i < obstacles.length; i++) {
+    /* is a second shoe on its way (waiting its 0.45 s, or in its tell)? Then
+       the first foot does not hang in the air for it: it comes down 0.15 s
+       after its shoe has gone, and stands, while the other leg kicks */
+    var pair = false, i;
+    for (i = 0; i < obstacles.length; i++) {
+      var o2 = obstacles[i];
+      if (o2.kick && o2.second && !o2.gone && !(o2.broken > 0) && o2.st < 2) { pair = true; break; }
+    }
+    for (i = 0; i < obstacles.length; i++) {
       var ob = obstacles[i];
       if (!ob.kick || ob.gone || ob.broken > 0 || ob.st === 0) continue;
-      var op, fig = -1;
+      /* EACH KICK MOVES ONE LEG: a pair's second shoe comes off the other foot */
+      var op, fig = -1, pose = 0, shod = -1, n = ob.second ? 1 : 0;
       if (ob.st === 1) {
         var k = TELL - ob.tl;
         op = clamp(k / 0.35, 0, 1);
-        if (k > 0.22) fig = k < 0.6 ? 0 : (k < 0.88 ? 1 : 2);
-        if (k > 0.88 && door.n < 4) door.shoes[door.n++] = ob;
+        if (k > T_IN) fig = 0;
+        pose = k < T_BACK ? 0 : (k < T_SWING ? 1 : (k < T_OFF ? 2 : 3));
+        if (pair && !ob.second && k > T_OFF + 0.15) pose = 0;
+        if (k < T_OFF) shod = ob.kind;
+        else if (door.n < 4) door.shoes[door.n++] = ob;
       } else {
         op = 1 - clamp((ob.ft - 0.35) / 0.45, 0, 1);
         if (ob.ft < 0.5) fig = 0;
+        if (ob.ft < 0.2 && !(pair && !ob.second)) pose = 3;   /* the sock, a moment longer, then the foot comes down */
       }
       if (op > door.open) door.open = op;
       if (fig > door.fig) door.fig = fig;
+      if (pose > door.leg[n]) { door.leg[n] = pose; door.shod[n] = shod; }
     }
+  }
+  /* one leg of whoever is in the doorway, the body's left edge at `bx` */
+  function drawLeg(g, n, bx) {
+    var pose = door.leg[n], f = pose === 3 ? 2 : pose;
+    g.drawImage(T.leg[n][f].canvas, bx + BODY_HIP - HIP_X, 0);
+    if (door.shod[n] >= 0 && f > 0) {
+      var m = T.miniFoot[door.shod[n]];
+      g.drawImage(m.canvas, bx + BODY_HIP + FOOT[f][0] - (m.w >> 1), HIP_Y + FOOT[f][1] - (m.h >> 1) - 1);
+    }
+  }
+  function drawKicker(g, bx) {
+    drawLeg(g, 1, bx);
+    g.drawImage(T.body.canvas, bx, 0);
+    drawLeg(g, 0, bx);
   }
 
   /* one mirror, composed on the scratch sheet and laid behind the wall's
@@ -1035,7 +1104,6 @@ var Bench = (function () {
       var fr = Math.min(DOOR_FR.length - 1, Math.round(door.open * (DOOR_FR.length - 1)));
       if (fr > 0) {
         g.drawImage(T.doorway.canvas, dx, 0);
-        if (door.fig >= 0 && fr >= 3) g.drawImage(T.fig[door.fig].canvas, dx + 40, 0);
         g.drawImage(T.doorFr[fr].canvas, dx, 0);
         /* the porch light, fallen in across the entry floor and up the glass */
         g.fillStyle = rgba(P.porch, 0.16 * door.open);
@@ -1045,13 +1113,19 @@ var Bench = (function () {
           var half = 8 + (GH - y) * 0.55;
           g.fillRect(Math.round(dx + 60 - half - (GH - y) * 0.5), y, Math.round(half * 2), 2);
         }
+        /* whoever it is stands IN that light with their back to it: a dark
+           shape, drawn over the light and never washed by it */
+        if (door.fig >= 0 && fr >= 3) drawKicker(g, dx + KICKER_X);
       }
-      /* THE SHOE, OFF THE FOOT: it grows as it comes, into the half of
-         the glass it will come in on */
+      /* THE SHOE, OFF THE FOOT: the shoe itself, at the one size a shoe
+         across the entry is, turning, on a straight line from the toe out
+         past the glass's LEFT edge - the edge of the room it is about to
+         come in over - climbing if it will come in HIGH, level if LOW */
       for (var i = 0; i < door.n; i++) {
-        var ob = door.shoes[i], u = clamp((TELL - ob.tl - 0.88) / (TELL - 0.88), 0, 1);
-        var sx = lerp(dx + 64, -10, u * u), sy = lerp(70, ob.band ? 86 : 20, ease(Math.min(1, u * 1.6)));
-        var s = T.rshoe[u < 0.3 ? 0 : (u < 0.65 ? 1 : 2)];
+        var ob = door.shoes[i], u = clamp((TELL - ob.tl - T_OFF) / (TELL - T_OFF), 0, 1);
+        var x0 = dx + KICKER_X + BODY_HIP + FOOT[2][0] - 6, y0 = HIP_Y + FOOT[2][1] - 1;
+        var sx = x0 - 96 * u, sy = lerp(y0, ob.band ? 90 : 14, ease(Math.min(1, u * 1.25)));
+        var s = T.mini[ob.kind][Math.floor(u * 9 + ob.kid) % 8];
         g.drawImage(s.canvas, Math.round(sx - s.w / 2), Math.round(sy - s.h / 2));
       }
     }
@@ -1076,7 +1150,14 @@ var Bench = (function () {
       if ((n & 1) === 0) ctx.drawImage(T.wallBall.canvas, wx + 86, 98);
       /* THE PORCH LIGHT IS LIGHT: it spills out of the glass onto the white
          boards round it, so the tell shows even with a column across the mirror */
-      if (live && door.open > 0) Tint.rect(ctx, wx + GX0 - 40, CEIL, GW + 90, 126, P.porch, 3.2 * door.open);
+      if (live && door.open > 0) {
+        /* (on the boards, not on the glass again: the glass has its own
+           light, and whoever stands in it must stay a dark shape) */
+        var pk = 3.2 * door.open, gl = wx + GX0;
+        Tint.rect(ctx, gl - 40, CEIL, 40, 126, P.porch, pk);
+        Tint.rect(ctx, gl + GW, CEIL, 50, 126, P.porch, pk);
+        Tint.rect(ctx, gl, GY0 + GH, GW, 126 - GH, P.porch, pk);
+      }
     }
     tileX(ctx, T.front.canvas, scroll, FLOOR - FRONT_H);
     /* A SHOE ON THE RUG IS BEHIND THE LANE: the mates and the landed kicks
@@ -1097,7 +1178,10 @@ var Bench = (function () {
     readDoor(obstacles);
     drawRoom(ctx, scroll, run, !!obstacles);
   }
-  function drawCeiling(ctx, scroll) { tileX(ctx, T.lid.canvas, scroll, 0); }
+  function drawCeiling(ctx, scroll) {
+    tileX(ctx, T.lid.canvas, scroll, 0);
+    Tint.rect(ctx, 0, CEIL, VW, 2, P.void, 3);         /* the weight of it: a line of shade on whatever is just under */
+  }
   function drawFloor(ctx, scroll) { tileX(ctx, T.rug.canvas, scroll, FLOOR); }
 
   /* THE CALM ENTRY, for any menu pointed at it: the wall, the mirror with
@@ -1170,14 +1254,14 @@ var Bench = (function () {
       return;
     }
     if (ob.spicy) {
+      /* (the light behind a gift is the room's now: the engine lays the
+         house's gift glow under the ball and the key - HALLBATH.giftGlow) */
       f = T.fire[Math.floor((ob.age || 0) * 9) % 3];
-      HallBath.glow(ctx, x, y + 3, 15, 'rgba(255,224,138,0.5)', 'rgba(240,114,44,0.22)', 'rgba(240,114,44,0)');
       blitBelowCeil(ctx, f.canvas, x - 8, y - 16);
       return;
     }
     if (ob.gold) {
       f = T.key[turnOf(ob, 8)];
-      HallBath.glow(ctx, x, y, 12, 'rgba(255,240,168,0.5)', 'rgba(217,176,64,0.2)', 'rgba(217,176,64,0)');
       blitBelowCeil(ctx, f.canvas, x - 9, y - 9);
       return;
     }
@@ -1292,7 +1376,7 @@ var Bench = (function () {
      by area to the card's lane the first time a card of that size is
      drawn, and slid by at the wall's own 0.80. The columns are the bay's
      (umbrellas tip-down over the tote under its box, or under THE BALL),
-     the lid is hems, the floor is sisal, and what comes down is a
+     the lid is the rack's packed bottom, the floor is sisal, and what comes down is a
      sneaker, turning. */
   T.cover = {};
   function bakeCover() {
@@ -1300,7 +1384,6 @@ var Bench = (function () {
     var src = T.coverSrc = makeCanvas(WL, FLOOR - CEIL), c = src.ctx, g = T.glass.ctx, o = 89, dx = DOOR_X - o, y;
     g.drawImage(T.scene.canvas, o, 0, GW, GH, 0, 0, GW, GH);
     g.drawImage(T.doorway.canvas, dx, 0);
-    g.drawImage(T.fig[2].canvas, dx + 40, 0);
     g.drawImage(T.doorFr[4].canvas, dx, 0);
     g.fillStyle = rgba(P.porch, 0.16); g.fillRect(0, 0, GW, GH);
     g.fillStyle = rgba(P.porch, 0.20);
@@ -1308,7 +1391,10 @@ var Bench = (function () {
       var half = 8 + (GH - y) * 0.55;
       g.fillRect(Math.round(dx + 60 - half - (GH - y) * 0.5), y, Math.round(half * 2), 2);
     }
-    g.drawImage(T.rshoe[2].canvas, 30, 22);
+    door.leg[0] = 3; door.leg[1] = 0; door.shod[0] = door.shod[1] = -1;
+    drawKicker(g, dx + KICKER_X);
+    door.leg[0] = 0;
+    g.drawImage(T.mini[2][1].canvas, 22, 30);
     g.drawImage(T.glassOver.canvas, 0, 0);
     c.drawImage(T.glass.canvas, GX0, 0);
     c.drawImage(T.wall.canvas, 0, -CEIL);
@@ -1406,19 +1492,22 @@ var Bench = (function () {
       if (bh > 8) { rect(ctx, x, sy, w, sh2, P.felt); rect(ctx, x, sy, w, 1, P.feltLit); }
     },
 
-    /* the hems of the coats, going by with the lane */
+    /* the rack's packed bottom, going by with the lane: dark, no wall in
+       it, a straight black edge (the lid kills) */
     ceiling: function (ctx, S) {
-      var x = S.x, w = S.w, lidH = S.top - S.y, HEMS = [P.puffer, P.olive, P.puffer, P.hood, P.fleece, P.puffer];
+      var x = S.x, w = S.w, lidH = S.top - S.y, HEMS = [P.puffer, P.oliveDark, P.puffer, P.hoodDark, P.fleece, P.puffer];
+      rect(ctx, x, S.y, w, lidH, '#121215');
       var LITS = [P.pufferLit, P.oliveLit, P.pufferLit, P.hoodLit, P.fleeceLit, P.pufferLit];
       var cw = Math.max(10, Math.round(76 * S.k)), off = wrap(S.s, cw * 6), n, cx;
       for (n = -1; n < Math.ceil(w / cw) + 7; n++) {
         cx = x + n * cw - Math.round(off);
-        var i = ((n % 6) + 6) % 6, a = Math.max(x, cx), b = Math.min(x + w, cx + cw - 1), hem = lidH - (i % 2);
+        var i = ((n % 6) + 6) % 6, a = Math.max(x, cx), b = Math.min(x + w, cx + cw), hem = lidH - (i % 2);
         if (b <= a) continue;
         rect(ctx, a, S.y, b - a, hem, HEMS[i]);
-        rect(ctx, a, S.y + hem - 1, b - a, 1, LITS[i]);
+        if (hem > 2) rect(ctx, a, S.y + hem - 2, b - a, 1, LITS[i]);
         if (lidH > 6) rect(ctx, a, S.y + hem - 1 - Math.max(2, Math.round(7 * S.k)), b - a, 1, i === 3 ? P.hoodDark : P.void);
       }
+      rect(ctx, x, S.top - 1, w, 1, P.void);
     },
 
     /* the sisal, its lit lip, the bound edge and the oak past it */
@@ -1479,8 +1568,11 @@ var Bench = (function () {
   var PARK_X = -16;                   /* off the left edge: where a kick waits, tells, and comes in */
   var VXS = 210, VXS_BOOT = 170;      /* px/s across the SCREEN (MASTER's numbers) */
   var HOME_X = 116;                   /* the rows below are the rows it has at the home column */
-  var HIGH = [60, 90], LOW = [170, 200];
-  var ROW_MIN = 56, ROW_MAX = 204;    /* the rows an AIMED kick may take */
+  /* (HIGH began at 60 and an aimed kick at 56 while the lid only stopped
+     him. Under a lid that kills, a shoe that high leaves a 9 px slot over
+     it that looks like a way and is not: the top rows are 6 and 8 lower.) */
+  var HIGH = [66, 90], LOW = [170, 200];
+  var ROW_MIN = 64, ROW_MAX = 204;    /* the rows an AIMED kick may take */
   var LAND = [250, 400];              /* where on the screen a kick may come down */
   var PAIR_AT = 12, BOOT_AT = 18, SLIDE_AT = 24;
   var PAIR_GAP = 0.45;

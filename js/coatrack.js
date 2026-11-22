@@ -2,12 +2,14 @@
    Land of Doodads - HALL + BATH / THE COAT RACK (5-2)
 
    The row of black iron hooks over the entry bench, straight on at
-   shoulder height: the white panelled board with its rail of hooks
-   along the top (the LID, and it KILLS), the long mirror under the
-   rail with the entry reflected in it - the oak front door, the
-   panelled wall, the kitchen through its doorway, and the backs of the
-   coats - the greige wall and its tall wainscot beside it, and
-   underfoot the bench's pale oak top (the FLOOR, and it kills too).
+   shoulder height. IT IS THE BENCH'S WALL (5-1), the same unit seen
+   from the bench's top up to the hooks: the white board with its rail
+   of hooks along the top (the LID, and it KILLS), and under it, a hand
+   below the hooks to a hand above the bench, HIS MIRROR - the coats
+   hang in front of it - with the entry reflected in it: the oak front
+   door, the white hall door; the greige wall and its tall wainscot
+   between one unit and the next; and underfoot the bench's pale oak
+   top (the FLOOR, and it kills too).
 
    YOU ARE THE LUMP IN THE COAT. Every upper pillar is one winter coat
    on one hook - the olive puffer vest, the black hooded puffer, the
@@ -127,9 +129,16 @@ var CoatRack = (function () {
 
   /* ---- the picture's numbers */
   var LANE_H = FLOOR - CEIL;                  /* 218 */
-  var BACK_LAP = 600, PAR_BACK = 0.6;         /* the board and the wall: one lap is 1000 px of lane, so ONE ball per two screens */
-  var REFL_LAP = 392, PAR_REFL = 0.42;        /* what the glass shows (deeper): 5-1's scene, 1 px to the cm */
-  var GLASS_X = 12, GLASS_W = 192, GLASS_H = 94;    /* 5-1's 214 x 104 glass at this bay's 1.8 px/cm; rows 24..118 */
+  /* THE WALL IS THE BENCH'S WALL (5-1), the same unit seen from the bench
+     top up to the hooks, at 0.9 of its numbers (1.8 px/cm against 2): 49 px
+     of white wall, an 11 px board, 192 px of glass, an 18 px board - 270,
+     his 150 cm - and then 110 px of greige over the wainscot before the
+     next. It goes by at the Bench's own 0.80 because it is the same wall.
+     The glass is his whole mirror: it starts a hand under the hooks and
+     stops a hand over the bench (57..157 cm), 184 rows. */
+  var BACK_LAP = 380, PAR_BACK = 0.80, UNIT_W = 270;
+  var REFL_W = 392, SLIDE = 0.25;             /* what the glass shows is deeper: it slides in the glass, 5-1's way */
+  var GLASS_X = 60, GLASS_W = 192, GLASS_Y = 14, GLASS_H = 184;   /* in the tile; on the screen rows 38..222 */
   var HOOK_PITCH = 40;                        /* 22 cm at 1.8 px/cm             */
   var COAT_W = 44, SPR_W = RC.W, NECK = RC.NECK; /* a coat, its sprite, rows above the lid's line */
   var COAT_DX = -5;                           /* coat's left edge from the pillar's x */
@@ -148,6 +157,11 @@ var CoatRack = (function () {
   var KEEP_OFF = 58;                          /* an umbrella never comes down this close to a pillar's middle */
   var BROLLY_FOOT = 22;                       /* its handle's end below ob.y           */
   var TWIN_AT = 22, TWIN_P = 0.5;
+  /* SAIL: how much further an open umbrella is carried by a shove than the
+     shove itself (see stepDrop). Measured, not guessed: with umbrellas every
+     second Pickle is hit 0.61 as often as Cookie in the Coop; in here, 0.89
+     at 0, 0.70 at 0.4, 0.57..0.64 at 0.5 (4 and 8 seeds). */
+  var KNOB = { sail: 0.5 };                   /* read live (the harness measures with it) */
 
   /* ---- the draught's numbers */
   var GUST_TELL = 1.0, GUST_BLOW = 2.5;
@@ -155,6 +169,8 @@ var CoatRack = (function () {
   var GUST_RISE = 8, GUST_SLIDE = 60;         /* an open umbrella: up 8 px/s, left 60  */
   var GUST_FIRST = 2.0, GUST_GAP = [14, 18], GUST_GAP_LATE = 10;
   var LEAN_TELL = 9, LEAN_BLOW = -27;          /* -27 at a 100 px hem is a coat swung out to about 20 degrees */          /* px at a 100 px hem: toward the door, then away */
+
+  var REFL_WASH = '132,152,150,0.64';         /* the glass's grey over its reflection (5-1's is 0.46 of a darker one) */
 
   var T = {};                                 /* baked tiles and sprites */
 
@@ -275,59 +291,68 @@ var CoatRack = (function () {
     for (var y = -r; y <= r; y++) { var w = Math.round(Math.sqrt(r * r - y * y)); rect(c, cx - w, cy + y, w * 2 + 1, 1, col); }
   }
   function bakeReflection() {
-    var GH = GLASS_H, t = makeCanvas(REFL_LAP, GH), c = t.ctx, i, x, y, DX = 150, DW = 88;
-    rect(c, 0, 0, REFL_LAP, GH, H.trim);
+    /* 5-1's scene, the same things at the same x, carried on down: this
+       glass is the whole mirror, so row r of it is 200 - r cm off the
+       entry's floor (5-1's rows are these less 37) and the doors show
+       nearly whole - the hall door all five panels, the front door four
+       lites. Paler than 5-1's: coats hang in front of this one. */
+    var GH = GLASS_H, t = makeCanvas(REFL_W, GH), c = t.ctx, i, x, y, DX = 150, DW = 88;
+    rect(c, 0, 0, REFL_W, GH, H.trim);
     /* the white hall door and its casing */
     rect(c, 12, 0, 88, GH, H.trimShade); rect(c, 18, 0, 76, GH, H.trim);
     rect(c, 18, 0, 1, GH, H.trimLine); rect(c, 93, 0, 1, GH, H.trimLine);
-    for (i = 0; i < 3; i++) {
-      rect(c, 26, 6 + i * 36, 60, 28, H.trimShade); rect(c, 27, 7 + i * 36, 58, 26, H.trim);
-      rect(c, 27, 7 + i * 36, 58, 1, H.trimLine); rect(c, 27, 7 + i * 36, 1, 26, H.trimLine);
+    for (i = 0; i < 5; i++) {
+      rect(c, 26, 7 + i * 36, 60, 28, H.trimShade); rect(c, 27, 8 + i * 36, 58, 26, H.trim);
+      rect(c, 27, 8 + i * 36, 58, 1, H.trimLine); rect(c, 27, 8 + i * 36, 1, 26, H.trimLine);
     }
-    rect(c, 19, 30, 2, 7, H.iron); rect(c, 82, 68, 7, 2, H.iron); rect(c, 87, 66, 2, 5, H.iron);
+    rect(c, 19, 14, 2, 7, H.iron); rect(c, 19, 67, 2, 7, H.iron); rect(c, 19, 133, 2, 7, H.iron);
+    rect(c, 82, 105, 7, 2, H.iron); rect(c, 87, 103, 2, 5, H.iron);
     /* the panelled entry wall */
-    rect(c, 104, 8, 32, 58, H.trimShade); rect(c, 105, 9, 30, 56, H.trim); rect(c, 105, 9, 30, 1, H.trimLine);
-    rect(c, 100, 70, 42, 3, H.trimShade); rect(c, 100, 73, 42, 1, H.trimLine);
-    rect(c, 104, 80, 32, 14, H.trimShade); rect(c, 105, 81, 30, 13, H.trim);
-    /* THE FRONT DOOR in its casing: oak, three wide lites, keypad, knob */
+    rect(c, 104, 4, 32, 34, H.trimShade); rect(c, 105, 5, 30, 32, H.trim); rect(c, 105, 5, 30, 1, H.trimLine);
+    rect(c, 104, 45, 32, 58, H.trimShade); rect(c, 105, 46, 30, 56, H.trim); rect(c, 105, 46, 30, 1, H.trimLine);
+    rect(c, 100, 107, 42, 3, H.trimShade); rect(c, 100, 110, 42, 1, H.trimLine);
+    rect(c, 104, 117, 32, GH - 117, H.trimShade); rect(c, 105, 118, 30, GH - 118, H.trim);
+    /* THE FRONT DOOR in its casing: oak, four wide lites, keypad, knob */
     rect(c, DX - 8, 0, DW + 16, GH, H.trim);
     rect(c, DX - 8, 0, 1, GH, H.trimLine); rect(c, DX - 2, 0, 2, GH, H.trimShade);
     rect(c, DX + DW, 0, 2, GH, H.trimShade); rect(c, DX + DW + 7, 0, 1, GH, H.trimLine);
     rect(c, DX, 0, DW, GH, P.doorOak);
-    for (i = 0; i < 26; i++) rect(c, DX + (hash(i * 31 + 5) % DW), hash(i * 17 + 3) % GH, 1, 6 + hash(i) % 12, i % 3 ? P.doorOakDark : P.doorOakLit);
+    for (i = 0; i < 44; i++) rect(c, DX + (hash(i * 31 + 5) % DW), hash(i * 17 + 3) % GH, 1, 6 + hash(i) % 12, i % 3 ? P.doorOakDark : P.doorOakLit);
     rect(c, DX, 0, 1, GH, P.doorOakLit); rect(c, DX + DW - 1, 0, 1, GH, P.doorOakDark);
-    var LITES = [[-12, 26], [30, 24], [68, 22]];
-    for (i = 0; i < 3; i++) {
+    var LITES = [[25, 26], [67, 24], [107, 24], [147, 24]];
+    for (i = 0; i < 4; i++) {
       y = LITES[i][0];
       rect(c, DX + 10, y - 1, DW - 20, LITES[i][1] + 2, P.doorOakDark);
       rect(c, DX + 11, y, DW - 22, LITES[i][1], P.lite); rect(c, DX + 11, y, DW - 22, 1, P.void);
-      rect(c, DX + 16 + i * 9, y + 4, 9, 1, P.liteGlint); rect(c, DX + 44 - i * 6, y + 12, 14, 1, P.liteGlint);
+      rect(c, DX + 16 + i * 7, y + 4, 9, 1, P.liteGlint); rect(c, DX + 44 - i * 5, y + 12, 14, 1, P.liteGlint);
       dot(c, DX + 58, y + 7, P.porchMid);
     }
-    rect(c, DX + DW - 9, 36, 6, 13, P.nickel); rect(c, DX + DW - 8, 38, 4, 7, P.keypad);
-    dot(c, DX + DW - 7, 40, P.kScreenLit); dot(c, DX + DW - 6, 43, P.liteGlint);
-    disc(c, DX + DW - 6, 61, 3, P.knob);
+    rect(c, DX + DW - 9, 73, 6, 13, P.nickel); rect(c, DX + DW - 8, 75, 4, 7, P.keypad);
+    dot(c, DX + DW - 7, 77, P.kScreenLit); dot(c, DX + DW - 6, 80, P.liteGlint);
+    disc(c, DX + DW - 6, 98, 3, P.knob);
     /* the switch plate, the opening's casing, and the kitchen through it */
-    rect(c, 258, 44, 5, 8, '#f8f6f0'); rect(c, 258, 51, 5, 1, H.trimLine);
+    rect(c, 258, 81, 5, 8, '#f8f6f0'); rect(c, 258, 88, 5, 1, H.trimLine);
     rect(c, 274, 0, 10, GH, H.trimShade); rect(c, 274, 0, 1, GH, H.trimLine); rect(c, 283, 0, 1, GH, P.whiteDeep);
     x = 284;
     rect(c, x, 0, 108, GH, P.kSplash);
-    rect(c, x, 0, 108, 27, P.kCab); rect(c, x, 27, 108, 2, P.kCabShade);
-    for (i = 0; i < 6; i++) rect(c, x + 2 + i * 19, 0, 1, 27, P.kCabShade);
-    rect(c, x + 44, 12, 44, 12, P.kSteel); rect(c, x + 50, 6, 32, 6, P.kSteel);
-    rect(c, x + 44, 22, 44, 3, P.kSteelDark); rect(c, x + 50, 6, 32, 1, '#e4e8ea');
-    rect(c, x + 38, 70, 70, 3, '#f4f1e8'); rect(c, x + 38, 73, 70, GH - 73, P.kCab); rect(c, x + 38, 73, 70, 1, P.kCabShade);
-    for (i = 0; i < 4; i++) { rect(c, x + 40 + i * 18, 76, 1, GH - 76, P.kCabShade); rect(c, x + 46 + i * 18, 80, 5, 1, H.iron); }
-    rect(c, x + 58, 76, 22, GH - 76, P.kOven); rect(c, x + 60, 79, 18, 1, P.kSteel);
+    rect(c, x, 0, 108, 64, P.kCab); rect(c, x, 64, 108, 2, P.kCabShade);
+    for (i = 0; i < 6; i++) rect(c, x + 2 + i * 19, 0, 1, 64, P.kCabShade);
+    rect(c, x + 44, 49, 44, 12, P.kSteel); rect(c, x + 50, 43, 32, 6, P.kSteel);
+    rect(c, x + 44, 59, 44, 3, P.kSteelDark); rect(c, x + 50, 43, 32, 1, '#e4e8ea');
+    rect(c, x + 38, 107, 70, 3, '#f4f1e8'); rect(c, x + 38, 110, 70, GH - 110, P.kCab); rect(c, x + 38, 110, 70, 1, P.kCabShade);
+    for (i = 0; i < 4; i++) { rect(c, x + 40 + i * 18, 113, 1, GH - 113, P.kCabShade); rect(c, x + 46 + i * 18, 117, 5, 1, H.iron); }
+    rect(c, x + 58, 113, 22, GH - 113, P.kOven); rect(c, x + 60, 116, 18, 1, P.kSteel); rect(c, x + 61, 121, 16, 14, '#14151a');
     var BOT = [['#3c5a34', 5, 13], ['#d9d6cc', 4, 9], ['#a8642a', 4, 11], ['#2a2a30', 5, 8], ['#c9c2a8', 4, 12]];
-    for (i = 0; i < BOT.length; i++) rect(c, x + 40 + i * 7, 70 - BOT[i][2], BOT[i][1], BOT[i][2], BOT[i][0]);
-    rect(c, x + 86, 63, 9, 7, P.kPot);
-    for (i = 0; i < 9; i++) rect(c, x + 84 + (hash(i * 7 + 1) % 13), 44 + (hash(i * 13 + 2) % 16), 2, 5, i % 2 ? P.kPlant : P.kPlantLit);
-    rect(c, x + 97, 34, 11, 17, P.kOven); rect(c, x + 98, 35, 10, 14, P.kScreen); rect(c, x + 99, 36, 6, 3, P.kScreenLit);
-    rect(c, x, 62, 40, 3, '#f4f1e8'); rect(c, x, 65, 40, GH - 65, P.kIsland); rect(c, x, 65, 40, 1, '#b9b096');
-    /* a reflection across a room: 5-1's breath of the glass's grey, and its shade at the top */
-    c.fillStyle = 'rgba(124,147,145,0.46)'; c.fillRect(0, 0, REFL_LAP, GH);
-    for (i = 0; i < 40; i++) { c.fillStyle = 'rgba(60,74,76,' + (0.16 * (1 - i / 40)).toFixed(3) + ')'; c.fillRect(0, i, REFL_LAP, 1); }
+    for (i = 0; i < BOT.length; i++) rect(c, x + 40 + i * 7, 107 - BOT[i][2], BOT[i][1], BOT[i][2], BOT[i][0]);
+    rect(c, x + 86, 100, 9, 7, P.kPot);
+    for (i = 0; i < 9; i++) rect(c, x + 84 + (hash(i * 7 + 1) % 13), 81 + (hash(i * 13 + 2) % 16), 2, 5, i % 2 ? P.kPlant : P.kPlantLit);
+    rect(c, x + 97, 71, 11, 17, P.kOven); rect(c, x + 98, 72, 10, 14, P.kScreen); rect(c, x + 99, 73, 6, 3, P.kScreenLit);
+    rect(c, x, 99, 40, 3, '#f4f1e8'); rect(c, x, 102, 40, GH - 102, P.kIsland); rect(c, x, 102, 40, 1, '#b9b096');
+    /* a reflection across a room: the glass's own grey breathed over all of
+       it - more of it than 5-1's, so the room in here stays a pale, calm
+       ground for the dark coats in front - and its shade at the top */
+    c.fillStyle = 'rgba(' + REFL_WASH + ')'; c.fillRect(0, 0, REFL_W, GH);
+    for (i = 0; i < 40; i++) { c.fillStyle = 'rgba(60,74,76,' + (0.12 * (1 - i / 40)).toFixed(3) + ')'; c.fillRect(0, i, REFL_W, 1); }
     T.refl = t;
   }
 
@@ -344,56 +369,42 @@ var CoatRack = (function () {
   /* RULE OF THE ROOM: nothing in the backdrop is outlined, and nothing in
      it is far from the wall's own value - only what can kill is black-edged. */
   function bakeBack() {
-    var t = makeCanvas(BACK_LAP, LANE_H), g = t.ctx, y, i, UW = GLASS_X + GLASS_W + 20;   /* the mirror's unit: 224 */
-    /* the greige wall, smooth, the can's pool of light down it; the tall wainscot */
-    for (y = 0; y < LANE_H; y++) rect(g, 0, y, BACK_LAP, 1, mix(H.wallLit, H.wall, clamp(y / 100, 0, 1)));
-    wainscot(g, UW, 96, 119, 198); wainscot(g, 464, 136, 119, 198);
-    /* the bench's white back board along the bottom, and its line on the oak */
-    rect(g, 0, 198, BACK_LAP, 20, H.trim); rect(g, 0, 198, BACK_LAP, 1, '#ffffff'); rect(g, 0, 199, BACK_LAP, 1, H.trimShade);
-    rect(g, 0, 214, BACK_LAP, 4, H.trimShade); rect(g, 0, 217, BACK_LAP, 1, H.trimLine);
-    /* the white five-panel door beside the rack (IMG_0599, Coat_Rack_2): casing, slab, black lever */
-    var dx0 = 320;
-    rect(g, dx0, 0, 144, LANE_H, H.trim); rect(g, dx0, 0, 1, LANE_H, H.trimLine); rect(g, dx0 + 143, 0, 1, LANE_H, H.trimLine);
-    rect(g, dx0 + 9, 0, 2, LANE_H, H.trimShade); rect(g, dx0 + 133, 0, 2, LANE_H, H.trimShade);
-    for (i = 0; i < 4; i++) {
-      var py0 = -30 + i * 62;
-      rect(g, dx0 + 22, py0, 100, 50, H.trimShade); rect(g, dx0 + 23, py0 + 1, 98, 48, '#f8f6f0'); rect(g, dx0 + 24, py0 + 2, 96, 46, H.trim);
-      rect(g, dx0 + 22, py0, 100, 1, H.trimLine); rect(g, dx0 + 22, py0, 1, 50, H.trimLine);
-    }
-    rect(g, dx0 + 112, 127, 12, 3, '#4a4a50'); rect(g, dx0 + 120, 124, 4, 9, '#4a4a50');
-    /* THE MIRROR'S BOARDS, 5-1's: narrow on the left, wider on the right,
-       the wide one along the bottom, and flat boards below it to the bench */
-    rect(g, 0, 0, UW, 198, H.trim);
-    rect(g, 0, 0, 1, 198, H.trimLine); rect(g, UW - 1, 0, 1, 198, H.trimLine);
-    rect(g, GLASS_X - 2, 0, 2, GLASS_H, H.trimShade); rect(g, GLASS_X + GLASS_W, 0, 2, GLASS_H, H.trimShade);
-    rect(g, GLASS_X, GLASS_H, GLASS_W, 1, '#f8f6f0'); rect(g, 0, GLASS_H + 1, UW, 1, H.trimShade);
-    rect(g, 0, GLASS_H + 17, UW, 1, H.trimLine); rect(g, 0, GLASS_H + 18, UW, 1, '#f8f6f0');
-    for (i = 0; i < 2; i++) {
-      rect(g, 14 + i * 104, 124, 92, 64, H.trimShade); rect(g, 15 + i * 104, 125, 91, 63, '#f8f6f0'); rect(g, 16 + i * 104, 126, 89, 61, H.trim);
-    }
-    Tint.rect(g, UW, 0, 4, 198, H.wallShade, 6);                               /* the boards' shadow on the wall */
+    var t = makeCanvas(BACK_LAP, LANE_H), g = t.ctx, y, GB = GLASS_Y + GLASS_H;      /* the glass ends on tile row 198 */
+    /* between one unit and the next: the greige wall, smooth, the can's
+       pool of light down it, over the tall wainscot (Coat_Rack_4) */
+    for (y = 0; y < LANE_H; y++) rect(g, UNIT_W, y, BACK_LAP - UNIT_W, 1, mix(H.wallLit, H.wall, clamp(y / 100, 0, 1)));
+    wainscot(g, UNIT_W, BACK_LAP - UNIT_W, 135, LANE_H + 12);
+    Tint.rect(g, UNIT_W, 0, 4, LANE_H, H.wallShade, 6);                         /* the unit stands proud of the wall */
+    /* THE UNIT, 5-1's: white wall at its left end (the ball stands in front
+       of it), the mirror's narrow board, the glass, its wider board; the
+       hook board across the top, which the rail of the lid is the foot of;
+       and the wide board along the bottom, down to the bench */
+    rect(g, 0, 0, UNIT_W, LANE_H, H.trim);
+    rect(g, 0, 0, 1, LANE_H, H.trimLine); rect(g, UNIT_W - 1, 0, 1, LANE_H, H.trimLine);
+    rect(g, GLASS_X - 11, GLASS_Y, 1, GLASS_H, H.trimLine);
+    rect(g, GLASS_X - 2, GLASS_Y, 2, GLASS_H, H.trimShade); rect(g, GLASS_X + GLASS_W, GLASS_Y, 2, GLASS_H, H.trimShade);
+    rect(g, GLASS_X - 11, GLASS_Y - 1, GLASS_W + 29, 1, H.trimLine);            /* the hook board's lower edge */
+    rect(g, GLASS_X, GB, GLASS_W, 1, '#f8f6f0'); rect(g, GLASS_X - 11, GB + 1, GLASS_W + 29, 1, H.trimShade);
     /* the glass is a hole in this tile (the reflection is laid in behind
-       it, deeper); what is baked over it moves with the glass: the BACKS
-       OF THE COATS that hang in front of it, two streaks of sheen, the
-       shade of its boards */
-    g.clearRect(GLASS_X, 0, GLASS_W, GLASS_H);
-    var BACKS = [[14, 1, 84], [50, 0, 62], [84, 3, 74], [122, 2, 66], [158, 1, 88]];
-    g.save(); g.beginPath(); g.rect(GLASS_X, 0, GLASS_W, GLASS_H); g.clip();
-    for (i = 0; i < BACKS.length; i++) g.drawImage(RC.back(BACKS[i][1], BACKS[i][2], P.glass).canvas, GLASS_X + BACKS[i][0] - 6, -NECK);
+       it, deeper); what is baked over it moves with the glass: two streaks
+       of sheen and the shade of its boards. NOTHING ELSE: the coats that
+       hang in front of it are the lane's, and a second, paler row of them
+       in the glass would be coats nobody can fly into. */
+    g.clearRect(GLASS_X, GLASS_Y, GLASS_W, GLASS_H);
     g.fillStyle = 'rgba(238,246,244,0.10)';
-    for (y = 0; y < GLASS_H; y++) { g.fillRect(GLASS_X + 62 + Math.round((GLASS_H - y) * 0.5), y, 15, 1); g.fillRect(GLASS_X + 86 + Math.round((GLASS_H - y) * 0.5), y, 5, 1); }
+    for (y = 0; y < GLASS_H; y++) { g.fillRect(GLASS_X + 20 + Math.round((GLASS_H - y) * 0.5), GLASS_Y + y, 15, 1); g.fillRect(GLASS_X + 44 + Math.round((GLASS_H - y) * 0.5), GLASS_Y + y, 5, 1); }
     g.fillStyle = 'rgba(238,246,244,0.07)';
-    for (y = 0; y < GLASS_H; y++) g.fillRect(GLASS_X + 150 + Math.round((GLASS_H - y) * 0.5), y, 8, 1);
-    g.fillStyle = 'rgba(13,11,10,0.34)'; g.fillRect(GLASS_X, 0, 2, GLASS_H); g.fillRect(GLASS_X, 0, GLASS_W, 2);
-    g.fillStyle = 'rgba(238,246,244,0.4)'; g.fillRect(GLASS_X, GLASS_H - 1, GLASS_W, 1); g.fillRect(GLASS_X + GLASS_W - 1, 0, 1, GLASS_H);
-    g.restore();
+    for (y = 0; y < GLASS_H; y++) { var sx = GLASS_X + 96 + Math.round((GLASS_H - y) * 0.5); if (sx + 8 <= GLASS_X + GLASS_W) g.fillRect(sx, GLASS_Y + y, 8, 1); }
+    g.fillStyle = 'rgba(13,11,10,0.30)'; g.fillRect(GLASS_X, GLASS_Y, 2, GLASS_H); g.fillRect(GLASS_X, GLASS_Y, GLASS_W, 2);
+    g.fillStyle = 'rgba(13,11,10,0.10)'; g.fillRect(GLASS_X, GLASS_Y + 2, GLASS_W, 3);
+    g.fillStyle = 'rgba(238,246,244,0.4)'; g.fillRect(GLASS_X, GB - 1, GLASS_W, 1); g.fillRect(GLASS_X + GLASS_W - 1, GLASS_Y, 1, GLASS_H);
     /* the shade under the rail */
-    Tint.rect(g, 0, 0, GLASS_X, 3, H.trimLine, 7); Tint.rect(g, GLASS_X + GLASS_W, 0, BACK_LAP, 3, H.trimLine, 7);
-    /* THE basketball on its white ring, on the bench by the wall: sunk
-       toward the white behind it, no outline. One to a lap. */
-    Tint.rect(g, 516, 213, 44, 5, H.trimLine, 6);
-    g.drawImage(HallBath.ball(H.trim, 0.5).canvas, 515, 169);
+    Tint.rect(g, 0, 0, BACK_LAP, 3, H.trimLine, 7);
     T.back = t;
+    /* THE basketball on its white ring, on the bench in front of the unit's
+       white end: sunk toward the white behind it, no outline. There is one
+       in the house: it stands at every other unit (5-1's rule). */
+    T.ball = HallBath.ball(H.trim, 0.5);
   }
 
   function bakeFloor() {
@@ -596,19 +607,23 @@ var CoatRack = (function () {
   function leanPx(lean, rows) { return lean * Math.pow(clamp(rows, 0, 140) / 100, 1.3); }
 
   function drawRoom(ctx, scroll) {
-    var off = wrap(scroll * PAR_BACK, BACK_LAP), x0, sx, w, gx;
-    /* the reflection first, into each glass on screen, at its own depth */
+    var off = wrap(scroll * PAR_BACK, BACK_LAP), lap0 = Math.floor(scroll * PAR_BACK / BACK_LAP), x0, n, gx;
+    /* the reflection first, into each glass on screen: the room across the
+       entry, sliding a little in the glass as the glass goes by (5-1's way,
+       so the oak door stands in every mirror, as it does in his) */
     for (x0 = -off; x0 < VW; x0 += BACK_LAP) {
       gx = Math.round(x0) + GLASS_X;
       var a = Math.max(0, gx), b = Math.min(VW, gx + GLASS_W);
-      while (a < b) {
-        sx = wrap(a + Math.round(scroll * PAR_REFL), REFL_LAP);
-        w = Math.min(b - a, REFL_LAP - sx);
-        ctx.drawImage(T.refl.canvas, sx, 0, w, GLASS_H, a, CEIL, w, GLASS_H);
-        a += w;
-      }
+      if (b <= a) continue;
+      var o = Math.round(clamp(98 + (gx + GLASS_W / 2 - 240) * SLIDE, 0, REFL_W - GLASS_W));
+      ctx.drawImage(T.refl.canvas, o + a - gx, 0, b - a, GLASS_H, a, CEIL + GLASS_Y, b - a, GLASS_H);
     }
     tileX(ctx, T.back.canvas, scroll * PAR_BACK, CEIL);
+    for (x0 = -off, n = lap0; x0 < VW; x0 += BACK_LAP, n++) {
+      if (n & 1) continue;
+      Tint.rect(ctx, Math.round(x0) + 3, FLOOR - 5, 44, 5, H.trimLine, 6);
+      ctx.drawImage(T.ball.canvas, Math.round(x0) + 2, FLOOR - 49);
+    }
   }
 
   function drawBackdrop(ctx, scroll, obstacles, run) {
@@ -630,16 +645,21 @@ var CoatRack = (function () {
   }
 
   /* The lid: the rail, then a hook every 22 cm - but not where a coat
-     hangs, which has its own larger hook and would crowd it. */
+     hangs, which has its own larger hook and would crowd it.
+     WHETHER A HOOK IS THERE IS A FACT ABOUT THE ROOM, so it is asked in
+     the room's own coordinates (the hook's place on the rail against the
+     coat's, both less the scroll): asked of rounded screen positions, as
+     it once was, a hook that stood right at a coat's shoulder was there
+     one frame and gone the next all the way across the screen. */
   function drawLid(ctx, scroll, obs) {
     tileX(ctx, T.lid.canvas, scroll, 0);
     var first = Math.floor(scroll / HOOK_PITCH), k, i;
     for (k = first; k * HOOK_PITCH - scroll < VW + 8; k++) {
-      var hx = Math.round(k * HOOK_PITCH - scroll) + 13, clear = true;
+      var hx = Math.round(k * HOOK_PITCH - scroll) + 13, hw = k * HOOK_PITCH + 13, clear = true;
       if (obs) for (i = 0; i < obs.length; i++) {
-        var ob = obs[i];
-        if ((ob.type === 'pillar' && hx + 12 > ob.x - 9 && hx < ob.x + 43) ||
-            (ob.type === 'boon' && !ob.warp && hx + 12 > ob.x - 12 && hx < ob.x + 12)) { clear = false; break; }
+        var ob = obs[i], ow = Math.round(ob.x + scroll);
+        if ((ob.type === 'pillar' && hw + 12 > ow - 9 && hw < ow + 43) ||
+            (ob.type === 'boon' && !ob.warp && hw + 12 > ow - 12 && hw < ow + 12)) { clear = false; break; }
       }
       if (!clear) continue;
       ctx.drawImage(T.hookSmall.canvas, hx, 0);
@@ -700,11 +720,12 @@ var CoatRack = (function () {
     drawForm(ctx, ob, x, bot);
     if (rows < 6) return;
     var ghost = ob.first && ob.ghost > 0 && ob.ghost < GHOST_T && !(ob.lump > 0);
-    /* it sways a pixel on its own, jiggles when somebody goes in or out or
-       flaps inside it, flutters in the draught, shivers while it shows the
-       ghost */
-    var sway = Math.sin(clock * 1.7 + (ob.seed || 0)) * 1.2 + (ob.sw || 0) * Math.sin(clock * 15) * 3.5 +
-               gk * Math.sin(clock * 9 + (ob.seed || 0)) * 2.5 + (ghost ? Math.sin(clock * 34) * 1.2 : 0);
+    /* A COAT NOBODY IS TOUCHING HANGS STILL. It jiggles when somebody goes
+       in or out or flaps inside it, and it flutters in the draught. (It
+       once swayed a pixel at rest and shivered while it showed the ghost:
+       drawn in slices that each round alone, a pixel of sway is not a sway
+       but its slices stepping sideways at different moments - a shimmer.) */
+    var sway = (ob.sw || 0) * Math.sin(clock * 15) * 3.5 + gk * Math.sin(clock * 9 + (ob.seed || 0)) * 2.5;
     Tint.rect(ctx, x + COAT_DX + COAT_W + Math.round(leanPx(lean, rows / 2)), CEIL, 3, rows - 5, P.void, 3);
     ctx.drawImage(T.hookBig.canvas, x + 10, 0);
     drawCoat(ctx, k, x + 17 - (SPR_W >> 1), rows, lean, sway);
@@ -728,9 +749,10 @@ var CoatRack = (function () {
       ctx.drawImage(T.eyes[danger ? 2 : bl ? 1 : 0].canvas, x + 12 + look, CEIL + c.eyeY - 2);
     }
     /* THE HOOK GLINTS as you rise toward it, in the coat or beside it:
-       the one hard thing up here saying so */
+       the one hard thing up here saying so. A steady glint: iron catches
+       the light, it does not strobe. */
     if (live && scr.py - CEIL < 46 && Math.abs(scr.px - (x + 17)) < 44) {
-      var gl = (Math.floor(clock * 14) & 1) ? '#ffffff' : P.lifePale;
+      var gl = '#ffffff';
       rect(ctx, x + 14, 1, 1, 7, gl); rect(ctx, x + 11, 4, 7, 1, gl); dot(ctx, x + 12, 2, gl); dot(ctx, x + 16, 6, gl);
     }
   }
@@ -743,24 +765,16 @@ var CoatRack = (function () {
   function kindOf(ob) { return ob.spicy ? 'warmer' : ob.whirl ? 'twirl' : 'brolly'; }
 
   function drawDrop(ctx, ob) {
-    var x = Math.round(ob.x), y = Math.round(ob.y), kind = kindOf(ob), age = ob.age || 0, pulse, i;
+    var x = Math.round(ob.x), y = Math.round(ob.y), kind = kindOf(ob), age = ob.age || 0;
+    /* A GIFT GLOWS, AND THE LIGHT IS THE ROOM'S: the engine lays the house's
+       gift glow (and the heat's three sparks) behind both gifts in here
+       (HALLBATH.giftGlow), so this file draws only the things themselves.
+       An umbrella is a hazard and has never had any light on it. */
     if (kind === 'warmer') {
-      pulse = 0.72 + 0.28 * Math.sin(age * 2.6);
-      glow(ctx, x, y, Math.round(16 + pulse * 6),
-           'rgba(' + FX.glowCore + ',' + (0.50 * pulse).toFixed(3) + ')',
-           'rgba(' + FX.glowEdge + ',' + (0.24 * pulse).toFixed(3) + ')', 'rgba(184,77,18,0)');
-      for (i = 0; i < 3; i++) {
-        var hk = wrap(age * 0.7 + i * 0.41, 1), fy = y - 9 - Math.round(hk * 7);
-        if (fy >= CEIL) dot(ctx, x - 4 + Math.round(Math.sin(age * 2 + i) * 4), fy, i % 2 ? FX.hotHi : FX.hot);
-      }
       blitBelowCeil(ctx, T.warmer.canvas, x - 6, y - 7);
       return;
     }
     if (kind === 'twirl') {
-      pulse = 0.72 + 0.28 * Math.sin(age * 3.1);
-      glow(ctx, x, y, Math.round(16 + pulse * 5),
-           'rgba(230,179,255,' + (0.46 * pulse).toFixed(3) + ')',
-           'rgba(176,97,240,' + (0.22 * pulse).toFixed(3) + ')', 'rgba(90,42,140,0)');
       var f = T.twirl[Math.floor(wrap(age * 9, 4))];
       blitBelowCeil(ctx, f.canvas, x - 12, y - 9);
       return;
@@ -921,14 +935,15 @@ var CoatRack = (function () {
     ink: '#3a2412',
     halo: { colour: '#f6f1e2', pad: 3, strength: 5 },
     back: function (ctx, S) {
-      var x = S.x, w = S.w, i, cap = S.top + Math.round(S.lane * 0.55);
+      var x = S.x, w = S.w, i, cap = S.top + Math.round(S.lane * 0.62);
       /* the bay's own wall: greige over the white wainscot, the bench's back board */
       rect(ctx, x, S.y, w, S.h, H.wall);
       for (i = S.top; i < cap; i++) rect(ctx, x, i, w, 1, mix(H.wallLit, H.wall, (i - S.top) / Math.max(1, cap - S.top)));
       rect(ctx, x, cap, w, S.floor - cap, H.trim); rect(ctx, x, cap, w, 1, H.trimLine);
       /* the mirror under the rail, going by at the backdrop's depth: white
          boards, the cool glass, the oak door in it with its three lites */
-      var lap = Math.round(w * 1.9), mw = Math.round(w * 0.62), mh = Math.round(S.lane * 0.43);
+      var lap = Math.round(w * 1.9), mw = Math.round(w * 0.62), mh = Math.round(S.lane * 0.84);
+      var my = S.top + Math.max(1, Math.round(S.lane * 0.065));              /* his whole mirror: a hand under the hooks to a hand over the bench */
       var mx = x + Math.round(w * 0.5) - Math.round(wrap(S.s * 0.5, lap));
       for (i = 0; i < 2; i++, mx += lap) {
         var a = Math.max(x, mx), b = Math.min(x + w, mx + mw);
@@ -936,13 +951,13 @@ var CoatRack = (function () {
         rect(ctx, a, S.top, b - a, S.floor - S.top, H.trim);
         var ga = Math.max(x, mx + 2), gb = Math.min(x + w, mx + mw - 3);
         if (gb > ga) {
-          rect(ctx, ga, S.top, gb - ga, mh, '#93a5a3');
+          rect(ctx, ga, my, gb - ga, mh, '#a3b3b1');
           var da = Math.max(ga, mx + Math.round(mw * 0.42)), db = Math.min(gb, mx + Math.round(mw * 0.72));
           if (db > da) {
-            rect(ctx, da, S.top, db - da, mh, '#a48a68');
-            for (var li = 0; li < 3; li++) rect(ctx, da + 1, S.top + 1 + Math.round(li * mh / 3), Math.max(0, db - da - 2), Math.max(1, Math.round(mh / 3) - 2), '#566266');
+            rect(ctx, da, my, db - da, mh, '#b09a7c');
+            for (var li = 0; li < 4; li++) rect(ctx, da + 1, my + 1 + Math.round((li + 0.3) * mh / 4.3), Math.max(0, db - da - 2), Math.max(1, Math.round(mh / 4.3) - 2), '#75868a');
           }
-          Tint.rect(ctx, ga, S.top, gb - ga, 1, P.void, 5);
+          Tint.rect(ctx, ga, my, gb - ga, 1, P.void, 5);
         }
       }
       /* SOMEBODY IS ALREADY IN ONE: a whole coat on the rail behind the
@@ -1072,7 +1087,7 @@ var CoatRack = (function () {
   function makeDrop(x, spicy, fall, run, want) {
     return { type: 'drop', x: x, y: CEIL + 4, vy: fall, w: 10, spicy: !!spicy, gold: false, broken: 0,
              st: 0, t: 0, openT: 0, sp: rand(0, TAU), spin: 0, spinRate: 0,
-             placed: false, tw: 0,
+             placed: false, tw: 0, girth: false, lx: x,
              landCry: spicy ? 'pat' : 'rack.fold',
              burst: spicy ? [P.warmLit, P.warm] : [P.brollyRib, P.brolly], splat: SPLAT_TIME };
   }
@@ -1152,14 +1167,32 @@ var CoatRack = (function () {
     }
     if (!(ob.st > 0)) {
       ob.t += dt; ob.vy += SHUT_G * dt; ob.y += ob.vy * dt;
-      if (ob.t >= SHUT_T) { ob.st = 1; ob.openT = 0; ob.vy = Math.min(ob.vy, 90); if (L && !L.cry) L.cry = 'rack.pop'; }
+      if (ob.t >= SHUT_T) {
+        ob.st = 1; ob.openT = 0; ob.vy = Math.min(ob.vy, 90); if (L && !L.cry) L.cry = 'rack.pop';
+        /* AN OPEN UMBRELLA IS NOT A POINT. Saddam's tail and Pickle's face
+           both reach for a drop's (x, y), and an open canopy's rim is 20 px
+           from its own: it touched him before the tail could find it, and
+           the push on it was never more than half strength. `girth` has the
+           engine measure to its boxes instead, so it is flicked and shoved
+           exactly as any drop is. Shut, it is small, and stays a point. */
+        ob.girth = !ob.whirl && !ob.spicy;
+      }
     } else {
+      /* AN OPEN UMBRELLA IS A SAIL. `lx` is where this step left it, so
+         whatever it has moved by since - less the room's own scroll, which
+         the engine has just taken off it - is somebody's shove: Pickle's face. A thing this wide and
+         this slow is in his way for two seconds, and a shove that sends a
+         falling crumb wide of him only leans on it; so the canopy takes the
+         shove as the wind it is and is carried SAIL times further. */
+      var shove = ob.openT > 0 ? ob.x - ob.lx + ((run && run.speed) || 0) * dt : 0;
+      if (shove > 0.01 || shove < -0.01) ob.x += shove * KNOB.sail;
       ob.openT += dt;
       ob.vy = approach(ob.vy, CHUTE_V - (CHUTE_V + GUST_RISE) * gk, 260 * dt);
       ob.y += ob.vy * dt;
       ob.x += (Math.cos(ob.sp) * SWAY_A * SWAY_W - GUST_SLIDE * gk) * dt;
       /* the lid is iron: an umbrella lifted into it stops there */
       if (ob.y < CEIL + 9) { ob.y = CEIL + 9; if (ob.vy < 0) ob.vy = 0; }
+      ob.lx = ob.x;
     }
     return ob.y >= FLOOR - BROLLY_FOOT;
   }
@@ -1324,7 +1357,7 @@ var CoatRack = (function () {
     makePillar: makePillar, makeSpikes: makeSpikes, makeDrop: makeDrop,
     makeLitter: makeLitter, makeBoon: makeBoon,
     rectsFor: rectsFor, stepDrop: stepDrop, stepWorld: stepWorld, stepScreen: stepScreen,
-    force: force, tally: tally
+    force: force, tally: tally, KNOB: KNOB
   };
 })();
 

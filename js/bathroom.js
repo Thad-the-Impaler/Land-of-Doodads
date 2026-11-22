@@ -1835,8 +1835,9 @@ var Bathroom = (function () {
   function drawDrop(ctx, ob) {
     var x = Math.round(ob.x), y = Math.round(ob.y), g = giftOf(ob), a0 = ctx.globalAlpha, i, age = ob.age || 0;
     if (x < -30 || x > VW + 30) return;
+    /* the four gifts wear no light of their own: the room's gifts are lit
+       by the engine (HALLBATH.giftGlow), and a halo here would double it */
     if (g === 'hot') {
-      if (y > CEIL + 8) glow(ctx, x, y, 17, 'rgba(255,224,138,0.55)', 'rgba(240,114,44,0.22)', 'rgba(240,114,44,0)');
       HallBath.blitBelowCeil(ctx, T.hotTowel.canvas, x - 9, y - 6);
       for (i = 0; i < 3; i++) {                      /* it steams */
         var u = wrap(age * 1.3 + i / 3, 1);
@@ -1845,13 +1846,10 @@ var Bathroom = (function () {
       }
       ctx.globalAlpha = a0;
     } else if (g === 'gold') {
-      if (y > CEIL + 8 && y < FLOOR) glow(ctx, x, y, 15, 'rgba(255,240,160,0.55)', 'rgba(242,194,48,0.22)', 'rgba(242,194,48,0)');
       if (y < FLOOR + 8) ctx.drawImage(T.bubble.canvas, x - 7 + Math.round(Math.sin(age * 6) * 1), y - 7);
     } else if (g === 'sour') {
-      if (y > CEIL + 8) glow(ctx, x, y, 14, 'rgba(200,240,138,0.5)', 'rgba(143,214,90,0.2)', 'rgba(143,214,90,0)');
       HallBath.blitBelowCeil(ctx, T.sliver.canvas, x - 7, y - 4);
     } else if (g === 'spin') {
-      if (y > CEIL + 8) glow(ctx, x, y, 15, 'rgba(201,168,242,0.5)', 'rgba(154,106,214,0.2)', 'rgba(154,106,214,0)');
       /* it unspools as it comes down: the paper trails up behind it */
       var len = Math.min(34, y - CEIL - 8);
       for (i = 0; i < len; i++) rect(ctx, x + 4 + Math.round(Math.sin(i * 0.33 - age * 9) * (1 + i * 0.09)), y - 6 - i, 2, 1, i & 4 ? P.spinLit : P.paper);
@@ -2440,7 +2438,7 @@ var Bathroom = (function () {
 
   return {
     P: P, FX: FX, WARN: WARN, PREVIEW: PREVIEW, COVER: COVER, TUNE: TUNE, tiles: T,
-    CEIL: CEIL, FLOOR: FLOOR, CEIL_KILLS: false, END_MIN: END_MIN,
+    CEIL: CEIL, FLOOR: FLOOR, CEIL_KILLS: true, END_MIN: END_MIN,
     DROP_GRAV: DROP_GRAV, SPLAT_TIME: SPLAT_TIME, BOON_NAME: BOON_NAME, GOLD_NAME: GOLD_NAME, GOLD_GIFT: true,
     build: build,
     drawBackdrop: drawBackdrop, drawMenuBackdrop: drawMenuBackdrop,

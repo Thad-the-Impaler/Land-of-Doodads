@@ -10,22 +10,23 @@
    ON AIR door, the print, two more doors, the open end - and then it is
    the same hall again. And again.
 
-   THE FLOOR IS THE CEILING. This bay publishes WRAP: there is no floor
-   and no lid. Fall through the oak boards and you come down out of the
-   top of the same hallway; the two edge bands are the same slab of
-   house drawn twice (boards, joists, drywall, crown), so the top of the
-   screen is visibly the floor of the hall again. Nothing at the edges
-   can hurt, ever. What can:
+   THE FLOOR IS THE CEILING - FOR EVERYTHING BUT YOU. The two edge bands
+   are the same slab of house drawn twice (boards, joists, drywall,
+   crown), so the top of the screen is visibly the floor of the hall
+   again, and a loose thing that falls through the oak comes down out of
+   the crown of the same hallway. The doodad does not (WRAP_PLAYER:
+   false, since 2026-11-21: "veto the wrap-around thing ... only for the
+   player"). To him this is a room like any other: the boards kill, the
+   lid kills, and both wear the dark line everything that hits in here
+   wears. What else can hurt:
 
      PLANKS   a column of wainscot under a strip of door, the usual way.
-     SEAM DOORS (from 8)  one white door leaf hanging in the middle of
-              the lane. The way past is under it or over it, which are
-              the same place. From 16 they DRIFT down as they come, the
-              two openings trading size; from 24 the planks drift too.
-              The drift is a function of where the thing IS on screen
-              (never of a clock), so it is the same door at the same
-              place for everybody, rewinds for free, and has nothing a
-              wobbling frame rate can shake.
+     THE DRIFT (from 8)  one plank in four slides as it comes, its doorway
+              going up or down the wall; from 16 one in two; from 24 all
+              of them, gently. The drift is a function of where the thing
+              IS on screen (never of a clock), so it is the same doorway
+              at the same place for everybody, rewinds for free, and has
+              nothing a wobbling frame rate can shake.
      LOOSE THINGS (from 6)  the yellow ball and the black rubber door
               wedge that really lie on that floor. They fall through it
               and come down again, lap after lap, until they scroll away.
@@ -97,11 +98,9 @@ var Hallway = (function () {
 
   /* WARN: two lines, 26 characters at most. `drop` is the engine's; the
      rest are said from stepWorld the first time each thing acts. */
-  var WARN = { hall:  ['NO FLOOR',            'NO CEILING EITHER'],
-               drop:  ['▼ LOOSE THINGS ▼',    'THEY COME ROUND AGAIN'],
-               door:  ['▼ DOOR ▲',            'UNDER. OR OVER. SAME THING'],
-               drift: ['▼ THE DOORS DRIFT ▼', 'THE OPENINGS TRADE SIZES'],
-               all:   ['EVERYTHING DRIFTS',   'IT IS STILL THE HALLWAY'] };
+  var WARN = { drop:  ['▼ LOOSE THINGS ▼',      'THEY COME ROUND AGAIN'],
+               drift: ['▼ THE DOORWAYS DRIFT ▲', 'THEY DO NOT STAY PUT'],
+               all:   ['EVERYTHING DRIFTS',     'IT IS STILL THE HALLWAY'] };
 
   var PREVIEW = { back: P.wall, backAlt: P.wallShade, seam: P.wainLine,
                   beam: P.white, beamDark: P.outline, beamLight: '#ffffff',
@@ -112,17 +111,16 @@ var Hallway = (function () {
   var BOON_NAME = 'AIR PLANT', GOLD_NAME = 'BRASS';
 
   /* ---- THE LADDER (pace) ---------------------------------------------- */
-  var SEAM_AT = 8;          /* the first seam door, and one plank in four after it          */
-  var DRIFT_AT = 16;        /* one in two, and seam doors drift                              */
-  var ALL_AT = 24;          /* ordinary planks drift too                                     */
-  var SEAM_P = [0.25, 0.5]; /* odds per plank before and after DRIFT_AT                      */
+  var DRIFT_AT = 8;         /* the first drifting plank, and one plank in four after it     */
+  var HALF_AT = 16;         /* one in two                                                    */
+  var ALL_AT = 24;          /* every plank drifts                                            */
+  var DRIFT_P = [0.25, 0.5];/* odds per plank before and after HALF_AT                       */
   var LOOK = 2;             /* a plank is made about two planks before it is flown           */
-  var SEAM_SLOPE = 0.12;    /* px of drift per px scrolled: 18 px/s at a room speed of 150  */
-  var PLANK_SLOPE = 0.06;   /* 9 px/s likewise                                               */
+  var SOME_SLOPE = 0.08;    /* a chosen plank, px of drift per px scrolled: 12 px/s at 150
+                               (measured: 0.10 clips the pilot half as often again)          */
+  var PLANK_SLOPE = 0.06;   /* every plank from ALL_AT: 9 px/s likewise                      */
   var DRIFT_X = 160;        /* a drifting thing is exactly where it was rolled at this x     */
-  var OPEN_MIN = 34, OPEN_MAX = 70;   /* a seam door's two openings, each                    */
   var WALK = 52;            /* the most a gap centre moves between neighbours (the house's)  */
-  var STUB = 22;            /* the least plank left at either end beside a seam door         */
   var HUM_AT = 30;          /* past this, once, one door opens on somewhere else             */
   var LAP_MAX = 4, LAP_VMAX = 250, GIFT_VMAX = 170;
   var GOLD_P = 0.035;       /* the brass holder's own roll (no tune.goldChance)              */
@@ -681,8 +679,11 @@ var Hallway = (function () {
   function disc(c, cx, cy, rows, col) { for (var i = 0; i < rows.length; i++) rect(c, cx - rows[i], cy - ((rows.length - 1) >> 1) + i, rows[i] * 2 + 1, 1, col); }
   function bakeBall() {
     return sprite(13, 13, function (c) {
-      disc(c, 6, 6, [2, 4, 5, 6, 6, 6, 6, 6, 6, 6, 5, 4, 2], '#3a2e08'); disc(c, 6, 6, [2, 3, 4, 5, 5, 5, 5, 5, 4, 3, 2], P.ball);
-      rect(c, 7, 7, 3, 3, P.ballShade); rect(c, 5, 9, 4, 1, P.ballShade); rect(c, 3, 3, 3, 2, P.ballHi); dot(c, 3, 5, P.ballHi);
+      disc(c, 6, 6, [2, 4, 5, 6, 6, 6, 6, 6, 6, 6, 5, 4, 2], '#241c04'); disc(c, 6, 6, [2, 3, 4, 5, 5, 5, 5, 5, 4, 3, 2], P.ball);
+      /* a solid rubber ball, heavy: its lower half in shade, a hard dark
+         edge, one small glint. His yellow, kept. */
+      disc(c, 6, 8, [3, 5, 5, 4, 3], P.ballShade); rect(c, 9, 4, 2, 4, P.ballShade); rect(c, 4, 10, 5, 1, '#8a6e12'); rect(c, 8, 8, 2, 2, '#8a6e12');
+      rect(c, 3, 3, 2, 1, P.ballHi); dot(c, 3, 4, P.ballHi);
     });
   }
   /* the rubber wedge, tumbling: eight frames turned at bake time */
@@ -695,6 +696,34 @@ var Hallway = (function () {
     for (var f = 0; f < 8; f++) {
       var t = makeCanvas(21, 21);
       t.ctx.translate(10.5, 10.5); t.ctx.rotate(f * TAU / 8); t.ctx.drawImage(base.canvas, -10.5, -10.5);
+      out.push(t);
+    }
+    return out;
+  }
+  /* A LIME (a crow's gift, or the dice's): a whole one, lying on its side,
+     with the nub of its stem. Its own shape, because the yellow ball
+     gone green was still the ball. */
+  function bakeLime() {
+    return sprite(13, 11, function (c) {
+      disc(c, 6, 5, [2, 4, 5, 6, 6, 6, 6, 6, 5, 4, 2], '#1f4a16'); disc(c, 6, 5, [2, 4, 5, 5, 5, 5, 5, 4, 2], '#5fc23e');
+      rect(c, 0, 4, 1, 3, '#1f4a16'); rect(c, 12, 5, 1, 1, '#1f4a16');                      /* the two ends: stem nub and tip */
+      rect(c, 3, 2, 4, 1, '#b9ee8a'); rect(c, 2, 3, 2, 2, '#9be06a'); rect(c, 7, 7, 3, 1, '#3f9a2c'); rect(c, 5, 8, 4, 1, '#3f9a2c');
+    });
+  }
+  /* THE ROCKER SWITCH off the wall by the ON AIR door (Hallway_2): its
+     white plate, tumbling end over end. The spin - it used to be the
+     black wedge again under a halo, which was the hazard with a light
+     on. Pale where both loose things are not. Eight frames turned at
+     bake time. */
+  function bakePlate() {
+    var out = [], base = sprite(19, 19, function (c) {
+      rect(c, 4, 2, 11, 15, P.outline); rect(c, 5, 3, 9, 13, '#ffffff'); rect(c, 13, 4, 1, 12, P.whiteShade); rect(c, 5, 15, 9, 1, P.whiteShade);
+      rect(c, 7, 5, 5, 9, P.whiteLine); rect(c, 8, 6, 3, 7, P.white); rect(c, 8, 6, 3, 3, '#ffffff'); rect(c, 8, 12, 3, 1, P.whiteShade);
+      dot(c, 9, 4, P.whiteLine); dot(c, 9, 14, P.whiteLine);                                  /* its two screws */
+    });
+    for (var f = 0; f < 8; f++) {
+      var t = makeCanvas(19, 19);
+      t.ctx.translate(9.5, 9.5); t.ctx.rotate(f * TAU / 8); t.ctx.drawImage(base.canvas, -9.5, -9.5);
       out.push(t);
     }
     return out;
@@ -733,6 +762,7 @@ var Hallway = (function () {
     T.closet = bakeCloset(80); T.kitchen = bakeKitchen();
     T.wainCol = bakeWainCol(); T.doorCol = bakeDoorCol(); T.capRail = bakeCapRail(); T.capDoor = bakeCapDoor();
     T.ball = bakeBall(); T.wedge = bakeWedge(); T.airPlant = bakeAirPlant();
+    T.lime = bakeLime(); T.plate = bakePlate();
     T.brass = bakeHolder(true);
   }
 
@@ -845,48 +875,32 @@ var Hallway = (function () {
   }
 
   /* THE TWO BANDS. Rows 0..1 are the foot of the baseboard of the hall
-     above; rows 264..269 the top of the wall of the hall below. */
-  function ripple(ctx, y) {
-    var L = seen.run && seen.run.ledger;
-    if (!L || !(L.ripT > 0)) return;
-    var k = 1 - L.ripT / 0.45, d = Math.round(6 + k * 46), w = Math.max(2, Math.round(10 * (1 - k))), x = Math.round(L.ripX);
-    rect(ctx, x - d - w, y, w, 1, '#ffffff'); rect(ctx, x + d, y, w, 1, '#ffffff');
-    if (k < 0.4) rect(ctx, x - d, y, d * 2, 1, P.oakHi);
-  }
+     above; rows 264..269 the top of the wall of the hall below.
+     BOTH EDGES KILL (2026-11-21), and say so the way everything that hits
+     in here says it: the dark line a plank is drawn inside. Two rows of
+     it under the crown, with the crown's own shade on the paint below;
+     one along the lip of the boards. The slab itself is not touched - it
+     is still the same 22 rows twice. */
   function drawCeiling(ctx, scroll) {
     rect(ctx, 0, 0, VW, 2, P.wainShade); rect(ctx, 0, 0, VW, 1, P.wain);
     tileX(ctx, T.slab.canvas, scroll, 2);
-    ripple(ctx, 2); ripple(ctx, 21);
+    rect(ctx, 0, CEIL - 2, VW, 2, P.outline);
+    Tint.rect(ctx, 0, CEIL, VW, 1, P.void, 4); Tint.rect(ctx, 0, CEIL + 1, VW, 2, P.void, 2);
   }
   function drawFloor(ctx, scroll) {
     tileX(ctx, T.slab.canvas, scroll, FLOOR);
+    rect(ctx, 0, FLOOR, VW, 1, P.outline);
     rect(ctx, 0, FLOOR + SLAB_H, VW, VH - FLOOR - SLAB_H, P.wallLit);
-    ripple(ctx, FLOOR); ripple(ctx, FLOOR + 19);
-    /* whatever is going through the boards is in front of them */
-    var obs = seen.obstacles;
-    if (obs) for (var i = 0; i < obs.length; i++) {
-      var ob = obs[i];
-      if (ob.type === 'pillar' && ob.seam) drawSeamDoor(ctx, ob, true);
-    }
   }
 
   /* ================================================== THE PLANKS */
 
-  /* THE ONE GEOMETRY, read by the draw and the boxes alike, live.
-     An ordinary plank: its gap's top row (the engine's gapY, plus the
-     drift once planks drift, held off both ends).
-     A seam door: the row its leaf starts at and how long it is. The
-     engine's gapY/gapH on a seam door are its WIDER opening (so NERVE, the
-     aura and the wave have a real gap to read) - the one under it if
-     `low`, else the one over it - and `up` is the other opening's height. The leaf lives on the ring: y0 is in EDGE..EDGE+RING. */
+  /* THE ONE GEOMETRY, read by the draw and the boxes alike, live: a
+     plank's gap's top row - the engine's gapY, plus the drift if it
+     drifts, held off both ends. */
   function driftOf(ob) { return ob.sl ? Math.round(ob.sl * (DRIFT_X - ob.x)) : 0; }
   function gapTop(ob) {
     return clamp(ob.gapY + driftOf(ob), CEIL + 12, Math.max(CEIL + 12, FLOOR - 12 - ob.gapH));
-  }
-  function leafLen(ob) { return Math.max(20, LANE - (ob.gapH + ob.up)); }
-  function leafTop(ob) {
-    var top = ob.low ? ob.gapY - leafLen(ob) : ob.gapY + ob.gapH;
-    return EDGE + wrap(top + driftOf(ob) - EDGE, RING);
   }
 
   function columnDown(ctx, tile, x, y, h) {                   /* tiled down from y */
@@ -917,56 +931,24 @@ var Hallway = (function () {
     }
   }
 
-  /* one leaf, x..x+34 by y..y+len, wherever on the ring it has got to */
-  function paintSeamLeaf(ctx, x, y, len) {
-    rect(ctx, x, y, 34, len, P.white);
-    var n = 5, st = 6, ph = (len - st * (n + 1)) / n, i;
-    for (i = 0; i < n; i++) {
-      var py = Math.round(y + st + i * (ph + st)), pb = Math.round(y + st + i * (ph + st) + ph);
-      rect(ctx, x + 6, py, 22, pb - py, P.whiteShade);
-      rect(ctx, x + 7, py + 1, 20, pb - py - 2, '#e9e6da');
-      rect(ctx, x + 6, py, 22, 1, P.whiteLine); rect(ctx, x + 6, py, 1, pb - py, P.whiteLine);
-    }
-    rect(ctx, x, y, 34, 1, P.outline); rect(ctx, x, y + len - 1, 34, 1, P.outline);
-    rect(ctx, x, y, 1, len, P.outline); rect(ctx, x + 33, y, 1, len, P.outline);
-    /* the black lever, and three hinges on the far edge */
-    var ly = y + Math.round(len * 0.56);
-    rect(ctx, x + 2, ly - 2, 4, 5, P.iron); rect(ctx, x - 5, ly, 9, 2, P.iron); rect(ctx, x - 5, ly + 1, 2, 2, P.iron); dot(ctx, x + 3, ly - 1, P.ironSheen);
-    for (i = 0; i < 3; i++) rect(ctx, x + 33, y + 8 + Math.round(i * (len - 22) / 2), 2, 6, P.iron);
-  }
-  /* A seam door is drawn at every place the ring puts it on the screen.
-     `front` is the pass made after the floor band, for the part of it
-     going through the boards. */
-  function drawSeamDoor(ctx, ob, front) {
-    var x = Math.round(ob.x);
-    if (x > VW + 60 || x + 40 < 0) return;
-    var y0 = leafTop(ob), len = leafLen(ob), k;
-    for (k = -1; k <= 1; k++) {
-      var y = y0 + k * RING;
-      if (y + len <= 0 || y >= VH) continue;
-      if (front) { if (y + len > FLOOR) paintSeamLeaf(ctx, x, y, len); continue; }
-      /* its soft shadow on the wall behind, a little down and across */
-      Tint.rect(ctx, x + 5, Math.max(CEIL, y + 6), 34, Math.min(FLOOR, y + 6 + len) - Math.max(CEIL, y + 6), P.void, 5);
-      paintSeamLeaf(ctx, x, y, len);
-    }
-    if (!front && ob.first) {
-      /* the first one of a run says how: chalked beside it, down and up */
-      var ga = ctx.globalAlpha, cx0 = x - 28, i2;
-      ctx.globalAlpha = ga * 0.85;
-      for (i2 = 0; i2 < 5; i2++) { rect(ctx, cx0 - 4 + i2, FLOOR - 12 + i2, 9 - i2 * 2, 1, P.chalk); rect(ctx, cx0 - 4 + i2, CEIL + 11 - i2, 9 - i2 * 2, 1, P.chalk); }
-      for (i2 = 0; i2 < 5; i2++) { rect(ctx, cx0, FLOOR - 16 - i2 * 5, 1, 3, P.chalk); rect(ctx, cx0, CEIL + 13 + i2 * 5, 1, 3, P.chalk); }
-      ctx.globalAlpha = ga * 0.5;
-      rect(ctx, cx0 - 6, FLOOR - 13, 1, 1, P.chalk); rect(ctx, cx0 + 6, FLOOR - 9, 2, 1, P.chalk); rect(ctx, cx0 - 5, CEIL + 13, 2, 1, P.chalk);
-      ctx.globalAlpha = ga;
-    }
+  /* the first drifting plank of a run says which way it is going: chalked
+     in the air before its doorway, an arrow down or up */
+  function drawChalk(ctx, x, mid, down) {
+    var ga = ctx.globalAlpha, cx0 = x - 28, d = down ? 1 : -1, tip = mid + d * 16, i;
+    ctx.globalAlpha = ga * 0.85;
+    for (i = 0; i < 5; i++) rect(ctx, cx0 - 4 + i, tip - d * (4 - i), 9 - i * 2, 1, P.chalk);
+    for (i = 0; i < 5; i++) rect(ctx, cx0, tip - d * (8 + i * 5) - (down ? 2 : 0), 1, 3, P.chalk);
+    ctx.globalAlpha = ga * 0.5;
+    rect(ctx, cx0 - 6, tip - d * 5, 1, 1, P.chalk); rect(ctx, cx0 + 6, tip - d * 2, 2, 1, P.chalk);
+    ctx.globalAlpha = ga;
   }
 
   function drawPillar(ctx, ob) {
-    if (ob.seam) { drawSeamDoor(ctx, ob, false); return; }
     var x = Math.round(ob.x);
     if (x > VW + 8 || x + 42 < 0) return;
     var top = gapTop(ob);
     drawPlank(ctx, x, top, top + ob.gapH);
+    if (ob.first) drawChalk(ctx, x, top + (ob.gapH >> 1), ob.sl > 0);
   }
 
   /* ================================================== LOOSE THINGS */
@@ -978,57 +960,54 @@ var Hallway = (function () {
     return ob.kind === 1 ? 'wedge' : 'ball';
   }
   var BOX = { ball: [-5, -5, 11, 11], wedge: [-7, -5, 14, 10], thermo: [-6, -6, 12, 12], brass: [-6, -11, 12, 22],
-              lime: [-5, -5, 10, 10], spin: [-6, -5, 12, 10] };
+              lime: [-6, -4, 12, 9], spin: [-6, -6, 12, 12] };
 
   function paintDrop(ctx, ob, x, y) {
-    var kind = kindOf(ob), age = ob.age || 0, pulse = 0.72 + 0.28 * Math.sin(age * 2.6), f;
+    var kind = kindOf(ob), age = ob.age || 0, f;
     if (kind === 'ball' || kind === 'wedge') {
       /* its trail says how many times it has been round: longer every lap */
       var tl = 6 + 5 * (ob.laps || 0);
-      Tint.rect(ctx, x - 1, y - 6 - tl, 3, tl, kind === 'ball' ? P.ballHi : P.void, 5); Tint.rect(ctx, x, y - 6 - tl - 4, 1, 4, kind === 'ball' ? P.ballHi : P.void, 3);
+      /* (a dark streak for both: the ball's used to be pale, and a pale light
+         over a bright round thing is how a gift looks) */
+      Tint.rect(ctx, x - 1, y - 6 - tl, 3, tl, P.void, 5); Tint.rect(ctx, x, y - 6 - tl - 4, 1, 4, P.void, 3);
       if (kind === 'ball') ctx.drawImage(T.ball.canvas, x - 6, y - 6);
       else { f = T.wedge[Math.floor(wrap(ob.spin || 0, TAU) / TAU * 8) % 8]; ctx.drawImage(f.canvas, x - 10, y - 10); }
       return;
     }
-    if (kind === 'thermo') {
-      glow(ctx, x, y, Math.round(16 + pulse * 6), 'rgba(' + FX.glowCore + ',' + (0.5 * pulse).toFixed(3) + ')',
-           'rgba(' + FX.glowEdge + ',' + (0.24 * pulse).toFixed(3) + ')', 'rgba(184,77,18,0)');
-      ctx.drawImage(T.thermoHot.canvas, x - 7, y - 7);
-      return;
-    }
+    /* THE GIFTS wear no light of their own: the room's gifts are lit by
+       the engine (HALLBATH.giftGlow), one look for each kind, and a second
+       halo here would double it. A hazard never glows. */
+    if (kind === 'thermo') { ctx.drawImage(T.thermoHot.canvas, x - 7, y - 7); return; }
     if (kind === 'brass') {
-      glow(ctx, x, y, Math.round(15 + pulse * 4), 'rgba(242,207,106,' + (0.45 * pulse).toFixed(3) + ')',
-           'rgba(224,176,74,' + (0.2 * pulse).toFixed(3) + ')', 'rgba(224,176,74,0)');
       ctx.drawImage(T.brass.canvas, x - 6, y - 12);
       dot(ctx, x - 8 + Math.round(4 * Math.sin(age * 3)), y - 10, P.brassHi); dot(ctx, x + 8, y + Math.round(6 * Math.sin(age * 2.2)), '#ffffff');
       return;
     }
-    if (kind === 'lime') {
-      /* a crow's gift, here: the ball gone green and sharp */
-      glow(ctx, x, y, Math.round(14 + pulse * 4), 'rgba(242,214,110,' + (0.42 * pulse).toFixed(3) + ')',
-           'rgba(150,200,90,' + (0.2 * pulse).toFixed(3) + ')', 'rgba(60,120,40,0)');
-      ctx.drawImage(T.ball.canvas, x - 6, y - 6); Tint.rect(ctx, x - 4, y - 4, 9, 9, '#5fd04a', 7);
-      return;
-    }
-    glow(ctx, x, y, Math.round(16 + pulse * 5), 'rgba(230,179,255,' + (0.46 * pulse).toFixed(3) + ')',
-         'rgba(176,97,240,' + (0.22 * pulse).toFixed(3) + ')', 'rgba(90,42,140,0)');
-    f = T.wedge[Math.floor(wrap((ob.spin || 0) * 2, TAU) / TAU * 8) % 8]; ctx.drawImage(f.canvas, x - 10, y - 10);
+    if (kind === 'lime') { ctx.drawImage(T.lime.canvas, x - 6, y - 5); return; }
+    f = T.plate[Math.floor(wrap(ob.spin || 0, TAU) / TAU * 8) % 8]; ctx.drawImage(f.canvas, x - 9, y - 9);
   }
-  /* a loose thing is drawn wherever the ring puts it: going out through
-     the boards it is already coming in through the crown */
+  /* A loose thing is drawn wherever the ring puts it: going out through
+     the boards it is already coming in through the crown. Only if it IS
+     coming in, though: on its last lap there is no second one of it, and
+     a thing only just let go has not been through the floor yet. */
+  function lapsLeft(ob) { return (ob.laps || 0) < (ob.spicy || ob.gold || ob.sour || ob.whirl ? 1 : LAP_MAX); }
+  function farY(ob, y) {
+    if (y > FLOOR - 40) return lapsLeft(ob) ? y - RING : null;
+    if (y < CEIL + 40) return (ob.laps || 0) > 0 ? y + RING : null;
+    return null;
+  }
   function drawDrop(ctx, ob) {
-    var x = Math.round(ob.x), y = Math.round(ob.y);
+    var x = Math.round(ob.x), y = Math.round(ob.y), fy = farY(ob, y);
     if (x < -30 || x > VW + 30) return;
     paintDrop(ctx, ob, x, y);
-    if (y > FLOOR - 40) paintDrop(ctx, ob, x, y - RING);
-    else if (y < CEIL + 40) paintDrop(ctx, ob, x, y + RING);
+    if (fy !== null) paintDrop(ctx, ob, x, fy);
   }
   /* after the floor band: the part of it that is in the boards */
   function drawDropSpot(ctx, ob) {
-    var x = Math.round(ob.x), y = Math.round(ob.y);
+    var x = Math.round(ob.x), y = Math.round(ob.y), fy;
     if (x < -30 || x > VW + 30) return;
     if (y > FLOOR - 40) paintDrop(ctx, ob, x, y);
-    else if (y < CEIL + 40) paintDrop(ctx, ob, x, y + RING);
+    else if ((fy = farY(ob, y)) !== null) paintDrop(ctx, ob, x, fy);
   }
   function drawDropSplat(ctx, ob) { }                         /* nothing lands in here: there is nothing to land on */
 
@@ -1076,79 +1055,51 @@ var Hallway = (function () {
     if (!run || state === 'dead') return;
     var L = run.ledger, s = run.scroll || 0;
     /* while the other door is open the counter has nothing to say */
-    var say = L && L.humT > 0 ? '0 FT' : L && L.fallN >= 4 && L.fallT > 0 ? L.fallN + ' FLOORS DOWN' : L && L.stillT > 0 ? 'STILL THE HALLWAY' : walked(s);
+    var say = L && L.humT > 0 ? '0 FT' : L && L.stillT > 0 ? 'STILL THE HALLWAY' : walked(s);
     Font.draw(ctx, say, VW - 8, CEIL + 6, { scale: 1, colour: P.wallLit, align: 'right', outline: P.outline });
   }
 
-  /* THE CALM HALL, for a menu: the wall as it is, the bands, and one door
-     hanging where a door should not be. */
+  /* THE CALM HALL, for a menu: the wall as it is, and the two bands. */
   function drawMenuBackdrop(ctx, scroll) {
     seen.obstacles = null; seen.run = null;
     drawWall(ctx, scroll, null);
     if (HallBath.warmLight) HallBath.warmLight(ctx, 1);
     drawCeiling(ctx, scroll);
-    var sx = Math.round(wrap(210 - scroll, 640) - 80);
-    if (sx > -50 && sx < VW + 10) drawSeamDoor(ctx, { x: sx, gapY: FLOOR - 52, gapH: 52, up: 44, low: true, sl: 0, first: false }, false);
     drawFloor(ctx, scroll);
   }
 
   /* ================================================== MAKERS */
   var tallyN = {};
   function resetTally() {
-    tallyN.planks = 0; tallyN.seamDoors = 0; tallyN.drifting = 0; tallyN.plankDrift = 0;
-    tallyN.wraps = 0; tallyN.drops = 0; tallyN.doorsOpened = 0; tallyN.hum = 0;
-    tallyN.seamPassed = 0; tallyN.time = 0;
+    tallyN.planks = 0; tallyN.drifting = 0; tallyN.plankDrift = 0;
+    tallyN.drops = 0; tallyN.doorsOpened = 0; tallyN.hum = 0; tallyN.time = 0;
   }
   resetTally();
   var forced = null;
 
-  /* THE WALK OF THE GAPS IS THIS BAY'S OWN. The engine hands over a gapY
-     from its own walk; in here a gap may also be the seam, and the plank
-     either side of a seam door is brought toward an edge so the way from
-     gap to gap, measured round the ring, stays short. `gc` is the last
-     gap's centre (lane rows); `side` is which edge the last seam door's
-     wide opening was on (+1 floor, -1 lid, 0 not a seam door). */
+  /* THE WALK OF THE GAPS IS THIS BAY'S OWN (the house's walk, on the
+     bay's own ledger: `gc` is the last gap's centre), and so is THE
+     DRIFT. From DRIFT_AT one plank in four is chosen to slide, from
+     HALF_AT one in two, and the first of a run is always chosen and wears
+     the chalk. A chosen plank goes toward the roomier side of the lane, so
+     it is never one the clamp is holding still. From ALL_AT the ones not
+     chosen drift too, gently, turn and turn about. */
   function makePillar(x, gapY, gapH, run) {
     var L = run && run.ledger, score = run ? (run.score || 0) : 0;
     gapH = Math.round(gapH); gapY = Math.round(gapY);
-    if (!L) return { type: 'pillar', x: x, w: 34, gapY: gapY, gapH: gapH, seam: false, up: 0, low: false, sl: 0, first: false, n: 0, scored: false };
-    var n = (L.pn = (L.pn || 0) + 1);
-    if (L.gc === undefined) { L.gc = gapY + gapH / 2; L.side = 0; L.nextSeam = false; L.seamRun = 0; L.seamEver = false; }
-    var seam = L.nextSeam, at = score + LOOK;
-    /* is the one AFTER this a seam door? Decided now, so this one can lean toward it. */
-    var p = at + 1 >= DRIFT_AT ? SEAM_P[1] : at + 1 >= SEAM_AT ? SEAM_P[0] : 0;
-    var next = p > 0 && (!L.seamEver && !seam ? true : chance(p));
-    if (seam && (at < DRIFT_AT || L.seamRun >= 1)) next = false;   /* never three running, never two before the drift */
-    if (forced === 'seam') { next = !seam; }
-    L.nextSeam = next;
-    var lo = CEIL + STUB + gapH / 2, hi = FLOOR - STUB - gapH / 2, ob;
+    if (!L) return { type: 'pillar', x: x, w: 34, gapY: gapY, gapH: gapH, sl: 0, first: false, all: false, n: 0, scored: false };
+    var n = (L.pn = (L.pn || 0) + 1), at = score + LOOK;
+    if (L.gc === undefined) { L.gc = gapY + gapH / 2; L.driftEver = false; }
     tallyN.planks++;
-    if (seam) {
-      /* the wide opening on the side the last gap was nearer */
-      var side = L.side !== 0 ? L.side : (L.gc > (CEIL + FLOOR) / 2 ? 1 : -1);
-      var wide = clamp(randInt(Math.ceil(gapH / 2), gapH - OPEN_MIN), OPEN_MIN, OPEN_MAX);
-      var narrow = Math.max(OPEN_MIN, gapH - wide);
-      var lower = side > 0 ? wide : narrow, upper = side > 0 ? narrow : wide;
-      ob = { type: 'pillar', x: x, w: 34, gapY: side > 0 ? FLOOR - lower : CEIL, gapH: wide, seam: true, up: narrow, low: side > 0,
-             sl: at >= DRIFT_AT ? SEAM_SLOPE : 0, first: !L.seamEver, n: n, scored: false };
-      L.seamEver = true; L.seamRun = (L.seamRun || 0) + 1; L.side = side;
-      L.gc = side > 0 ? FLOOR - lower / 2 : CEIL + upper / 2;
-      tallyN.seamDoors++; if (ob.sl) tallyN.drifting++;
-      return ob;
-    }
-    var c;
-    if (L.side !== 0) {
-      /* out of a seam door: the next gap is by an edge, more often the one its wide opening was on */
-      c = (chance(0.65) ? L.side : -L.side) > 0 ? hi - rand(0, 26) : lo + rand(0, 26);
-    } else {
-      c = clamp(L.gc + rand(-WALK, WALK), CEIL + 34 + gapH / 2, FLOOR - 34 - gapH / 2);
-      if (next) c = c > (CEIL + FLOOR) / 2 ? Math.min(hi, Math.max(c, hi - 30) ) : Math.max(lo, Math.min(c, lo + 30));
-    }
-    L.side = 0; L.seamRun = 0; L.gc = c;
-    var sl = at >= ALL_AT && !next ? (n % 2 ? PLANK_SLOPE : -PLANK_SLOPE) : 0;
-    if (sl) tallyN.plankDrift++;
-    return { type: 'pillar', x: x, w: 34, gapY: Math.round(c - gapH / 2), gapH: gapH, seam: false, up: 0, low: false,
-             sl: sl, first: false, n: n, scored: false };
+    var c = clamp(L.gc + rand(-WALK, WALK), CEIL + 34 + gapH / 2, FLOOR - 34 - gapH / 2);
+    L.gc = c;
+    var sl = 0, first = false;
+    if (at >= DRIFT_AT && (!L.driftEver || chance(at >= HALF_AT ? DRIFT_P[1] : DRIFT_P[0]))) {
+      sl = c > (CEIL + FLOOR) / 2 ? -SOME_SLOPE : SOME_SLOPE;
+      first = !L.driftEver; L.driftEver = true; tallyN.drifting++;
+    } else if (at >= ALL_AT) { sl = n % 2 ? PLANK_SLOPE : -PLANK_SLOPE; tallyN.plankDrift++; }
+    return { type: 'pillar', x: x, w: 34, gapY: Math.round(c - gapH / 2), gapH: gapH,
+             sl: sl, first: first, all: at >= ALL_AT, n: n, scored: false };
   }
 
   /* no spikes in here: the gate is shut in the tune, and the maker answers with nothing */
@@ -1184,15 +1135,16 @@ var Hallway = (function () {
      module state, writes only the drop and one ledger slot. A loose thing
      falls at DROP_GRAV to a top speed of 250 and, through the boards,
      comes in at the crown a lap older; a gift at 170 comes round once.
-     Out of laps, it is simply gone at the boards (never "landed": there
-     is nothing to land on). */
+     Out of laps, it goes on down through the boards and out of the bottom
+     of the screen before it is gone: never "landed" (there is nothing
+     it stops on) and never plucked off the front of the band. */
   function stepDrop(ob, dt, obstacles, run) {
     var gift = ob.spicy || ob.gold || ob.sour || ob.whirl;
     ob.vy = Math.min(ob.vy + DROP_GRAV * dt, gift ? GIFT_VMAX : LAP_VMAX);
     ob.y += ob.vy * dt;
     ob.spin += ob.spinRate * dt;
     if (ob.y > FLOOR + HR) {
-      if (ob.laps >= (gift ? 1 : LAP_MAX)) { ob.gone = true; return false; }
+      if (ob.laps >= (gift ? 1 : LAP_MAX)) { if (ob.y > VH + 14) ob.gone = true; return false; }
       ob.y -= RING; ob.laps++;
       var L = run && run.ledger;
       if (L && !gift && ob.x > 0 && ob.x < VW && !L.cry) L.cry = 'hall.lap' + Math.min(4, ob.laps);
@@ -1207,32 +1159,17 @@ var Hallway = (function () {
     var L = run.ledger, i, ob;
     if (!L) return;
     if (!L.hallInit) {
-      L.hallInit = true; L.py0 = run.py; L.ripT = 0; L.ripX = 0; L.wo0 = wallOff(run.scroll);
-      L.saidHall = false; L.saidDoor = false; L.saidDrift = false; L.saidAll = false; L.stillT = 0; L.lap0 = 0;
+      L.hallInit = true; L.wo0 = wallOff(run.scroll);
+      L.saidDrift = false; L.saidAll = false; L.stillT = 0; L.lap0 = 0;
     }
     tallyN.time += dt;
     var score = run.score || 0;
-    if (!L.saidHall && run.time > 0.5) { L.saidHall = true; L.warn = 'hall'; }
-
-    /* THE WRAP: he was at one edge and is at the other. The whup, and a
-       ripple along both bands from where he went through. */
-    if (Math.abs(run.py - L.py0) > RING / 2) {
-      L.ripT = 0.45; L.ripX = run.px; tallyN.wraps++;
-      /* falls taken one after another are counted; a climb back through the lid starts over */
-      if (run.py < L.py0) { L.fallN = (L.fallN || 0) + 1; L.fallT = 2.4; } else L.fallN = 0;
-      if (!L.cry) L.cry = 'hall.wrap';
-    }
-    L.py0 = run.py;
-    if (L.ripT > 0) L.ripT = Math.max(0, L.ripT - dt);
-
     /* the planks: the banners, the first time each thing is on its way */
     for (i = 0; i < obstacles.length; i++) {
       ob = obstacles[i];
       if (ob.type !== 'pillar' || ob.x > VW - 30) continue;
-      if (ob.seam && !L.saidDoor) { L.saidDoor = true; L.warn = 'door'; }
-      else if (ob.seam && ob.sl && !L.saidDrift && L.saidDoor) { L.saidDrift = true; L.warn = 'drift'; }
-      else if (!ob.seam && ob.sl && !L.saidAll) { L.saidAll = true; L.warn = 'all'; }
-      if (ob.seam && ob.scored && !ob.counted) { ob.counted = true; tallyN.seamPassed++; }
+      if (ob.sl && !L.saidDrift) { L.saidDrift = true; L.warn = 'drift'; }
+      else if (ob.all && L.saidDrift && !L.saidAll) { L.saidAll = true; L.warn = 'all'; }
     }
 
     /* THE DOORS ALONG THE WALL: the latch as each one opens, the click as
@@ -1263,22 +1200,15 @@ var Hallway = (function () {
     L.wo0 = wo;
     if (L.stillT > 0) L.stillT = Math.max(0, L.stillT - dt);
     if (L.humT > 0) L.humT = Math.max(0, L.humT - dt);
-    if (L.fallT > 0) { L.fallT = Math.max(0, L.fallT - dt); if (L.fallT === 0) L.fallN = 0; }
   }
 
   /* ================================================== THE BOXES
 
-     Every lethal pixel has a box and nothing harmless has one. The engine
-     does not wrap boxes, so a leaf or a loose thing that straddles the
-     seam publishes itself a ring away as well. */
+     Every lethal pixel has a box and nothing harmless has one. A loose
+     thing has ONE box, where it is: the copy of it a ring away is only
+     ever inside a band, where nobody who stays in the lane can be. */
   function rectsFor(ob, out) {
     if (ob.type === 'pillar') {
-      if (ob.seam) {
-        var y0 = leafTop(ob), len = leafLen(ob);
-        out.push([ob.x, y0, 34, len]);
-        if (y0 + len > FLOOR - 2 * HR) out.push([ob.x, y0 - RING, 34, len]);
-        return out;
-      }
       var top = gapTop(ob), bot = top + ob.gapH, topH = top - 9 - CEIL;
       if (topH > 0) out.push([ob.x, CEIL, 34, topH]);
       out.push([ob.x - 4, top - 9, 42, 9]);
@@ -1288,8 +1218,6 @@ var Hallway = (function () {
       if (ob.broken > 0) return out;
       var b = BOX[kindOf(ob)], x = Math.round(ob.x), y = Math.round(ob.y);
       out.push([x + b[0], y + b[1], b[2], b[3]]);
-      if (y > FLOOR - 40) out.push([x + b[0], y - RING + b[1], b[2], b[3]]);
-      else if (y < CEIL + 40) out.push([x + b[0], y + RING + b[1], b[2], b[3]]);
     } else if (ob.type === 'boon') {
       if (!ob.taken) out.push([ob.x + ob.dx - 7, ob.y + ob.dy + boonBob(ob) - 7, 14, 14]);
     }
@@ -1337,22 +1265,10 @@ var Hallway = (function () {
         var tr = Math.max(2, Math.round(11 * k)); cl(fx - Math.round(40 * k), fy + Math.round(18 * k), tr, tr, P.thermo);
       }
     },
-    /* two columns in three are planks: a strip of door over a pier of
-       wainscot. The third is a seam door: a leaf hanging clear of the lid
-       with nothing under it at all, and the doodad goes under. */
+    /* a plank: a strip of door over a pier of wainscot */
     pillar: function (ctx, x, y, w, h, end, p, S) {
       if (h <= 0) return;
-      var ch = Math.max(2, Math.round(9 * S.k)), ov = Math.max(1, Math.round(4 * S.k)), seam = wrap(p.i, 3) === 2, ry;
-      if (seam) {
-        if (end === 'bottom') return;
-        var drop = Math.round(S.lane * 0.14), ly = y + Math.min(drop, Math.max(0, h - 8)), lh = y + h - ly;
-        Tint.rect(ctx, x + 2, ly + 2, w, lh, P.void, 3);
-        rect(ctx, x, ly, w, lh, P.outline); rect(ctx, x + 1, ly + 1, w - 2, lh - 2, P.white);
-        var st = Math.max(2, Math.round(6 * S.k)), ph = (lh - st * 6) / 5;
-        for (var j = 0; j < 5; j++) rect(ctx, x + 3, Math.round(ly + st + j * (ph + st)), w - 6, Math.max(1, Math.round(ph)), P.whiteShade);
-        rect(ctx, x - 2, ly + Math.round(lh * 0.56), 4, 1, P.iron);
-        return;
-      }
+      var ch = Math.max(2, Math.round(9 * S.k)), ov = Math.max(1, Math.round(4 * S.k)), ry;
       Tint.rect(ctx, x + w, y, ov, h, P.void, 3);
       rect(ctx, x, y, w, h, P.outline); rect(ctx, x + 1, y, w - 2, h, P.white);
       var pp = Math.max(4, Math.round((end === 'top' ? 35 : 60) * S.k));
@@ -1390,11 +1306,10 @@ var Hallway = (function () {
   }
 
   /* ================================================== THE TUNE
-     5-3: strange but gentle (0.85 K). No edge can kill, so the doors and
-     the loose things are the whole test. */
+     5-3: strange but gentle (0.85 K). */
   var TUNE = {
     speedStart: 114, speedMax: 176, speedRamp: 0.85,      /* MASTER's 114 -> 176 */
-    gapStart: 106, gapMin: 80, gapRamp: 0.31,             /* 106 -> 80: there is no killing lid */
+    gapStart: 106, gapMin: 82, gapRamp: 0.31,             /* 106 -> 82: the house's floor for a gap under a lid that kills */
     spacingStart: 230, spacingMin: 188, spacingRamp: 0.44,
     gapDrift: WALK,                                       /* unused by this bay's own walk; kept honest */
     spikeScore: 1e9, spikeChance: 0, spikeChanceMax: 0,   /* no spikes */
@@ -1408,7 +1323,7 @@ var Hallway = (function () {
 
   return {
     P: P, FX: FX, WARN: WARN, PREVIEW: PREVIEW, COVER: COVER, tiles: T, TUNE: TUNE,
-    CEIL: CEIL, FLOOR: FLOOR, CEIL_KILLS: false, WRAP: true, END_MIN: HallBath.END_MIN,
+    CEIL: CEIL, FLOOR: FLOOR, CEIL_KILLS: true, WRAP: true, WRAP_PLAYER: false, END_MIN: HallBath.END_MIN,
     DROP_GRAV: DROP_GRAV, SPLAT_TIME: SPLAT_TIME, BOON_NAME: BOON_NAME, GOLD_NAME: GOLD_NAME, GOLD_GIFT: true,
     build: build,
     drawBackdrop: drawBackdrop, drawMenuBackdrop: drawMenuBackdrop,
@@ -1417,18 +1332,13 @@ var Hallway = (function () {
     makePillar: makePillar, makeSpikes: makeSpikes, makeDrop: makeDrop, makeLitter: makeLitter, makeBoon: makeBoon,
     stepDrop: stepDrop, stepWorld: stepWorld, rectsFor: rectsFor,
     /* for the headless checks */
-    tally: tally, force: force, geo: { gapTop: gapTop, leafTop: leafTop, leafLen: leafLen }, RING: RING
+    tally: tally, force: force, geo: { gapTop: gapTop }, RING: RING
   };
 })();
 
 /* ---- the bay's own sounds (played only through the ledger) */
 (function () {
   if (!window.Audio3 || !Audio3.define) return;
-  /* the wrap: a soft whup run backwards - the air closing behind him */
-  Audio3.define('hall.wrap', function () {
-    Audio3.noise({ freq: 500, dur: 0.16, vol: 0.10, q: 0.8, attack: 0.12 });
-    Audio3.tone({ from: 150, to: 330, dur: 0.14, type: 'sine', vol: 0.12, attack: 0.09 });
-  });
   /* a loose thing coming round: the same knock, a semitone lower each lap */
   [1, 2, 3, 4].forEach(function (n) {
     var f = 392 * Math.pow(2, -(n - 1) / 12);
