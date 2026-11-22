@@ -421,13 +421,13 @@ var Closet = (function () {
     rect(c, UX + 44, TY - 20, 1, 5, P.black);
     /* the bag in foil */
     oval(c, UX + 60, TY - 5, 5, 5, P.foil); rect(c, UX + 57, TY - 8, 3, 2, '#ffffff'); rect(c, UX + 62, TY - 4, 2, 2, mix(P.foil, P.black, 0.3));
-    /* the boxed set, re-lettered */
-    boxed(c, UX + 52, TY - 34, 44, 26, '#5b5f73', '#3d4050');
+    /* the boxed set, re-lettered (50 wide, so its name has room) */
+    boxed(c, UX + 52, TY - 34, 50, 26, '#5b5f73', '#3d4050');
     oval(c, UX + 66, TY - 22, 7, 6, '#9aa66a'); rect(c, UX + 64, TY - 24, 3, 3, '#f0a030');
     pline(c, UX + 72, TY - 22, UX + 88, TY - 28, 1, '#9aa66a'); pline(c, UX + 72, TY - 20, UX + 90, TY - 16, 1, '#9aa66a');
     rect(c, UX + 53, TY - 33, 9, 5, P.enamel);
-    rect(c, UX + 53, TY - 18, 42, 9, P.black);
-    Font.draw(c, 'DOOBRIX', UX + 74, TY - 17, { scale: 1, colour: P.gold, align: 'center' });
+    rect(c, UX + 53, TY - 18, 48, 9, P.black);
+    Font.draw(c, 'DOODBRIK', UX + 77, TY - 17, { scale: 1, colour: P.gold, align: 'center' });
     /* the brick puzzle in its black tray, leaning on the box */
     boxed(c, UX + 58, TY - 7, 32, 7, P.black, P.blackLit);
     var PZ = [P.puzB, P.puzY, P.puzR, P.puzR, P.puzY, P.puzB];

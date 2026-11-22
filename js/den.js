@@ -319,7 +319,7 @@ var Den = (function () {
     Font.draw(c, 'MARBLE RUN', B.x + 34, by0 - 10, { scale: 1, colour: '#2a2630' });
     rect(c, B.x + 26, by0 - 23, 66, 11, '#f7f5f0'); rect(c, B.x + 26, by0 - 23, 66, 1, '#ffffff'); rect(c, B.x + 26, by0 - 13, 66, 1, '#b9b6ae');
     /* the maker's name is nobody's: where else would a doodad race marbles */
-    Font.draw(c, 'DOODADROME', B.x + 30, by0 - 21, { scale: 1, colour: '#c8452a' });
+    Font.draw(c, 'DOOD GEO', B.x + 30, by0 - 21, { scale: 1, colour: '#c8452a' });
     /* the yellow loader: blue beam arm up, black wheels */
     var lx = B.x + 108;
     rect(c, lx, by0 - 9, 14, 6, R.yellow); rect(c, lx, by0 - 9, 14, 1, '#fff0a0'); rect(c, lx + 1, by0 - 4, 5, 4, '#1c1a20'); rect(c, lx + 9, by0 - 4, 5, 4, '#1c1a20');

@@ -207,14 +207,14 @@ var HallCloset = (function () {
   /* THE SMALL PRINT: a 3 x 5 alphabet for a spine or a pouch. No maker's
      name is written anywhere in here: the pouch says what it is, and the
      few packages big enough to carry a word carry the game's own nonsense
-     (DOODOX, FABULOODAD, OOPSDAD...), each one once. Most packaging in a
+     (DOODOX, DOODADOSO, FLAPPY!...), each one once. Most packaging in a
      closet, seen from the doorway, is blocks of colour - and so it is here. */
   var F3 = { A: '010101111101101', B: '110101110101110', C: '011100100100011', D: '110101101101110', E: '111100110100111',
              F: '111100110100100', G: '011100101101011', H: '101101111101101', I: '111010010010111', J: '001001001101010',
              K: '101101110101101', L: '100100100100111', M: '101111111101101', N: '110101101101101', O: '010101101101010',
              P: '110101110100100', Q: '010101101110011', R: '110101110101101', S: '011100010001110', T: '111010010010010',
              U: '101101101101111', V: '101101101101010', W: '101101111111101', X: '101101010101101', Y: '101101010010010',
-             Z: '111001010100111' };
+             Z: '111001010100111', '!': '010010010000010' };
   function text3(c, str, x, y, col, down) {
     c.fillStyle = col;
     for (var i = 0; i < str.length; i++) {
@@ -563,7 +563,7 @@ var HallCloset = (function () {
     R(g, x + 6, f - 34, 7, 4, P.white); R(g, x + 12, f - 34, 5, 2, P.white); R(g, x + 16, f - 34, 2, 4, P.white);
     R(g, x + 2, f - 30, 16, 3, '#8a6aa8'); R(g, x, f - 27, 20, 27, '#5b2f7a'); R(g, x + 18, f - 27, 2, 27, '#40205a');
     R(g, x + 1, f - 26, 1, 23, '#9a78b8'); R(g, x + 2, f - 25, 16, 3, P.yellow); R(g, x + 2, f - 22, 16, 19, '#b79ad0');
-    text3(g, 'FABU', x + 3, f - 21, '#40205a'); text3(g, 'LOO', x + 5, f - 15, '#40205a'); text3(g, 'DAD', x + 5, f - 9, '#40205a');
+    text3(g, 'DOO', x + 5, f - 21, '#40205a'); text3(g, 'DAD', x + 5, f - 15, '#40205a'); text3(g, 'OSO', x + 5, f - 9, '#40205a');
     jugS(g, 117, f, 23, 32, '#d6dacb', '#aeb3a2', P.white, '#f0e9c0', P.red); R(g, 122, f - 9, 8, 2, '#4f9a4a');
     jugS(g, 145, f, 22, 30, '#6aa6dc', '#3f7fc4', P.white, '#274f9a', '#dfe9f6');
     /* the water bottles in their wrap */
@@ -888,7 +888,7 @@ var HallCloset = (function () {
      their top (the cap end), the hanging ones from their bottom. The caps
      are the Coop's, 42 x 9. */
   var COL_H = 224;
-  var GAME_NAMES = ['OOPSDAD', 'DADZEE', 'BLOKDAD', 'GO DAD'];
+  var GAME_NAMES = ['FLAPPY!', 'DADZEE', 'DOODUS', 'GO DAD'];
   /* where a standing stack starts in its column, a whole number of boxes
      down, so that no two stacks in a row show the same boxes: off fields
      the stack was born with (never the gap, which Alpha moves) */
@@ -916,7 +916,7 @@ var HallCloset = (function () {
         var dk = i % 2 === 0, ink = dk ? '#1c3c74' : '#2a57a0';
         R(c, 1, y + 1, 32, 26, dk ? '#2a57a0' : '#3f7cc8'); R(c, 31, y + 1, 2, 26, ink); R(c, 1, y + 1, 32, 1, dk ? P.blueLit : '#7fb0ec');
         R(c, 1, y + 4, 32, 8, P.white);
-        if (i % 5 === 0) text3(c, 'DOODBAGS', 2, y + 6, ink);
+        if (i % 5 === 0) text3(c, 'DOODLAND', 2, y + 6, ink);
         else { R(c, 4, y + 6, 14, 2, ink); R(c, 4, y + 9, 9, 1, ink); R(c, 24, y + 6, 5, 4, P.red); }
         if (dk) lump(c, 9, y + 26, 16, 11, P.black, '#111114', P.blackLit);
         else { R(c, 5, y + 15, 24, 9, '#e8793a'); R(c, 8, y + 17, 18, 5, P.white); }
@@ -1013,7 +1013,7 @@ var HallCloset = (function () {
        the one under it so there is very little dark between them */
     /* ONE game in the whole heap has its name showing, and it is the
        right one: the first red box of the top course */
-    var oops = flat(0, 44, 'OOPSDAD'), said = false;
+    var oops = flat(0, 44, 'FLAPPY!'), said = false;
     for (i = 0; i < 5; i++) {
       x = -((r() * 30) | 0);
       while (x < JW) {

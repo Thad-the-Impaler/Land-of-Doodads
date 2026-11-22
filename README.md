@@ -595,8 +595,8 @@ round.
 shelved as the real one is - the top shelf, five deep white shelves under it,
 the boxes of bags on the floor, the mop standing at one end and the vacuum at
 the other - and nothing in it is anybody's real brand: the bleach is DOODOX,
-the purple cleaner FABULOODAD, the paper towels DADSORB, and the games are
-DOODOPOLY, OOPSDAD, DADZEE, BLOKDAD and GO DAD. From **9**,
+the purple cleaner DOODADOSO, the boxes of bags DOODLAND, the paper towels
+DADSORB, and the games are DOODOPOLY, FLAPPY!, DADZEE, DOODUS and GO DAD. From **9**,
 every ten to twelve seconds, the top shelf lets go: it creaks, things peek
 over the edge and wobble, the lid goes red everywhere but one slot, and that
 slot - 62 pixels of it, then 58 - is a lit column with chevrons marching down
