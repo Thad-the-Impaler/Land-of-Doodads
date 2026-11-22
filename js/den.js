@@ -5,7 +5,7 @@
    darkest bay of the room: the linen lamp glowing on the pine bench, the
    LED wire stapled along the bed's rail overhead, and everything else -
    the yellow bin of bricks, the air purifier, the cardboard, the black
-   totes, the white teddy - half seen in whatever colour the wire is.
+   totes, the blue donkey - half seen in whatever colour the wire is.
 
    AND SOMEBODY HAS BUILT THE MARBLE RUN ALL THE WAY THROUGH IT.
 
@@ -15,8 +15,8 @@
    a convoy, evenly spaced, toward you.
      - THE CHUTE IS ONLY A TRACK. It is dim, see-through, has no box, and
        you fly straight through it.
-     - THE MARBLES ARE THE TRAFFIC. Bright, round, glowing, and each one
-       is a hit. You cross between them.
+     - THE MARBLES ARE THE TRAFFIC. Bright, round, hard-edged, and each
+       one is a hit. You cross between them. NOTHING THAT HITS GLOWS.
      - THE ROOM'S RULE: a marble the colour of the light is not there.
        (So is a stack of YELLOW bins, under yellow light.) Clear marbles
        and steel ones are always there.
@@ -40,9 +40,13 @@
    All of the light is the room's (js/lab.js, Lab.led). THE WIRE IS THE
    LID AND IT KILLS. The floor is the striped duvet and it kills.
 
-   Gifts: the heat is the FIREBALL (a red-hot marble with a flame in
-   it), the spin a purple SWIRL marble, the +5 the gold-glitter SHOOTER,
-   the spare life the white TEDDY. No sour here. A gift is never a ghost.
+   Gifts: the heat is the FIREBALL (a red-hot marble with its flame
+   standing off it), the spin a purple SWIRL whose arms leave the glass,
+   the +5 the gold SHOOTER throwing four rays, the spare life the blue
+   DONKEY. No sour here. A gift is never a ghost. A GIFT GLOWS (the
+   house's gift glow, drawn by the engine for the whole room) AND IS
+   NEVER A PLAIN DISC; the traffic is always a plain disc, and never
+   glows.
 
    Same discipline as every other level file: everything is baked once
    in build(); nothing in a draw rolls a die or moves a clock.
@@ -74,7 +78,7 @@ var Den = (function () {
     gold: '#f6c63a', goldHi: '#fff3b0', goldDeep: '#a8761a',
     fire: '#ff3b1e', fireHi: '#ffe08a', fireDeep: '#8a1208',
     swirl: '#a05aff', swirlHi: '#e9d8ff', swirlDeep: '#4a1f9a',
-    teddy: '#f1eee6', teddyShade: '#c9c4b8', teddyDeep: '#8f8a80',
+    donkey: '#2f6fe0', donkeyLit: '#7ab0ff', donkeyDeep: '#163a94',
     lifeJade: '#5fae9a', lifePale: '#93d8bd'
   };
 
@@ -104,7 +108,7 @@ var Den = (function () {
                   spike: R.red, spikeHi: '#ffb0b0', air: '#ffe2a8', gloom: P.void };
 
   var END_MIN = Lab.END_MIN, CEIL_KILLS = Lab.CEIL_KILLS;
-  var BOON_NAME = 'TEDDY', GOLD_NAME = 'SHOOTER';
+  var BOON_NAME = 'DONKEY', GOLD_NAME = 'SHOOTER';
   var DROP_GRAV = 190, SPLAT_TIME = 1.6;
 
   /* THE TUNE. Kitchen-level (MASTER section 5: 1.0 K). The spacing is
@@ -136,6 +140,8 @@ var Den = (function () {
   var JUMP_RUN = 48, JUMP_H = 13;   /* the ski-jump's hop: this far, this high              */
   var HOLD = 6;                /* s the wire holds a colour                                 */
   var GOLD_P = 0.03;
+  var NEAR = 24;               /* px, heart to heart: a marble that passes this close is a near miss */
+  var TOK_NEAR = 170, TOK_REST = 2.5;   /* a bin knocks only this close ahead of you (px), and this seldom (s) */
   /* marble colours: an index, so it is a number on the obstacle (Buster) */
   var NAMES = ['', 'red', 'yellow', 'green', 'blue', 'clear', 'steel'];
   var MHEX = ['', R.red, R.yellow, R.green, R.blue, '#dff3ff', P.steel];
@@ -175,7 +181,7 @@ var Den = (function () {
                             cardboard, books, air purifier, the yellow
                             bin, THE BENCH and everything on it, the
                             bed's stair box
-       two NEAR things (0.85) the black totes of bricks, the toy horse
+       two NEAR things (0.85) the black totes of bricks, the toy donkey
 
      THE DEN IS DARK. The furniture is baked once for every colour the
      wire can be - dimmed, and taken part of the way to a dark tone of
@@ -311,9 +317,9 @@ var Den = (function () {
     /* THE MARBLE RUN, in its two white boxes, one askew on the other */
     rect(c, B.x + 30, by0 - 12, 70, 12, '#f1efe9'); rect(c, B.x + 30, by0 - 12, 70, 1, '#ffffff'); rect(c, B.x + 98, by0 - 12, 2, 12, '#c4c2ba'); rect(c, B.x + 30, by0 - 1, 70, 1, '#a9a69e');
     Font.draw(c, 'MARBLE RUN', B.x + 34, by0 - 10, { scale: 1, colour: '#2a2630' });
-    rect(c, B.x + 26, by0 - 23, 62, 11, '#f7f5f0'); rect(c, B.x + 26, by0 - 23, 62, 1, '#ffffff'); rect(c, B.x + 26, by0 - 13, 62, 1, '#b9b6ae');
-    rect(c, B.x + 28, by0 - 21, 9, 7, '#2a2630'); rect(c, B.x + 30, by0 - 19, 2, 2, '#f7f5f0'); rect(c, B.x + 33, by0 - 18, 2, 2, '#f7f5f0');
-    Font.draw(c, 'DOODADS', B.x + 41, by0 - 21, { scale: 1, colour: '#c8452a' });
+    rect(c, B.x + 26, by0 - 23, 66, 11, '#f7f5f0'); rect(c, B.x + 26, by0 - 23, 66, 1, '#ffffff'); rect(c, B.x + 26, by0 - 13, 66, 1, '#b9b6ae');
+    /* the maker's name is nobody's: where else would a doodad race marbles */
+    Font.draw(c, 'DOODADROME', B.x + 30, by0 - 21, { scale: 1, colour: '#c8452a' });
     /* the yellow loader: blue beam arm up, black wheels */
     var lx = B.x + 108;
     rect(c, lx, by0 - 9, 14, 6, R.yellow); rect(c, lx, by0 - 9, 14, 1, '#fff0a0'); rect(c, lx + 1, by0 - 4, 5, 4, '#1c1a20'); rect(c, lx + 9, by0 - 4, 5, 4, '#1c1a20');
@@ -353,18 +359,6 @@ var Den = (function () {
     for (y = 0; y < 12; y++) rect(c, sx + 60 - Math.round(y * 0.5), by0 - 34 + y, 28, 1, '#c21a22');
     /* small builds standing in the scatter */
     Lab.brick(c, B.x + 124, by0 - 30, 12, 8, R.blue, 2); Lab.brick(c, sx + 118, by0 - 8, 10, 6, R.green, 2);
-    /* THE WHITE TEDDY at the end of the bench: round, big-eyed, like the plush upstairs */
-    var tx = B.x + B.w - 40, ty = by0;
-    function oval(cx, cy, rx, ry, col) { for (var yy = -ry; yy <= ry; yy++) { var ww = Math.round(rx * Math.sqrt(Math.max(0, 1 - yy * yy / (ry * ry + 0.01)))); rect(c, cx - ww, cy + yy, ww * 2 + 1, 1, col); } }
-    oval(tx + 9, ty - 4, 6, 4, P.teddyShade); oval(tx + 29, ty - 4, 6, 4, P.teddyShade);
-    oval(tx + 19, ty - 12, 14, 12, P.teddy); oval(tx + 19, ty - 9, 8, 8, '#ffffff');
-    oval(tx + 5, ty - 14, 4, 6, P.teddy); oval(tx + 33, ty - 14, 4, 6, P.teddy);
-    oval(tx + 9, ty - 37, 4, 4, P.teddy); oval(tx + 29, ty - 37, 4, 4, P.teddy); oval(tx + 9, ty - 37, 2, 2, '#f0b8c0'); oval(tx + 29, ty - 37, 2, 2, '#f0b8c0');
-    oval(tx + 19, ty - 29, 12, 10, P.teddy); oval(tx + 19, ty - 25, 5, 4, '#ffffff');
-    oval(tx + 13, ty - 31, 2, 3, '#16121c'); oval(tx + 25, ty - 31, 2, 3, '#16121c'); dot(c, tx + 12, ty - 33, '#ffffff'); dot(c, tx + 24, ty - 33, '#ffffff');
-    rect(c, tx + 18, ty - 27, 3, 2, '#3a2a30'); dot(c, tx + 19, ty - 24, '#3a2a30');
-    rect(c, tx + 8, ty - 1, 24, 1, P.teddyDeep);
-
     /* THE BED'S STAIR BOX: white, a tread and a riser, slats up its side to the rail */
     var qx = 584, qw = 88;
     rect(c, qx, D - 118, qw, 118, R.white); rect(c, qx, D - 118, qw, 1, '#ffffff'); rect(c, qx, D - 118, 2, 118, '#ffffff');
@@ -433,10 +427,11 @@ var Den = (function () {
     rect(c, 96, 0, 14, 6, '#f2b81e'); rect(c, 96, 0, 14, 1, '#ffe08a');
     T.totes = lights(tt, 0.4);
     T.totesViv = led.vivid(tt, 0.5);
-    /* the toy horse, head and ears over the duvet: blue plastic, a yellow mane */
-    var hh = grid(['....b.b.......', '...bBbBb......', '...bBBBb......', '..ybBBBBbb....', '.yybBBBBBBbb..', '.yybBwkBBBBBb.', '.yybBBBBBBBBBb', '.yybBBBBBBBkBb',
-                   '..ybBBBBBBBBb.', '..ybBBBBbbbb..', '..ybBBBBb.....', '.yybBBBBb.....', '.yybBBBBb.....', '..bBBBBBb.....', '..bBBBBBBb....', '..bBBBBBBb....'],
-                  { b: '#1650b8', B: '#3a8fff', w: '#ffffff', k: '#12203f', y: '#ffd21f' });
+    /* the toy donkey, head and ears over the duvet: plain blue rubber
+       (IMG_0718). No mane: it has none. */
+    var hh = grid(['....b.b.......', '...bBbBb......', '...bBBBb......', '...bBBBBbb....', '...bBBBBBBbb..', '...bBwkBBBBBb.', '...bBBBBBBBBBb', '...bBBBBBBBkBb',
+                   '...bBBBBBBBBb.', '...bBBBBbbbb..', '...bBBBBb.....', '...bBBBBb.....', '...bBBBBb.....', '..bBBBBBb.....', '..bBBBBBBb....', '..bBBBBBBb....'],
+                  { b: '#1650b8', B: '#3a8fff', w: '#ffffff', k: '#12203f' });
     var big = makeCanvas(28, 32);
     big.ctx.imageSmoothingEnabled = false; big.ctx.drawImage(hh.canvas, 0, 0, 28, 32);
     T.horse = lights(big);
@@ -625,30 +620,41 @@ var Den = (function () {
     }
     return out;
   }
-  /* a gift marble: 11 px, a white keyline, four frames */
-  function bakeGift(base, deep, hi, paint) {
+  /* A GIFT: the 11 px marble in its white keyline, four frames - and
+     something standing OFF the glass, so that it is never the plain disc
+     the traffic is (`extra` paints it, round the marble's heart at 8,12
+     of a 17 x 21 tile). */
+  var GIFT_CX = 8, GIFT_CY = 12;
+  function bakeGift(base, deep, hi, paint, extra) {
     var out = [];
     for (var f = 0; f < 4; f++) {
       var t = makeCanvas(11, 11), c = t.ctx;
       disc(c, DISC11, deep, 0); disc(c, DISC11, base, 1);
       rect(c, 3, 2, 3, 2, hi);
       paint(c, f);
-      out.push(keyed(t, '#ffffff'));
+      var g = makeCanvas(17, 21);
+      g.ctx.drawImage(keyed(t, '#ffffff').canvas, GIFT_CX - 6, GIFT_CY - 6);
+      extra(g.ctx, f);
+      out.push(g);
     }
     return out;
   }
   function bakeMarbles() {
     var ci, f;
-    T.marble = []; T.mGhost = []; T.mHalo = [];
+    T.marble = []; T.mGhost = [];
     for (ci = 1; ci <= 6; ci++) {
       T.marble[ci] = bakeMarble(ci);
-      var rgb = Lab.hexRGB(mix(MHEX[ci], '#ffffff', ci >= 5 ? 0.2 : 0.12));
-      T.mHalo[ci] = radial(16, rgb.join(','), ci >= 5 ? 0.5 : 0.7);
       if (ci <= 4) T.mGhost[ci] = led.bakeGhost(T.marble[ci][0], NAMES[ci]);
     }
     T.fire = bakeGift(P.fire, P.fireDeep, '#ffb090', function (c, f) {
       var w = f & 1;
       rect(c, 4, 5 - w, 3, 4 + w, '#ff9a2a'); rect(c, 5, 3 - w, 1, 3, '#ff9a2a'); rect(c, 5, 6, 1, 3, P.fireHi); dot(c, 4 + (f >> 1), 4, P.fireHi);
+    }, function (c, f) {
+      /* THE FLAME, standing five pixels off the top of it: a teardrop */
+      var w = f & 1, lean = f === 1 ? -1 : f === 3 ? 1 : 0;
+      rect(c, 5, 4, 7, 3, P.fire); rect(c, 6, 2, 5, 2, P.fire); rect(c, 7 + lean, 1 - w, 2, 2, P.fire);
+      rect(c, 6, 5, 5, 2, '#ff9a2a'); rect(c, 7, 3, 3, 2, '#ff9a2a'); dot(c, 8 + lean, 2 - w, '#ff9a2a');
+      rect(c, 7, 5, 3, 2, P.fireHi); dot(c, 8, 4, P.fireHi);
     });
     T.swirl = bakeGift(P.swirl, P.swirlDeep, '#d8c0ff', function (c, f) {
       var a = f * TAU / 4, i;
@@ -657,10 +663,23 @@ var Den = (function () {
         dot(c, Math.round(5 + Math.cos(th) * rr), Math.round(5 + Math.sin(th) * rr), i < 5 ? '#ffffff' : P.swirlHi);
         dot(c, Math.round(5 - Math.cos(th) * rr), Math.round(5 - Math.sin(th) * rr), P.swirlHi);
       }
+    }, function (c, f) {
+      /* THE ARMS leave the glass and turn with it: a pinwheel */
+      for (var s = 0; s < 2; s++) for (var i = 0; i < 5; i++) {
+        var th = f * TAU / 4 + 0.5 + s * Math.PI + i * 0.3, rr = 6.4 + i * 0.45;
+        var ax = Math.round(GIFT_CX + Math.cos(th) * rr), ay = Math.round(GIFT_CY + Math.sin(th) * rr);
+        rect(c, ax, ay, 2, 2, i < 3 ? '#ffffff' : P.swirlHi);
+      }
     });
     T.gold = bakeGift(P.gold, P.goldDeep, P.goldHi, function (c, f) {
       var pts = [[3, 6], [6, 3], [7, 7], [4, 4], [6, 6], [3, 3], [8, 5], [5, 8]];
       for (var i = 0; i < pts.length; i++) dot(c, pts[i][0], pts[i][1], ((i + f) & 3) === 0 ? '#ffffff' : (i & 1 ? P.goldHi : P.goldDeep));
+    }, function (c, f) {
+      /* FOUR RAYS off it, long and short by turns: a star */
+      var n = f & 1 ? 2 : 3, x = GIFT_CX, y = GIFT_CY;
+      rect(c, x, y - 6 - n, 1, n, P.goldHi); rect(c, x, y + 7, 1, n, P.goldHi); rect(c, x - 6 - n, y, n, 1, P.goldHi); rect(c, x + 7, y, n, 1, P.goldHi);
+      dot(c, x, y - 6 - n, '#ffffff'); dot(c, x, y + 6 + n, '#ffffff'); dot(c, x - 6 - n, y, '#ffffff'); dot(c, x + 6 + n, y, '#ffffff');
+      if (f & 1) { dot(c, x - 5, y - 5, P.goldHi); dot(c, x + 5, y - 5, P.goldHi); dot(c, x - 5, y + 5, P.goldHi); dot(c, x + 5, y + 5, P.goldHi); }
     });
 
     /* THE LOOSE BRICKS that come down between the slats: a 2x2 in the
@@ -687,10 +706,11 @@ var Den = (function () {
       }
     }
 
-    /* the teddy (the spare life), sitting up; the litter */
-    T.teddy = grid(['..ww....ww..', '.wssw..wssw.', '.wwwwwwwwww.', '..wwwwwwww..', '..wkwwwwkw..', '..wwwkkwww..', '..wwwwwwww..', '...wwwwww...',
-                    '.wwwwwwwwww.', 'wwwwwwwwwwww', 'wwswwwwwwsww', 'wwswwwwwwsww', '.wwwwwwwwww.', '.wwwwwwwwww.', 'wwww.ss.wwww', 'wssw....wssw'],
-                   { w: P.teddy, s: P.teddyShade, k: '#2a2630' });
+    /* THE DONKEY (the spare life): the blue rubber one, whole and small,
+       standing side on with its ears up; the litter */
+    T.donkey = grid(['.......bb.bb..', '.......bB.bB..', '.......bB.bB..', '.......bBBBBb.', '......bBBwkBBb', '......bBBBBBBB', '......bBBBBLLL', 'b.....bBBBBbb.',
+                     'bbLLLLLBBBBb..', '.bBBBBBBBBBb..', '.bBBBBBBBBBb..', '.bBBBBBBBBBb..', '.bBBbbbbbBBb..', '.bBBb...bBBb..', '.bBBb...bBBb..', '.bbbb...bbbb..'],
+                    { B: P.donkey, b: P.donkeyDeep, L: P.donkeyLit, w: '#ffffff', k: '#12203f' });
     T.litter = [];
     for (ci = 1; ci <= 5; ci++) { var m = makeCanvas(11, 8); m.ctx.drawImage(T.marble[ci][ci & 3].canvas, 0, 0); T.litter.push(m); }   /* a marble, sunk in a fold */
     var l = makeCanvas(10, 6); Lab.brick(l.ctx, 0, 2, 10, 4, R.red, 2); T.litter.push(l);
@@ -769,6 +789,15 @@ var Den = (function () {
       var fx = clamp(Math.round(st.fx), 0, VW);
       if (fx > 0) tileSpan(ctx, set[lightName(st.old)].canvas, off, y, 0, fx);
       if (fx < VW) tileSpan(ctx, set[lightName(st.col)].canvas, off, y, fx, VW);
+    } else if (st && st.fade > 0 && led.fadeK) {
+      /* a mood DRIFTING into another (no front, the whole room at once):
+         the old light's plane, and the new one coming up over it in step
+         with the wall - never a pop */
+      var a = ctx.globalAlpha;
+      tileSpan(ctx, set[lightName(st.from)].canvas, off, y, 0, VW);
+      ctx.globalAlpha = a * led.fadeK();
+      tileSpan(ctx, set[lightName(st.col)].canvas, off, y, 0, VW);
+      ctx.globalAlpha = a;
     } else tileSpan(ctx, set[lightName(still ? still.col : st.col)].canvas, off, y, 0, VW);
   }
 
@@ -811,7 +840,17 @@ var Den = (function () {
     /* the near things, each in the light that is on it */
     for (k = 0; k < 2; k++) {
       x = 646 - no + k * NEAR_W;
-      if (x > -160 && x < VW + 10) ctx.drawImage(T.totes[lightAt(x + 75, still)].canvas, x, FLOOR - 70);
+      if (x > -160 && x < VW + 10) {
+        var ds = still ? null : led.state();
+        if (ds && ds.fade > 0 && led.fadeK) {
+          /* (drifting with the room: see drawSplit) */
+          var ga = ctx.globalAlpha;
+          ctx.drawImage(T.totes[lightName(ds.from)].canvas, x, FLOOR - 70);
+          ctx.globalAlpha = ga * led.fadeK();
+          ctx.drawImage(T.totes[lightName(ds.col)].canvas, x, FLOOR - 70);
+          ctx.globalAlpha = ga;
+        } else ctx.drawImage(T.totes[lightAt(x + 75, still)].canvas, x, FLOOR - 70);
+      }
     }
     led.layer(ctx, CEIL, LANE_H, paintHorse, 0.3, still);
   }
@@ -869,10 +908,10 @@ var Den = (function () {
       }
       ctx.drawImage(CAPS[v].canvas, x - 4, gb);
       /* the light's own rim down the stack's edges */
-      var hx = LED[lightAt(x + W / 2, still)];
+      var hx = still ? LED[still.col] : led.hexAt(clamp(x + W / 2, 0, VW - 1));
       if (bh > 0) { Tint.rect(ctx, x, by, 1, bh, hx, 8); Tint.rect(ctx, x + W - 1, by, 1, bh, hx, 8); }
     }
-    var hx2 = LED[lightAt(x + W / 2, still)];
+    var hx2 = still ? LED[still.col] : led.hexAt(clamp(x + W / 2, 0, VW - 1));
     if (topH > 0) { Tint.rect(ctx, x + 3, CEIL, 1, topH, hx2, 9); Tint.rect(ctx, x + 30, CEIL, 1, topH, hx2, 9); }
   }
 
@@ -945,14 +984,24 @@ var Den = (function () {
       /* the light's colour: a dotted ring where the marble is not */
       if (y - 6 < CEIL) return;
       ctx.drawImage(T.mGhost[ci].canvas, x - 6, y - 6);
-      if (g === 2 && (Math.floor(led.state().t * 14) & 1)) { rect(ctx, x - 6, y, 2, 1, '#ffffff'); rect(ctx, x + 5, y, 2, 1, '#ffffff'); rect(ctx, x, y - 6, 1, 2, '#ffffff'); rect(ctx, x, y + 5, 1, 2, '#ffffff'); }
+      if (g === 2) {
+        /* about to be there again: its rim closes, and holds STEADY (it
+           used to strobe; a warning that blinks reads as a fault) */
+        for (var r = 0; r < 11; r++) {
+          var a0 = DISC11[r][0], w0 = DISC11[r][1];
+          if (r === 0 || r === 10) rect(ctx, x - 5 + a0, y - 5 + r, w0, 1, '#ffffff');
+          else { dot(ctx, x - 5 + a0, y - 5 + r, '#ffffff'); dot(ctx, x - 5 + a0 + w0 - 1, y - 5 + r, '#ffffff'); }
+        }
+      }
       led.twinkle(ctx, x - 3, y - 3, 7, 7, seed);
       return;
     }
-    if (y - 16 >= CEIL) ctx.drawImage(T.mHalo[ci].canvas, x - 16, y - 16);
+    /* (No halo. A marble is a hard thing with a dark rim, and nothing
+       that hits glows in this house: the light belongs to the gifts.) */
     if (ux) {
-      /* three dots of where it has just been: it is MOVING, and that way */
-      for (var i = 1; i <= 3; i++) Tint.rect(ctx, Math.round(x - ux * (4 + i * 4)) - 1, Math.round(y - uy * (4 + i * 4)) - 1, 2, 2, MHEX[ci], 11 - i * 3);
+      /* four dots of where it has just been: it is MOVING, and that way.
+         This is the weight a marble has: speed, not light. */
+      for (var i = 1; i <= 4; i++) Tint.rect(ctx, Math.round(x - ux * (4 + i * 4)) - 1, Math.round(y - uy * (4 + i * 4)) - 1, 2, 2, MHEX[ci], 16 - i * 3);
     }
     blitBelowCeil(ctx, T.marble[ci][f].canvas, x - 5, y - 5);
   }
@@ -975,13 +1024,9 @@ var Den = (function () {
       } else blitBelowCeil(ctx, T.brick[ob.c][frame8(ob)].canvas, x - 9, y - 9);
       return;
     }
-    var pulse = 0.72 + 0.28 * Math.sin((ob.age || 0) * 2.6), t = (k === 'gold' ? T.gold : k === 'fire' ? T.fire : T.swirl)[frame4(ob)];
-    glow(ctx, x, y, Math.round(14 + pulse * 5), rgba(GIFT[k][0], 0.6 * pulse), rgba(GIFT[k][1], 0.26 * pulse), rgba(GIFT[k][1], 0));
-    blitBelowCeil(ctx, t.canvas, x - 6, y - 6);
-    if (k === 'gold') {
-      var kk = wrap((ob.age || 0) * 0.9, 1), sy = y - 9 - Math.round(kk * 6);
-      if (sy >= CEIL) { dot(ctx, x - 7, sy, P.goldHi); dot(ctx, x + 6, sy + 3, '#ffffff'); }
-    }
+    /* a gift's light is the room's (the engine's gift glow, behind it) */
+    var t = (k === 'gold' ? T.gold : k === 'fire' ? T.fire : T.swirl)[frame4(ob)];
+    blitBelowCeil(ctx, t.canvas, x - GIFT_CX, y - GIFT_CY);
   }
   /* the spot on the duvet under whatever is coming down: none under a
      ghost (it is not there), none under a marble on its rail (it is not
@@ -999,12 +1044,12 @@ var Den = (function () {
     ctx.globalAlpha = a * clamp(ob.broken / 0.5, 0, 1);
     if (k === 'brick') ctx.drawImage(T.brick[ob.c][0].canvas, x - 9, FLOOR - 13);
     else if (k === 'stray') ctx.drawImage(T.marble[ob.c][0].canvas, 0, 0, 11, 8, x - 5, FLOOR - 7, 11, 8);
-    else ctx.drawImage((k === 'gold' ? T.gold : k === 'fire' ? T.fire : T.swirl)[0].canvas, 0, 0, 13, 10, x - 6, FLOOR - 9, 13, 10);
+    else ctx.drawImage((k === 'gold' ? T.gold : k === 'fire' ? T.fire : T.swirl)[0].canvas, GIFT_CX - 6, GIFT_CY - 6, 13, 10, x - 6, FLOOR - 9, 13, 10);
     ctx.globalAlpha = a;
   }
 
-  /* THE TEDDY, the spare life: sitting up on the duvet in the jade
-     every spare life wears */
+  /* THE DONKEY, the spare life: standing on the duvet in the jade every
+     spare life wears */
   function drawBoon(ctx, ob) {
     if (ob.taken) return;
     if (!ob.held) Tint.rect(ctx, Math.round(ob.x) - 7, FLOOR - 1, 14, 2, P.void, 6);
@@ -1012,7 +1057,7 @@ var Den = (function () {
     var pulse = 0.8 + 0.2 * Math.sin(ob.phase + (ob.age || 0) * 2.6), r = Math.round(20 + pulse * 6);
     glow(ctx, x, y, r, 'rgba(147,216,189,' + (0.72 * pulse).toFixed(3) + ')',
          'rgba(95,174,154,' + (0.34 * pulse).toFixed(3) + ')', 'rgba(47,107,98,0)');
-    ctx.drawImage(T.teddy.canvas, x - 6, y - 7);
+    ctx.drawImage(T.donkey.canvas, x - 7, y - 7);
     for (i = 0; i < 3; i++) {
       var k = wrap(ob.phase * 0.22 + (ob.age || 0) * 0.3 + i * 0.34, 1);
       dot(ctx, x - 6 + i * 6, y - 11 - Math.round(k * 10), i === 1 ? '#ffffff' : P.lifePale);
@@ -1031,7 +1076,7 @@ var Den = (function () {
   function resetTally() {
     tally.planks = 0; tally.spans = 0; tally.oncoming = 0; tally.outbound = 0; tally.over = 0; tally.under = 0;
     tally.fans = 0; tally.jumps = 0; tally.marbles = 0; tally.express = 0; tally.passed = 0;
-    tally.changes = 0; tally.ghosted = 0; tally.lingers = 0; tally.binGhost = 0; tally.retired = 0;
+    tally.whiz = 0; tally.tok = 0; tally.changes = 0; tally.ghosted = 0; tally.lingers = 0; tally.binGhost = 0; tally.retired = 0;
   }
   resetTally();
   var KNOB = {};               /* headless only: {col, score, express} */
@@ -1040,7 +1085,7 @@ var Den = (function () {
   /* this run's own notebook (run.ledger.den): fresh on every RETRY */
   function stateOf(L) {
     if (!L.den) {
-      L.den = { n: 0, nextGap: -1, predX: -1e9, badN: -1, slot: 0, mood: 0, ledN: 0, rollT: 0,
+      L.den = { n: 0, nextGap: -1, predX: -1e9, badN: -1, slot: 0, mood: 0, ledN: 0, rollT: 0, tokT: 0,
                 saidTraffic: false, saidLight: false, saidFan: false, saidExpress: false, saidJump: false,
                 trafficAt: -1, seen: [0, 0, 0, 0, 0] };
     }
@@ -1087,7 +1132,7 @@ var Den = (function () {
     return { type: 'spike', side: 'ceil', chute: true, keep: true, x: x0, w: w, yl: Math.round(y0), yr: Math.round(y1),
              dir: dir, kind: kind, collar: !!collar, col: col, len: len,
              ux: dir * w / len, uy: dir * (y1 - y0) / len,
-             v: dir < 0 ? V_ON : V_OUT, d: dir < 0 ? D_ON : D_OUT, acc: 0, need: dir < 0 ? D_ON : D_OUT, tr: 0, solo: dir < 0,
+             v: dir < 0 ? V_ON : V_OUT, d: dir < 0 ? D_ON : D_OUT, acc: 0, need: dir < 0 ? D_ON : D_OUT, tr: 0, solo: kind === 0,
              jump: false, fan: false, jx: 0, bell: 0, xp: 0, rest: 0, n: n, passed: false,
              slot: (S.slot++) % SLOTS, seed: randInt(1, 1000000), spikes: [] };
   }
@@ -1101,7 +1146,7 @@ var Den = (function () {
     var ob = { type: 'drop', x: sx + ch.ux * s, y: sy + ch.uy * s, vy: 0, w: 9, spicy: false, gold: false, broken: 0,
                rail: true, shot: true, brick: false, kind: c === 6 ? 'steel' : ch.dir < 0 ? 'oncoming' : 'outbound', c: c, g: 0, seed: randInt(1, 100000),
                spin: rand(0, TAU), spinRate: 0, ux: ch.ux, uy: ch.uy, left: railOf(ch) - s, sp: ch.v * (k || 1),
-               jump: ch.jump, hk: -1, hdx: 0, hdy: 0, hlen: 1,
+               jump: ch.jump, hk: -1, hdx: 0, hdy: 0, hlen: 1, nm: 0, tk: 0,
                landCry: '', splat: 0.05, burst: ['#ffffff', MHEX[c]] };
     if (ch.jump) {
       var lipY = ch.yr - (ch.yr - ch.yl) * ch.jx / Math.max(1, ch.w);
@@ -1114,7 +1159,9 @@ var Den = (function () {
   /* A CONVOY IS MADE OF TRAINS: one, two or three marbles nose to tail,
      and then a clear space of chute before the next. The space you cross
      in is always the same; only what goes by between spaces grows. An
-     oncoming chute carries single marbles: they close on you fast. */
+     oncoming CROSSING carries single marbles: they close on you fast.
+     (The over and the under chute, which nobody has to cross, carry
+     trains like the outbound ones: that is where the rush hour shows.) */
   function trainLen(score, ch) { return ch.solo ? 1 : score < EVERY_AT ? randInt(1, 2) : randInt(1, 3); }
   function seedChute(run, ch, acc) {
     var rail = railOf(ch), s, score = scoreOf(run), j, n;
@@ -1211,7 +1258,7 @@ var Den = (function () {
   function makeLitter(x, run) { return { type: 'litter', x: x, w: 18, kind: randInt(0, 8) }; }
   function makeBoon(x, run) {
     return { type: 'boon', x: x, y: FLOOR - 12, w: 14, dx: 0, dy: 0, taken: false, phase: rand(0, TAU),
-             name: BOON_NAME, burst: ['#ffffff', P.teddy, P.lifePale, P.lifeJade] };
+             name: BOON_NAME, burst: ['#ffffff', P.donkeyLit, P.lifePale, P.lifeJade] };
   }
 
   /* ============================================================ THE RUN */
@@ -1295,7 +1342,7 @@ var Den = (function () {
       if (led.isRule(st.col) && !S.saidLight) { S.saidLight = true; if (!L.warn) L.warn = 'light'; }
     }
 
-    var s1 = 0, s2 = 0, s3 = 0, s4 = 0;
+    var s1 = 0, s2 = 0, s3 = 0, s4 = 0, whiz = false, tok = false, py = run.py === undefined ? 135 : run.py;
     for (i = 0; i < obstacles.length; i++) {
       ob = obstacles[i];
       if (ob.type === 'pillar') {
@@ -1334,11 +1381,25 @@ var Den = (function () {
         }
         if (ob.rail && ob.x > 0 && ob.x < VW) {
           on++;
+          if (!ob.g && !ob.gone) {
+            /* THE TRAFFIC, FELT. A marble that came within a whisker of
+               you and is now going away says so (once); and one that
+               reaches its bin knocks in it (once). Here and never in
+               stepDrop: Pepper's copies are silent. */
+            var ddx = ob.x - px, ddy = ob.y - py, d2 = ddx * ddx + ddy * ddy;
+            if (ob.nm === 0) { if (d2 < NEAR * NEAR) ob.nm = 1; }
+            else if (ob.nm === 1 && d2 > (NEAR + 5) * (NEAR + 5)) { ob.nm = 2; whiz = true; tally.whiz++; }
+            /* (an accent, not a metronome: only a bin on your side of the
+               room, and never two inside TOK_REST seconds) */
+            if (!ob.tk && (ob.hk >= 0 ? ob.hk > 0.85 : !ob.jump && ob.left < 5)) { ob.tk = 1; if (ob.x < px + TOK_NEAR && S.tokT <= 0) tok = true; }
+          }
           if (!ob.g) { if (ob.c === 1) s1++; else if (ob.c === 2) s2++; else if (ob.c === 3) s3++; else if (ob.c === 4) s4++; }
         }
       }
     }
     S.seen = [0, s1, s2, s3, s4];
+    if (S.tokT > 0) S.tokT -= dt;
+    if (!L.cry && !run.grace) { if (whiz) L.cry = 'den.whiz'; else if (tok) { L.cry = 'den.tok'; S.tokT = TOK_REST; tally.tok++; } }
     /* the convoy's rumble: louder the more of it is in the room */
     S.rollT -= dt;
     if (S.rollT <= 0 && on >= 2 && !L.cry && !run.grace) { L.cry = on >= 7 ? 'den.roll3' : on >= 4 ? 'den.roll2' : 'den.roll1'; S.rollT = 0.62; }
@@ -1405,9 +1466,19 @@ var Den = (function () {
   });
   /* the convoy rolling: a soft rumble, in three sizes */
   function roll(v) { return function () { Audio3.noise({ freq: 240, dur: 0.66, vol: v, q: 0.7, attack: 0.2 }); }; }
-  Audio3.define('den.roll1', roll(0.035));
-  Audio3.define('den.roll2', roll(0.055));
-  Audio3.define('den.roll3', roll(0.075));
+  Audio3.define('den.roll1', roll(0.05));
+  Audio3.define('den.roll2', roll(0.08));
+  Audio3.define('den.roll3', roll(0.11));
+  /* a near miss: glass going by your ear, and away */
+  Audio3.define('den.whiz', function () {
+    Audio3.tone({ from: 1760, to: 990, dur: 0.11, type: 'sine', vol: 0.07 });
+    Audio3.noise({ freq: 3200, dur: 0.09, vol: 0.05, q: 2.2, attack: 0.02 });
+  });
+  /* a marble home in its bin: a hollow knock on plastic */
+  Audio3.define('den.tok', function () {
+    Audio3.tone({ from: 392, to: 300, dur: 0.06, type: 'triangle', vol: 0.045 });
+    Audio3.noise({ freq: 900, dur: 0.03, vol: 0.03, q: 1.6 });
+  });
   /* a stray marble on the bench; a brick in the duvet */
   Audio3.define('den.tink', function () {
     Audio3.tone({ from: 3136, dur: 0.12, type: 'sine', vol: 0.09 });
@@ -1525,7 +1596,6 @@ var Den = (function () {
           var mx = Math.round(out ? x0 + dx * s / len : x1 - dx * s / len), my = Math.round(out ? y0 + (y1 - y0) * s / len : y1 + (y0 - y1) * s / len), ci = wrap(sp.i * 3 + j - Math.floor((S.t * 22 + sp.i * 7) / gap), 4);
           if (Math.abs(mx - d.x) < d.size * 0.5 + r + 2 && Math.abs(my - d.y) < d.size * 0.5 + r + 2) continue;
           if (ci === li) { rect(ctx, mx - r, my, 1, 1, '#ffffff'); rect(ctx, mx + r, my, 1, 1, '#ffffff'); rect(ctx, mx, my - r, 1, 1, '#ffffff'); rect(ctx, mx, my + r, 1, 1, '#ffffff'); continue; }
-          Tint.rect(ctx, mx - r - 1, my - r - 1, r * 2 + 3, r * 2 + 3, CV_HEX[ci], 4);
           rect(ctx, mx - r + 1, my - r, r * 2 - 1, r * 2 + 1, CV_HEX[ci]); rect(ctx, mx - r, my - r + 1, r * 2 + 1, r * 2 - 1, CV_HEX[ci]);
           rect(ctx, mx - 1, my - 1, 1, 1, '#ffffff');
         }

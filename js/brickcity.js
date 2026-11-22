@@ -21,6 +21,16 @@
    at 25 the windmill turns, at 40 a rocket stands on its gantry and at
    60 it goes. How greedy are you, at this gap?
 
+   THE BRICKS COME IN STRINGS. Past a tower there hangs a line of three
+   parachutes (five, from 12), clear of your way to the next gap and
+   leading AWAY from it: up toward the strip, down toward the meadow,
+   or out and back in an arch. Fly from gap to gap and you take none.
+   Reach for it, and follow it as far as you dare: the first brick
+   is one flap off your way; the third is a detour; the fifth leaves you off your
+   line, half as big again, with one gap to get back through. (As first
+   built a brick came about once a span and was delivered at the next
+   tower, so nobody ever carried two.)
+
        PARACHUTE = YOURS.   NO PARACHUTE = RUN.
    Everything good in this bay comes down under a canopy (cargo, and all
    four gifts); the one thing that does not is RUBBLE, dark 2x4s that
@@ -65,7 +75,11 @@ var BrickCity = (function () {
     tower: '#f6f6f2', towerB: '#dfe3e8', glass: '#58c4f0', glassHi: '#d4f4ff', glassDeep: '#1f6fb0',
     beam: '#8d9299', beamLit: '#c4c8cc', beamDark: '#4a4e55',
     rubble: '#4a4d55', rubbleLit: '#7a7e88',
-    shag: R.shag, shagLit: '#f1ede2', shagShade: R.shagShade, shagDeep: '#958f80',
+    /* THE LAB'S OWN RUG (Lab 1, IMG_0660, IMG_0716): a short shag of cool
+       grey mottled with white in hand-sized clumps (a soft off-white: pure
+       white tufts read as static at 1x). Not Lab.P.shag, which
+       is the long cream pile of the Jungle's. */
+    shag: '#bfc2c8', shagLit: '#dfe1e5', shagShade: '#969aa3', shagDeep: '#72767f',
     road: '#8a8f96', roadLit: '#b4b9bf', roadDark: '#585c63',
     gold: '#f6c63a', goldHi: '#fff3b0', goldDeep: '#a8761a',
     flame: '#ff5a1e', flameHi: '#ffd08a', flameDeep: '#a01410',
@@ -79,7 +93,7 @@ var BrickCity = (function () {
   var FX = {
     motes: '#fff6dc', motesHi: '#ffffff',          /* dust in the strip's light        */
     puff: '#f4f4f4', puffHi: '#ffffff',            /* a parachute opening              */
-    ground: '#e4dfd2', groundHi: '#ffffff',        /* tufts off the shag               */
+    ground: '#c9ccd2', groundHi: '#ffffff',        /* tufts off the shag               */
     splat: '#7a7e88', splatHi: '#c4c8cc',          /* rubble going to studs            */
     hot: '#ff5a1e', hotMid: '#ff9a3a', hotHi: '#ffe08a',
     heat: '#ff6a2a', heatEdge: '#a01410',
@@ -90,7 +104,7 @@ var BrickCity = (function () {
     cargo:  ['PARACHUTE = YOURS', 'CARRY IT THROUGH A TOWER'],
     drop:   ['▼ NO PARACHUTE = RUN ▼', 'RUBBLE. IT DROPS LIKE A BRICK'],
     ceil:   ['▲ THE LED STRIP ▲', 'IT IS LIVE. DO NOT TOUCH.'],
-    full:   ['★ FULL LOAD ★', 'A FULL BACK PAYS THREE'],
+    full:   ['★ FULL LOAD ★', 'A FULL BACK PAYS SIX'],
     wide:   ['WIDE LOAD', 'IT TAKES TWO PLACES'],
     rush:   ['▲ RUSH HOUR ▲', 'EVERYTHING AT ONCE'],
     red:    ['RED SKY', 'RED BRICKS ARE GHOSTS'],
@@ -139,13 +153,22 @@ var BrickCity = (function () {
   var GROW = 0.127;            /* ledger.size per place: 11 px -> 18 at five                */
   var FLAP_COST = 0.02;        /* of the flap, per place                                    */
   var CARGO_AT = 3;            /* cargo from here                                           */
-  var PAIR_AT = 12;            /* cargo in pairs                                            */
+  var FIVE_AT = 12;            /* strings of five                                           */
   var WIDE_AT = 16;            /* wide loads                                                */
   var RUSH_AT = 22, RUSH_EVERY = 30, RUSH_FOR = 8;
   var WEATHER_AT = 8;          /* rule colours may arrive as weather                        */
   var CARGO_FALL = 70;         /* px/s under a canopy                                       */
   var GIFT_FALL = 64;
-  var CARGO_EVERY = 2.6, CARGO_EVERY_MIN = 1.7;      /* s between cargo, easing over 80 s   */
+  var HANG_FALL = 22;          /* px/s at most: a brick of a string hangs, so the line is READ */
+  /* A STRING'S LINE: how far each brick hangs outside HIS WAY - the air
+     between the gap he has left and the gap he is going to. The first
+     is 46 px outside it: his body and the brick's reach 19 and a flap
+     bobs him 24, so a doodad that simply flies from gap to gap does not
+     touch a string. Cargo is a choice. The last is a long way out. */
+  var LINE3 = [46, 52, 58], LINE5 = [46, 52, 58, 64, 68], ARCH5 = [46, 58, 62, 58, 46];
+  var STR_LEAD = 22;           /* px of clear air after a tower before the first brick      */
+  var STR_TAIL = 58;           /* and before the next tower after the last: room to get back */
+  var STR_PITCH = 24;          /* px between two bricks of a string, at most                */
   var CARGO_CLEAR = 55;        /* px of clear air between a cargo's column and any tower    */
   var RUBBLE_G = 300;          /* px/s^2: it drops like a brick                             */
   var RUBBLE_FUSE = 0.35;      /* s hanging at the strip, wobbling, before it lets go       */
@@ -351,10 +374,10 @@ var BrickCity = (function () {
     rect(c, DEN.x - 3, DEN.y - 11, 7, 22, '#ffe2a0'); rect(c, DEN.x - 2, DEN.y - 10, 5, 20, '#fff6d8'); rect(c, DEN.x - 3, DEN.y + 11, 7, 2, '#8a6638');
 
     /* THE FAR MEADOW: the shag going away, paler with distance */
-    for (y = G; y < LANE_H; y++) rect(c, 0, y, FAR_W, 1, mix('#e9e5da', P.shag, (y - G) / 22));
+    for (y = G; y < LANE_H; y++) rect(c, 0, y, FAR_W, 1, mix('#dfe1e5', P.shag, (y - G) / 22));
     for (i = 0; i < 520; i++) {
       x = (r() * FAR_W) | 0; y = G + ((r() * 21) | 0);
-      rect(c, x, y, 1, 1 + ((r() * 2) | 0), r() < 0.5 ? P.shagLit : '#c8c2b4');
+      rect(c, x, y, 1 + ((r() * 2) | 0), 1, r() < 0.5 ? P.shagLit : '#a9adb5');
     }
     rect(c, 0, G, FAR_W, 1, '#c2bcae');
     return t;
@@ -577,30 +600,37 @@ var BrickCity = (function () {
     return t;
   }
 
-  /* THE MEADOW, rows FLOOR..270: the shag rug, cream fibres laid over
-     one another, and a road of grey plates across it with its studs and
-     a dashed line */
+  /* THE MEADOW, rows FLOOR..270: the Lab's rug - short grey shag with
+     white tufts standing in ragged clumps and darker grey between them -
+     and a road of grey plates laid over it. */
   function bakeMeadow() {
     var Wd = 480, H = VH - FLOOR, t = makeCanvas(Wd, H), c = t.ctx, r = mulberry32(7676), x, i, j;
-    rect(c, 0, 0, Wd, H, '#e6e1d5');
-    /* long fibres, all lying a little the same way, in two tones */
-    for (i = 0; i < 1100; i++) {
-      x = (r() * Wd) | 0; var y = (r() * H) | 0, col = r() < 0.55 ? P.shagLit : '#cfc9bb', len = 3 + ((r() * 3) | 0);
-      for (j = 0; j < len; j++) dot(c, wrap(x + (j >> 1), Wd), Math.min(H - 1, y + j), col);
+    rect(c, 0, 0, Wd, H, P.shag);
+    /* the white clumps: a hand's width of 1-2 px tufts about one spot,
+       with the grey of the pile's shade under it. Big enough to be
+       CLUMPS at 1x: scattered single pixels read as static. */
+    for (i = 0; i < 120; i++) {
+      x = (r() * Wd) | 0; var y = (r() * H) | 0, n = 6 + ((r() * 5) | 0), cw = 4 + ((r() * 4) | 0);
+      rect(c, x - cw + 1, Math.min(H - 1, y + 2), cw * 2 - 1, 1, P.shagShade);
+      for (j = 0; j < n; j++) {
+        var tx = wrap(x + ((r() * (cw * 2 + 1)) | 0) - cw, Wd), ty = clamp(y + ((r() * 4) | 0) - 2, 0, H - 2);
+        rect(c, tx, ty, 1 + ((r() * 2) | 0), 1 + ((r() * 2) | 0), r() < 0.7 ? P.shagLit : '#d1d4d9');
+      }
     }
-    for (i = 0; i < 90; i++) dot(c, (r() * Wd) | 0, (r() * H) | 0, P.shagShade);
+    /* and a few deep strands between them */
+    for (i = 0; i < 110; i++) rect(c, (r() * Wd) | 0, (r() * H) | 0, 2, 1, r() < 0.7 ? P.shagShade : P.shagDeep);
     /* the road */
     rect(c, 0, 9, Wd, 12, P.road); rect(c, 0, 9, Wd, 1, P.roadLit); rect(c, 0, 20, Wd, 1, P.roadDark); rect(c, 0, 21, Wd, 1, P.shagShade);
     for (x = 2; x < Wd; x += 6) { rect(c, x, 11, 2, 1, P.roadLit); rect(c, x, 18, 2, 1, P.roadLit); dot(c, x + 2, 11, P.roadDark); dot(c, x + 2, 18, P.roadDark); }
     for (x = 0; x < Wd; x += 24) rect(c, x + 4, 14, 12, 2, '#f4f4f4');
     for (x = 0; x < Wd; x += 48) rect(c, x, 9, 1, 12, P.roadDark);
     for (x = 0; x < Wd; x += 2) { if (hash(x * 5) % 3) rect(c, x, 8, 1, 1 + hash(x) % 2, P.shagLit); if (hash(x * 7) % 3 === 0) dot(c, x, 20, P.shagLit); }
-    /* THE FRINGE: the rug's pile standing 5 px over its own edge, drawn
-       over the feet of everything that stands in it */
+    /* THE FRINGE: the rug's short pile standing 1..3 px over its own
+       edge, drawn over the feet of everything that stands in it */
     var f = makeCanvas(Wd, 5), g = f.ctx;
     for (x = 0; x < Wd; x++) {
-      var h = 2 + hash(x * 11 + 3) % 4;
-      rect(g, x, 5 - h, 1, h, hash(x * 3) % 3 ? '#e6e1d5' : P.shagLit); dot(g, x, 5 - h, hash(x * 13) % 4 ? P.shagLit : '#cfc9bb');
+      var h = 1 + hash(x * 11 + 3) % 3, lit = hash((x >> 2) * 7 + 1) % 3 === 0;
+      rect(g, x, 5 - h, 1, h, lit ? P.shagLit : P.shag); dot(g, x, 5 - h, lit ? '#e9ebee' : hash(x * 13) % 3 ? P.shag : P.shagShade);
     }
     T.fringe = f;
     return t;
@@ -868,10 +898,11 @@ var BrickCity = (function () {
   var S = null;
   function fresh() {
     return { t: 0, lot: START.slice(), res: START.map(function () { return 0; }), load: [], slots: 0, sz: 1, ph: { flap: 1 },
-             pop: POP_START, planks: 0, cheer: 0, trainOn: false, fly: [], pops: [], spill: [], cargoT: 1.0, pairT: 0, pairX: 0,
+             pop: POP_START, planks: 0, cheer: 0, trainOn: false, fly: [], pops: [], spill: [],
              rush: 0, rushAt: -1, rushC: 0, rushR: 0, day: 3, weather: false, ledN: 0, said: { mono: true },
              night: 0, monoK: 1, millK: 0, padK: 0, rocket: 0, rocketT: 0, nextPad: POP_PAD, nextLaunch: POP_LAUNCH,
-             trainX: 0, monoAt: -99, dead: false, gasp: 0, snapT: 0, seq: 0, px: 116, py: 130, pvy: 0, hr: 11 };
+             trainX: 0, monoAt: -99, dead: false, gasp: 0, snapT: 0, seq: 0, gapNext: -1, gapLast: -1,
+             px: 116, py: 130, pvy: 0, hr: 11 };
   }
   function stateOf(L) {
     if (!L.bc) { L.bc = fresh(); paintCity(T.city.ctx, L.bc.lot); }
@@ -889,11 +920,12 @@ var BrickCity = (function () {
     return Math.round(s);
   }
   function slotsOf(load) { var n = 0; for (var i = 0; i < load.length; i++) n += load[i] > 10 ? 2 : 1; return n; }
-  /* WHAT A LOAD PAYS on top of the plank's own point: one for the first
-     two places, two for three or four, three for a full back. (One a
-     brick, as first built, ran scores past 100 a minute; every brick
-     still counts one on the POPULATION and lays its floor.) */
-  var PAY = [0, 1, 1, 2, 2, 3];
+  /* WHAT A LOAD PAYS on top of the plank's own point: a point a place,
+     and six for a full back - every brick more must be worth more, or
+     nobody reaches for it. It is paid flat (no heat, no nerve), and how
+     OFTEN a string hangs is what keeps a run's score honest. Every
+     brick still counts one on the POPULATION and lays its floor. */
+  var PAY = [0, 1, 2, 3, 4, 6];
   function payOf(load) { return PAY[Math.min(CAP, slotsOf(load))]; }
 
   /* ======================================================= DRAWING */
@@ -1187,14 +1219,15 @@ var BrickCity = (function () {
       blitBelowCeil(ctx, T.rub[frameOf(ob)].canvas, x - 11, y - 11);
       return;
     }
-    var t = giftTile(ob, k), pulse = 0.72 + 0.28 * Math.sin((ob.ph || 0) * 1.8), sway = Math.round(Math.sin(ob.ph || 0) * 1.5);
+    var t = giftTile(ob, k), sway = Math.round(Math.sin(ob.ph || 0) * 1.5);
     blitBelowCeil(ctx, T.gchute[k].canvas, x - 11 + sway, y - (t.h >> 1) - 14);
     if (k === 'flame') {
       /* a parachute on fire */
       var f = Math.floor((ob.ph || 0) * 8), fy = y - (t.h >> 1) - 15;
       if (fy > CEIL + 3) { rect(ctx, x - 6 + (f % 3) * 4 + sway, fy - 2 - (f & 1), 2, 3, '#ffb020'); dot(ctx, x - 5 + (f % 3) * 4 + sway, fy - 3 - (f & 1), '#fff3b0'); rect(ctx, x + 3 - (f % 2) * 5 + sway, fy - 1, 2, 2, '#ff5a1e'); }
     }
-    glow(ctx, x, y, Math.round(14 + pulse * 5), rgba(GIFT[k][0], 0.55 * pulse), rgba(GIFT[k][1], 0.24 * pulse), rgba(GIFT[k][1], 0));
+    /* (the light behind a gift is the engine's now: the house glow, the
+       same in every room. A gift glows; rubble never does.) */
     blitBelowCeil(ctx, t.canvas, x - (t.w >> 1), y - (t.h >> 1));
   }
   /* on the meadow under whatever is coming. RUBBLE gets a hazard mark:
@@ -1242,10 +1275,26 @@ var BrickCity = (function () {
      rule colour under the gap: a ghost when the sky is that colour. */
   function makePillar(x, gapY, gapH, run) {
     gapY = Math.round(gapY); gapH = Math.round(gapH);
+    /* THE BAY KEEPS ONE GAP IN HAND. The engine rolls each gap as its
+       tower is born; this tower is given the gap rolled for the one
+       before it, and the fresh roll is kept for the next. It is the same
+       walk of gaps, one tower late - and it means that when a tower is
+       born the bay already knows where the NEXT gap will be (`ny`), so a
+       string can be hung clear of the way between the two. (After a
+       rewind the gap in hand may be a stranger: it is held to within one
+       ordinary step of the last.) */
+    var st = run && run.ledger ? stateOf(run.ledger) : null, ny = gapY;
+    if (st) {
+      if (st.gapNext >= 0) {
+        var mine = st.gapLast >= 0 ? clamp(st.gapNext, st.gapLast - TUNE.gapDrift, st.gapLast + TUNE.gapDrift) : st.gapNext;
+        st.gapNext = gapY; gapY = Math.min(mine, FLOOR - 34 - gapH);
+      } else st.gapNext = gapY;
+      st.gapLast = gapY; ny = st.gapNext;
+    }
     var ah = chance(0.7) ? 8 * randInt(3, 6) : 0, ac = randInt(1, 4);
     var ob = { type: 'pillar', x: x, w: W, gapY: gapY, gapH: gapH, scored: false,
                v: randInt(0, 1), roof: randInt(0, 2), ac: ac, ah: ah, g: 0,
-               dlv: 0, thru: false, payNote: '', seed: randInt(1, 100000) };
+               dlv: 0, str: 0, ny: ny + gapH / 2, thru: false, payNote: '', seed: randInt(1, 100000) };
     if (ah) ob.g = led.born(NAMES[ac], x + W / 2);
     return ob;
   }
@@ -1290,8 +1339,12 @@ var BrickCity = (function () {
   /* the running count for the headless checks (since the page loaded) */
   var tally = { cargo: 0, wide: 0, caught: 0, bounced: 0, ghosted: 0, landed: 0, deliveries: 0, bricks: 0, full: 0,
                 loads: [0, 0, 0, 0, 0, 0], floors: 0, buildings: 0, rubble: 0, rushes: 0, rushRubble: 0, rushCargo: 0,
-                weather: 0, planks: 0, doors: 0, mono: 0, mill: 0, pad: 0, launch: 0, maxPop: 0 };
+                weather: 0, planks: 0, doors: 0, mono: 0, mill: 0, pad: 0, launch: 0, maxPop: 0,
+                strings: [0, 0, 0, 0, 0, 0], paid: 0, noRoom: 0 };
   var KNOB = {};
+  /* HOW OFTEN A SPAN HANGS WHAT: before FIVE_AT a three (`early`) or a
+     single; from it a five, a three or a single. The rest are empty air. */
+  var ODDS = { early: 0.18, five: 0.12, three: 0.14, one: 0.15 };
 
   /* THE SKY'S DAY (Lab.led asks when the present hold has run out):
      white noon, amber evening, violet night, cyan dawn, round and round;
@@ -1388,14 +1441,67 @@ var BrickCity = (function () {
     }
     return X;
   }
-  function bornCargo(run, X, score) {
-    var wide = score >= WIDE_AT && chance(0.18), L = run.ledger;
-    run.born.push({ type: 'spike', side: 'ceil', spikes: [], cargo: true, keep: true, x: X, y: CEIL + 12, w: 16,
-                    vy: CARGO_FALL, vx: 0, c: randInt(1, 4), wide: wide, ph: rand(0, TAU), g: 0, cool: 0,
+  /* ONE BRICK IS BORN. Rained from the strip (a single, or rush hour) it
+     falls at CARGO_FALL from the lid. A brick of a STRING is handed its
+     own height, its own slow sink and the string's one sway. */
+  function bornCargo(run, X, score, wide, y, fall, ph) {
+    var L = run.ledger;
+    if (wide === undefined) wide = score >= WIDE_AT && chance(0.18);
+    if (fall === undefined) { y = CEIL + 12; fall = CARGO_FALL; ph = rand(0, TAU); }
+    run.born.push({ type: 'spike', side: 'ceil', spikes: [], cargo: true, keep: true, x: X, y: y, w: 16,
+                    vy: fall, fall: fall, vx: 0, c: randInt(1, 4), wide: wide, ph: ph, g: 0, cool: 0,
                     down: false, seed: randInt(1, 100000) });
     tally.cargo++;
     if (!S.said.cargo) { S.said.cargo = true; L.warn = 'cargo'; }
     if (wide) { tally.wide++; if (!S.said.wide) { S.said.wide = true; L.warn = 'wide'; } }
+  }
+  /* WHAT HANGS IN THE SPAN AFTER A TOWER, decided the frame the tower is
+     born (it is still off the right edge, so a string comes into view
+     whole, already hanging). `k` is how many towers he will have passed
+     when he flies that span.
+
+     HIS WAY through the span is the air between this gap and the next
+     (`C.ny`: the bay keeps one gap in hand, see makePillar). A string
+     hangs OUTSIDE it, above or below, whichever side has the room: it
+     starts STR_LEAD past the tower, stops STR_TAIL short of the next,
+     and each brick is further out than the one before. So flying from
+     gap to gap takes nothing, the first brick is a deliberate reach,
+     and the last is a long way from the gap he must still get through.
+     Where there is no room to hang a string clear of his way, there is
+     no string. Each brick sinks so slowly that the line he sees coming
+     is the line he flies. */
+  function planString(run, C, k) {
+    var r = rand(0, 1), n;
+    if (!S.said.cargo) n = 3;                                   /* the first cargo of a run shows him the stack */
+    else if (k >= FIVE_AT) n = r < ODDS.five ? 5 : r < ODDS.five + ODDS.three ? 3 : r < ODDS.five + ODDS.three + ODDS.one ? 1 : 0;
+    else n = r < ODDS.early ? 3 : r < ODDS.early + ODDS.one ? 1 : 0;
+    if (n === 1) { C.str = 2; return; }                         /* a single is rained as he passes this tower */
+    if (!n) return;
+    var time = run.time || 0, speed = Math.max(60, run.speed || TUNE.speedStart);
+    var sp = Math.max(TUNE.spacingMin, TUNE.spacingStart - TUNE.spacingRamp * time);
+    var c = C.gapY + C.gapH / 2, d = C.ny, top = CEIL + 40, bot = FLOOR - 36;
+    var roomUp = Math.min(c, d) - top, roomDn = bot - Math.max(c, d), room = Math.max(roomUp, roomDn);
+    if (room < LINE3[0]) { tally.noRoom++; return; }
+    if (n === 5 && room < LINE5[2]) n = 3;                      /* a five needs the room to lead somewhere */
+    var line = n === 3 ? LINE3 : chance(0.35) ? ARCH5 : LINE5, far = Math.max.apply(null, line);
+    var dir = roomUp >= far && roomDn >= far ? (chance(0.5) ? -1 : 1) : roomUp > roomDn ? -1 : 1;
+    var squeeze = clamp((room - line[0]) / (far - line[0]), 0, 1);
+    var x0 = C.x + W + STR_LEAD, pitch = Math.min(STR_PITCH, (C.x + sp - STR_TAIL - x0) / (n - 1));
+    var ph = rand(0, TAU), px = S.px, i;
+    var wideAt = k >= WIDE_AT && chance(0.18) ? randInt(0, n - 2) : -1;
+    for (i = 0; i < n; i++) {
+      var wide = i === wideAt, X = x0 + i * pitch, off = line[i];
+      if (wide) { X += pitch / 2; off = (line[i] + line[i + 1]) / 2; }
+      /* his way at this column: between the straight run from gap to gap
+         and the next gap's own height; the brick hangs outside both */
+      var run0 = c + (d - c) * clamp((X - C.x - W) / (sp - W), 0, 1);
+      var edge = dir < 0 ? Math.min(run0, d) : Math.max(run0, d);
+      var Y = edge + dir * (line[0] + (off - line[0]) * squeeze), T = Math.max(0.2, (X - px) / speed);
+      var y0 = Math.max(CEIL + 14, Y - HANG_FALL * T);
+      bornCargo(run, X, k, wide, y0, (Y - y0) / T, ph);
+      if (wide) i++;
+    }
+    tally.strings[n]++;
   }
   /* ONE CARGO BRICK, a frame: it falls, it sways, it is caught */
   function stepCargo(ob, dt, run) {
@@ -1403,7 +1509,7 @@ var BrickCity = (function () {
     if (ob.down) return;
     ob.ph += 1.6 * dt;
     if (ob.cool > 0) ob.cool -= dt;
-    ob.vy = approach(ob.vy, CARGO_FALL, 220 * dt);
+    ob.vy = approach(ob.vy, ob.fall, 220 * dt);
     ob.y += ob.vy * dt;
     ob.x += (Math.cos(ob.ph) * 9 + ob.vx) * dt;
     ob.vx = approach(ob.vx, 0, 90 * dt);
@@ -1475,26 +1581,13 @@ var BrickCity = (function () {
       if (S.rush <= 0) led.set(run, { col: DAY[S.day], hold: 5 });
     }
 
-    /* CARGO, on its own clock: aimed to be at his column 0.7..2.6 s from
-       now (so anywhere from a third of the way down to just over the
-       meadow), and never in a tower's column */
-    if (score >= CARGO_AT) {
-      S.cargoT -= dt;
-      if (S.pairT > 0) { S.pairT -= dt; if (S.pairT <= 0) bornCargo(run, clearX(S.pairX, obstacles), score); }
-      if (S.cargoT <= 0) {
-        var every = Math.max(CARGO_EVERY_MIN, CARGO_EVERY - run.time * 0.011);
-        S.cargoT = every * rand(0.8, 1.25);
-        var X = clearX(116 + Math.max(60, run.speed || 0) * rand(0.7, 2.6), obstacles);
-        bornCargo(run, X, score);
-        if (score >= PAIR_AT && chance(0.45)) { S.pairT = 0.45; S.pairX = X + rand(44, 64); }
-      }
-    }
-
     /* every tower, every cargo, every new piece of rubble */
     var next = null;
     for (i = 0; i < obstacles.length; i++) {
       ob = obstacles[i];
       if (ob.type === 'pillar' && ob.dlv !== undefined) {
+        /* a tower just born: what will hang in the span after it */
+        if (!ob.str) { ob.str = 1; S.seq++; if (S.seq >= CARGO_AT && ob.x > VW && S.rush <= 0) planString(run, ob, S.seq); }
         if (ob.ah) { var b = bandOf(ob); ob.g = b[1] > 0 ? led.track(ob.g, NAMES[ob.ac], ob.x - 4, b[0], W + 8, b[1], run) : 0; }
         if (!ob.scored) {
           if (ob.x + ob.w >= px - 1 && (!next || ob.x < next.x)) next = ob;
@@ -1503,9 +1596,11 @@ var BrickCity = (function () {
         } else if (!ob.dlv) {
           ob.dlv = 1; tally.planks++; S.planks++;
           if (S.load.length && ob.x + ob.w > px - 40) {
-            L.pay = (L.pay || 0) + payOf(S.load);
+            L.pay = (L.pay || 0) + payOf(S.load); tally.paid += payOf(S.load);
             deliver(run);
           }
+          /* a single: one brick out of the strip, as cargo has always come */
+          if (ob.str === 2) { ob.str = 1; bornCargo(run, clearX(116 + Math.max(60, run.speed || 0) * rand(0.9, 1.6), obstacles), score); }
         }
       } else if (ob.cargo) stepCargo(ob, dt, run);
       else if (ob.type === 'drop' && !ob.wh && !(ob.broken > 0) && !ob.held) {
@@ -1862,7 +1957,7 @@ var BrickCity = (function () {
     stepDrop: stepDrop, stepWorld: stepWorld, stepScreen: stepScreen,
     rectsFor: rectsFor,
     /* for the headless checks */
-    tally: function () { return tally; }, KNOB: KNOB,
+    tally: function () { return tally; }, KNOB: KNOB, ODDS: ODDS,
     force: function (what, n) { KNOB[what] = n === undefined ? 1 : n; }
   };
 })();

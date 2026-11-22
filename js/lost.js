@@ -39,7 +39,8 @@
                            (the room calling us back), then four seconds
                            of perfect stillness and one gift held in a shaft
 
-   THE WAY DOWN. Once a run, between planks 10 and 20, a mass of junk
+   THE WAY DOWN. Between planks 10 and 20 (and again thirty-odd planks
+   after each way back, three times a run at most), a mass of junk
    stands alone that "isn't loaded in": slices of it keep swapping to
    flat yellow wallpaper. It is the door to THE HUM (js/hum.js), a warp
    exactly as the Whiteboard's funnel is. Gravity is always put back to
@@ -144,7 +145,8 @@ var Lost = (function () {
     whirlChance: 0.05,                                 /* the ICED COFFEE (the spin: columns bounce) */
     boonChance: 0.034, boonGap: 9,                     /* the INHALER: a little kinder than the Kitchen's .032/10 */
     lateScore: 30,                                     /* run.late = THE SPIRAL */
-    warpAt: 10, warpSpan: 10, warpStay: 12, warpAlways: true   /* the Hum, every run, planks 10..20, 12 walls */
+    warpAt: 10, warpSpan: 10, warpStay: 12, warpAlways: true,  /* the Hum, every run, planks 10..20, 12 walls */
+    warpAgain: 30, warpMax: 3                          /* and again thirty-odd planks after the way back: three stays a run at most (his number) */
   };
 
   var T = {};                       /* baked tiles and sprites */
@@ -360,8 +362,9 @@ var Lost = (function () {
     /* behind the lane, IN a shaft: colour lives only in the light */
     shine: { to: '#24103f', base: 0.18, lit: ['#fff3d0', 0.40], shade: 0.50 },
     far:   { to: '#24103f', base: 0.45, lit: ['#b48cf0', 0.30], shade: 0.66 },
-    big:   { to: '#2a1450', base: 0.66, lit: ['#8a66d0', 0.50], shade: 0.84 },
-    bigShine: { to: '#2a1450', base: 0.40, lit: ['#fff3d0', 0.30], shade: 0.64 },
+    big:   { to: '#2a1450', base: 0.62, lit: ['#8a66d0', 0.40], shade: 0.80 },         /* the nearest of the harmless: more of its own colour than the small things keep */
+    /* (one more step toward the void, 2026-11-21: with the lethal junk smaller, nothing harmless may out-shout it) */
+    bigShine: { to: '#2a1450', base: 0.58, lit: ['#fff3d0', 0.20], shade: 0.70 },     /* a step behind the lane's own junk, always */
     pile:  { to: '#170b28', base: 0.24, lit: ['#ffffff', 0.16], shade: 0.60 },
     edge:  { to: '#170b28', base: 0.66, lit: ['#170b28', 0.42], shade: 0.86 }
   };
@@ -436,19 +439,25 @@ var Lost = (function () {
      { D, far } or { D, gift, boxes }. */
   var SPR = {};
   var MID_NAMES = [], CAMEO_NAMES = [], PILE_NAMES = [];
-  var LANE_K = 1.5;                 /* what kills is half as big again as what does not */
+  /* What kills is a quarter as big again as it was typed, and two thirds
+     as big again as what does not. (It was half as big again until the
+     owner's note of 2026-11-21, "the drops are a bit big": a lid was the
+     size of the doodad.) The whole things strapped to a column and stuck
+     in the mass were always drawn from the big bake and still are, at
+     PILE_K, so no column changed by a pixel when the drops came down. */
+  var LANE_K = 1.25, PILE_K = 1.5, GIFT_K = 1.1;
   function bakeJunk(name, src, cameo) {
-    var raw = turnRaw(src, 1), rawL = turnRaw(src, LANE_K), rawM = turnRaw(src, 0.75);
+    var raw = turnRaw(src, 1), rawL = turnRaw(src, LANE_K), rawP = turnRaw(src, PILE_K), rawM = turnRaw(src, 0.75);
     SPR[name] = { D: rawL.D, lane: litSheet(rawL, 'lane'), boxes: boxesOf(rawL),
                   Dp: raw.D, pile: litSheet(raw, 'pile'), edge: litSheet(raw, 'edge'),
-                  Dl: rawL.D, pileL: litSheet(rawL, 'pile'),
+                  Dl: rawP.D, pileL: litSheet(rawP, 'pile'),
                   Dm: rawM.D, mid: litSheet(rawM, 'mid'), shine: litSheet(rawM, 'shine') };
     (cameo ? CAMEO_NAMES : MID_NAMES).push(name);
     if (!cameo) PILE_NAMES.push(name);
   }
   function bakeFar(name, src) { var raw = turnRaw(src, 1); SPR[name] = { D: raw.D, far: litSheet(raw, 'far') }; }
-  function bakeGift(name, src) {
-    var raw = turnRaw(src, 1.25);
+  function bakeGift(name, src, k) {
+    var raw = turnRaw(src, k || GIFT_K);
     SPR[name] = { D: raw.D, gift: litSheet(raw, 'gift'), boxes: boxesOf(raw) };
   }
   /* THE BIG ONES: clothes and furniture you can name from across the
@@ -461,70 +470,167 @@ var Lost = (function () {
   }
   function bigFrame(spin) { return Math.round(wrap(spin, TAU) / (TAU / BIG_N)) % BIG_N; }
 
-  /* the big things are painted, not typed: each a few dozen rectangles */
+  /* The big things are painted, not typed - and painted as THINGS: a
+     silhouette with a curve to it, three tones (its colour, the side
+     turned from the light, a lit seam), and the two or three details that
+     name it across a room - a cuff, a lace, a zip. (They were a few flat
+     rectangles each until the owner's note of 2026-11-21 asked the
+     backdrop for "a little higher quality".) Hard pixels only: a soft
+     edge would be turned to mud by the sixteen-way rotation. */
   function paintBig(w, h, fn) { var cv = makeCanvas(w, h); fn(cv.ctx); return cv; }
-  function tee(c, body, trim, hood) {
-    rect(c, 12, 6, 28, 34, body);                       /* the body */
-    for (var i = 0; i < 12; i++) {                      /* arms out, each a stair of rows */
-      rect(c, 12 - i, 6 + Math.round(i * 0.5), 1, 11, body); rect(c, 39 + i, 6 + Math.round(i * 0.5), 1, 11, body);
+  function span(c, y, x0, x1, col) { if (x1 >= x0) rect(c, x0, y, x1 - x0 + 1, 1, col); }
+  function ell(c, cx, cy, rx, ry, col) {
+    for (var y = Math.ceil(cy - ry); y <= cy + ry; y++) {
+      var k = 1 - (y - cy) * (y - cy) / (ry * ry);
+      if (k < 0) continue;
+      var hw = rx * Math.sqrt(k);
+      span(c, y, Math.round(cx - hw), Math.round(cx + hw), col);
     }
-    rect(c, 0, 12, 2, 11, trim); rect(c, 50, 12, 2, 11, trim);          /* cuffs */
-    rect(c, 12, 37, 28, 3, trim);                                       /* hem */
-    rect(c, 21, 6, 10, 3, trim); rect(c, 23, 9, 6, 1, trim);            /* the neck */
+  }
+  /* a convex outline, filled row by row */
+  function poly(c, pts, col) {
+    var y0 = 1e9, y1 = -1e9, i;
+    for (i = 0; i < pts.length; i++) { y0 = Math.min(y0, pts[i][1]); y1 = Math.max(y1, pts[i][1]); }
+    for (var y = y0; y <= y1; y++) {
+      var a = 1e9, b = -1e9;
+      for (i = 0; i < pts.length; i++) {
+        var p = pts[i], q = pts[(i + 1) % pts.length];
+        if (p[1] === q[1]) { if (p[1] === y) { a = Math.min(a, p[0], q[0]); b = Math.max(b, p[0], q[0]); } continue; }
+        if (y < Math.min(p[1], q[1]) || y > Math.max(p[1], q[1])) continue;
+        var x = p[0] + (q[0] - p[0]) * (y - p[1]) / (q[1] - p[1]);
+        a = Math.min(a, x); b = Math.max(b, x);
+      }
+      span(c, y, Math.round(a), Math.round(b), col);
+    }
+  }
+  /* a top with its arms out: `hood` makes it the hoodie */
+  function tee(c, body, dark, lite, trim, hood) {
+    var i;
+    poly(c, [[14, 6], [14, 20], [3, 26], [0, 15]], body);              /* the sleeves, falling away from the shoulder */
+    poly(c, [[37, 6], [51, 15], [48, 26], [37, 20]], body);
+    poly(c, [[14, 17], [14, 20], [3, 26], [3, 24]], dark);              /* and the shade under each */
+    poly(c, [[37, 17], [48, 24], [48, 26], [37, 20]], dark);
+    poly(c, [[0, 15], [3, 14], [6, 24], [3, 26]], trim);                /* cuffs */
+    poly(c, [[51, 15], [48, 14], [45, 24], [48, 26]], trim);
+    rect(c, 12, 6, 28, 34, body);                                       /* the body */
+    span(c, 5, 15, 36, body); span(c, 5, 15, 36, lite);                 /* the shoulders catch the light */
+    rect(c, 36, 8, 4, 28, dark);                                        /* the side turned away */
+    rect(c, 12, 8, 1, 28, lite);
+    for (i = 0; i < 5; i++) dot(c, 14 + i, 20 + i, dark);               /* a fold from each armpit */
+    for (i = 0; i < 5; i++) dot(c, 35 - i, 21 + i, dark);
+    rect(c, 12, 36, 28, 4, trim);                                       /* the ribbed hem */
+    for (i = 13; i < 40; i += 2) rect(c, i, 37, 1, 3, dark);
     if (hood) {
-      rect(c, 18, 0, 16, 8, body); rect(c, 20, 2, 12, 6, trim);        /* the hood */
-      rect(c, 18, 26, 16, 8, trim); rect(c, 25, 9, 1, 8, '#f4f2ec'); rect(c, 27, 9, 1, 8, '#f4f2ec');   /* pocket, cords */
+      poly(c, [[18, 8], [17, 3], [21, 0], [30, 0], [34, 3], [33, 8]], body);     /* the hood, and the dark inside it */
+      poly(c, [[21, 8], [20, 4], [23, 2], [28, 2], [31, 4], [30, 8]], dark);
+      span(c, 0, 21, 30, lite);
+      poly(c, [[18, 25], [33, 25], [35, 33], [16, 33]], dark);                    /* the pocket */
+      span(c, 25, 18, 33, lite);
+      rect(c, 24, 9, 1, 9, '#f4f2ec'); rect(c, 27, 9, 1, 7, '#f4f2ec');           /* the cords, one longer */
+      dot(c, 24, 18, '#c9c6d6'); dot(c, 27, 16, '#c9c6d6');
     } else {
-      rect(c, 12, 16, 28, 3, trim); rect(c, 12, 23, 28, 3, trim);      /* two stripes */
+      span(c, 6, 20, 31, trim); span(c, 7, 21, 30, trim); span(c, 8, 23, 28, trim);   /* a crew neck */
+      span(c, 6, 22, 29, dark);
+      rect(c, 12, 15, 28, 3, trim); rect(c, 12, 23, 28, 3, trim);                 /* two stripes, round the body */
+      rect(c, 36, 15, 4, 3, '#c9c6d6'); rect(c, 36, 23, 4, 3, '#c9c6d6');
     }
   }
   var BIG = {
-    sweater: function () { return paintBig(52, 40, function (c) { tee(c, '#e3262e', '#f4f2ec', false); }); },
-    hoodie:  function () { return paintBig(52, 40, function (c) { tee(c, '#1fae4b', '#147a36', true); }); },
+    sweater: function () { return paintBig(52, 40, function (c) { tee(c, '#e3262e', '#9c1820', '#ff6a5e', '#f4f2ec', false); }); },
+    hoodie:  function () { return paintBig(52, 40, function (c) { tee(c, '#1fae4b', '#147a36', '#5fd47e', '#147a36', true); }); },
     jeans:   function () { return paintBig(30, 56, function (c) {
-      rect(c, 0, 0, 30, 18, '#1e63d6'); rect(c, 0, 18, 13, 38, '#1e63d6'); rect(c, 17, 18, 13, 38, '#1e63d6');
-      rect(c, 0, 0, 30, 4, '#153f96'); rect(c, 13, 1, 4, 2, '#ffd21f');
-      rect(c, 3, 7, 7, 1, '#153f96'); rect(c, 20, 7, 7, 1, '#153f96'); rect(c, 14, 4, 1, 14, '#153f96');
-      rect(c, 2, 30, 8, 6, '#5a94ee'); rect(c, 20, 32, 8, 6, '#5a94ee');
-      rect(c, 0, 53, 13, 3, '#5a94ee'); rect(c, 17, 53, 13, 3, '#5a94ee'); }); },
+      var b = '#1e63d6', d = '#153f96', l = '#5a94ee', i;
+      rect(c, 0, 0, 30, 18, b);                                         /* the seat */
+      poly(c, [[0, 18], [13, 18], [11, 55], [1, 55]], b);               /* two legs, narrowing, a V of nothing between */
+      poly(c, [[16, 18], [29, 18], [28, 55], [18, 55]], b);
+      rect(c, 0, 0, 30, 4, d); rect(c, 13, 1, 3, 2, '#ffd21f');         /* waistband, the button */
+      rect(c, 4, 0, 2, 5, b); rect(c, 24, 0, 2, 5, b);                  /* belt loops */
+      for (i = 0; i < 6; i++) { dot(c, 2 + i, 9 - (i >> 1), d); dot(c, 27 - i, 9 - (i >> 1), d); }    /* the pockets' curves */
+      rect(c, 14, 4, 1, 13, d); rect(c, 15, 6, 1, 8, l);                /* the fly */
+      for (i = 18; i < 56; i++) {                                       /* the outer seams lit, the inner ones dark */
+        dot(c, Math.round(0 + (i - 18) / 37), i, l); dot(c, Math.round(29 - (i - 18) / 37), i, d);
+        dot(c, Math.round(13 - (i - 18) * 2 / 37), i, d); dot(c, Math.round(16 + (i - 18) * 2 / 37), i, l);
+      }
+      ell(c, 6, 33, 3, 4, l); ell(c, 23, 34, 3, 4, l);                  /* worn knees */
+      rect(c, 3, 26, 5, 1, d); rect(c, 21, 27, 5, 1, d);                /* creases behind them */
+      rect(c, 1, 51, 11, 4, l); rect(c, 18, 51, 11, 4, l);              /* turn-ups */
+      rect(c, 1, 50, 11, 1, d); rect(c, 18, 50, 11, 1, d); }); },
     sneaker: function () { return paintBig(46, 24, function (c) {
-      rect(c, 14, 0, 14, 8, '#f4f2ec'); rect(c, 10, 6, 24, 6, '#f4f2ec'); rect(c, 4, 10, 40, 8, '#f4f2ec'); rect(c, 34, 8, 8, 4, '#f4f2ec');
-      rect(c, 0, 18, 46, 3, '#c9c6d6'); rect(c, 1, 21, 44, 3, '#e3262e');
-      rect(c, 6, 12, 20, 3, '#e3262e'); rect(c, 22, 8, 3, 8, '#e3262e');
-      rect(c, 26, 4, 1, 6, '#2a2636'); rect(c, 29, 5, 1, 6, '#2a2636'); rect(c, 32, 7, 1, 5, '#2a2636');
-      rect(c, 14, 0, 14, 2, '#2a2636'); rect(c, 38, 12, 6, 6, '#c9c6d6'); }); },
+      var w = '#f4f2ec', g = '#c9c6d6', r = '#e3262e', k = '#2a2636', i;
+      poly(c, [[2, 19], [2, 7], [6, 2], [15, 2], [19, 8], [31, 11], [40, 13], [45, 17], [45, 19]], w);   /* the upper */
+      rect(c, 6, 2, 9, 2, k);                                           /* the way in */
+      rect(c, 1, 5, 2, 6, r);                                           /* the heel tab */
+      ell(c, 40, 17, 5, 3, g); span(c, 14, 37, 42, w);                  /* the toe cap */
+      poly(c, [[7, 18], [11, 9], [15, 9], [12, 18]], r);                /* two flashes down the side */
+      poly(c, [[15, 18], [18, 11], [21, 12], [19, 18]], r);
+      for (i = 0; i < 4; i++) { rect(c, 20 + i * 4, 8 + i, 1, 4, k); dot(c, 21 + i * 4, 8 + i, g); }     /* laces */
+      rect(c, 2, 18, 43, 1, g);
+      rect(c, 0, 19, 46, 5, w); dot(c, 0, 19, k); dot(c, 45, 19, g); dot(c, 0, 23, k); dot(c, 45, 23, k);   /* the sole */
+      rect(c, 0, 21, 46, 1, r);
+      for (i = 2; i < 45; i += 3) dot(c, i, 23, k); }); },
     beanie:  function () { return paintBig(28, 26, function (c) {
-      rect(c, 11, 0, 6, 5, '#f4f2ec'); rect(c, 6, 5, 16, 4, '#ff8a1e'); rect(c, 3, 9, 22, 5, '#ff8a1e'); rect(c, 1, 14, 26, 6, '#ff8a1e');
-      rect(c, 0, 20, 28, 6, '#2a2636'); for (var i = 2; i < 28; i += 4) rect(c, i, 20, 1, 6, '#4a465c');
-      rect(c, 3, 12, 22, 2, '#ffd21f'); }); },
-    scarf:   function () { return paintBig(60, 14, function (c) {
-      for (var i = 0; i < 54; i += 6) rect(c, 3 + i, 2, 6, 10, (i / 6) % 2 ? '#7b3fc4' : '#ffd21f');
-      for (var k = 0; k < 5; k++) { rect(c, 0, 2 + k * 2, 3, 1, '#ffd21f'); rect(c, 57, 3 + k * 2, 3, 1, '#7b3fc4'); } }); },
+      var o = '#ff8a1e', d = '#c85f10', i, y;
+      for (y = 5; y < 20; y++) {                                        /* the dome */
+        var hw = Math.round(13 * Math.sqrt(1 - Math.pow((19 - y) / 15.5, 2)));
+        span(c, y, 14 - hw, 13 + hw, o);
+        rect(c, 13 + hw - 2, y, 3, 1, d); dot(c, 14 - hw, y, '#ffb45a');
+        for (i = 14 - hw + 3; i < 13 + hw - 3; i += 4) if (y > 7) dot(c, i, y, d);     /* knit */
+      }
+      span(c, 12, 2, 25, '#ffd21f'); span(c, 13, 2, 25, '#ffd21f'); span(c, 14, 1, 26, '#c9961a');   /* a band of yellow */
+      rect(c, 0, 20, 28, 6, '#2a2636'); rect(c, 0, 20, 28, 1, '#4a465c');     /* the turned-up cuff, ribbed */
+      for (i = 1; i < 28; i += 3) rect(c, i, 21, 1, 5, '#4a465c');
+      ell(c, 13.5, 3, 3.5, 3.2, '#f4f2ec'); dot(c, 15, 4, '#c9c6d6'); dot(c, 12, 2, '#c9c6d6'); dot(c, 14, 5, '#c9c6d6'); }); },
+    scarf:   function () { return paintBig(60, 16, function (c) {
+      for (var x = 3; x < 57; x++) {                                    /* a long band with a wave in it */
+        var y = 3 + Math.round(Math.sin((x - 3) / 54 * TAU) * 2), yel = Math.floor((x - 3) / 6) % 2 === 0;
+        rect(c, x, y, 1, 10, yel ? '#ffd21f' : '#7b3fc4');
+        dot(c, x, y, yel ? '#fff3b0' : '#b48cf0'); rect(c, x, y + 8, 1, 2, yel ? '#c9961a' : '#4a2380');
+      }
+      for (var k = 0; k < 5; k++) { rect(c, 0, 3 + k * 2, 3, 1, '#ffd21f'); rect(c, 57, 4 + k * 2, 3, 1, '#7b3fc4'); } }); },   /* fringes */
     backpack: function () { return paintBig(32, 40, function (c) {
-      rect(c, 10, 0, 12, 3, '#2a2636'); rect(c, 10, 0, 2, 6, '#2a2636'); rect(c, 20, 0, 2, 6, '#2a2636');
-      rect(c, 4, 5, 24, 33, '#1e63d6'); rect(c, 2, 9, 28, 26, '#1e63d6'); rect(c, 4, 38, 24, 2, '#153f96');
-      rect(c, 7, 22, 18, 12, '#153f96'); rect(c, 7, 22, 18, 2, '#ffd21f'); rect(c, 6, 10, 20, 1, '#ffd21f');
-      rect(c, 0, 12, 3, 20, '#2a2636'); rect(c, 29, 12, 3, 20, '#2a2636'); }); },
+      var b = '#1e63d6', d = '#153f96', l = '#5a94ee', k = '#2a2636', y = '#ffd21f', i;
+      rect(c, 12, 0, 8, 1, k); rect(c, 11, 1, 1, 5, k); rect(c, 20, 1, 1, 5, k);      /* the loop it hung by */
+      span(c, 5, 8, 23, b); span(c, 6, 6, 25, b); span(c, 7, 5, 26, b);              /* a round-shouldered bag */
+      rect(c, 3, 8, 26, 29, b); span(c, 37, 4, 27, b); span(c, 38, 5, 26, d);
+      rect(c, 26, 9, 3, 28, d); rect(c, 3, 9, 1, 26, l); span(c, 5, 9, 22, l);
+      for (i = 5; i < 27; i += 2) dot(c, i, 13 - (i < 9 || i > 22 ? 0 : 1), y);        /* the big zip, in an arc */
+      span(c, 20, 8, 23, d); rect(c, 7, 21, 18, 13, d); span(c, 34, 8, 23, d);       /* the front pocket */
+      span(c, 21, 8, 23, l); for (i = 8; i < 24; i += 2) dot(c, i, 23, y); rect(c, 23, 23, 1, 3, '#c9c6d6');
+      rect(c, 0, 22, 3, 12, d); rect(c, 0, 22, 3, 1, l); rect(c, 29, 22, 3, 12, k);   /* a pocket on each side */
+      rect(c, 1, 9, 2, 12, k); rect(c, 29, 9, 2, 12, k); }); },                       /* the straps, behind */
     brolly:  function () { return paintBig(56, 46, function (c) {
       for (var x = 0; x < 56; x++) {
         var k = (x - 27.5) / 28, top = Math.round(22 - 22 * Math.sqrt(Math.max(0, 1 - k * k))), seg = Math.floor(x / 8);
-        rect(c, x, top, 1, 24 - top - (x % 8 === 3 ? 0 : (Math.abs((x % 8) - 3.5) > 2 ? 2 : 1)), seg % 2 ? '#1f9aa8' : '#ffd21f');
+        var len = 24 - top - (x % 8 === 3 ? 0 : (Math.abs((x % 8) - 3.5) > 2 ? 2 : 1));
+        rect(c, x, top, 1, len, seg % 2 ? '#1f9aa8' : '#ffd21f');
+        rect(c, x, top + Math.max(0, len - 2), 1, Math.min(2, len), seg % 2 ? '#147480' : '#c9961a');     /* the scalloped hem in shade */
+        if (x % 8 === 0 && x) rect(c, x, top, 1, len, seg % 2 ? '#147480' : '#c9961a');                    /* a rib between panels */
+        dot(c, x, top, seg % 2 ? '#6fd0da' : '#fff3b0');
       }
       rect(c, 27, 0, 2, 44, '#2a2636'); rect(c, 27, 0, 2, 2, '#f4f2ec');
-      rect(c, 27, 43, 8, 2, '#8a5a2e'); rect(c, 33, 39, 2, 5, '#8a5a2e'); }); },
+      rect(c, 27, 43, 8, 2, '#8a5a2e'); rect(c, 33, 39, 2, 5, '#8a5a2e'); dot(c, 33, 39, '#c99a5b'); }); },
     teddy:   function () { return paintBig(30, 38, function (c) {
-      var f = '#c99a5b', d = '#8a5a2e', p = '#f0dcae';
-      rect(c, 4, 0, 7, 7, f); rect(c, 19, 0, 7, 7, f); rect(c, 6, 2, 3, 3, p); rect(c, 21, 2, 3, 3, p);
-      rect(c, 6, 3, 18, 14, f); rect(c, 4, 6, 22, 9, f); rect(c, 11, 10, 8, 6, p);
-      rect(c, 10, 7, 2, 2, '#2a2636'); rect(c, 18, 7, 2, 2, '#2a2636'); rect(c, 14, 11, 2, 2, d);
-      rect(c, 7, 17, 16, 15, f); rect(c, 11, 20, 8, 9, p);
-      rect(c, 0, 17, 8, 6, f); rect(c, 22, 17, 8, 6, f); rect(c, 4, 30, 9, 8, f); rect(c, 17, 30, 9, 8, f);
-      rect(c, 5, 34, 6, 3, p); rect(c, 19, 34, 6, 3, p); }); },
+      var f = '#c99a5b', d = '#8a5a2e', p = '#f0dcae', k = '#2a2636';
+      /* each round part twice: its shade a pixel down and right, then itself */
+      function ball(x, y, rx, ry) { ell(c, x + 1, y + 1, rx, ry, d); ell(c, x, y, rx, ry, f); }
+      ball(3, 21, 3.4, 4.4); ball(26, 21, 3.4, 4.4);                    /* arms out */
+      ball(8, 33, 4.4, 4.2); ball(21, 33, 4.4, 4.2);                    /* legs */
+      ball(14.5, 25, 8.4, 8.4);                                         /* the body, and a pale belly */
+      ell(c, 14.5, 26, 4.6, 5, p);
+      ball(6, 4, 3.6, 3.6); ball(23, 4, 3.6, 3.6); ell(c, 6, 4, 1.6, 1.6, p); ell(c, 23, 4, 1.6, 1.6, p);   /* ears */
+      ball(14.5, 10, 9.4, 7.6);                                         /* the head */
+      ell(c, 14.5, 13, 4.4, 3.2, p);                                    /* muzzle, nose, two eyes */
+      rect(c, 14, 11, 2, 2, k); dot(c, 14, 14, d); dot(c, 15, 14, d);
+      rect(c, 10, 8, 2, 2, k); rect(c, 18, 8, 2, 2, k); dot(c, 10, 8, '#f4f2ec'); dot(c, 18, 8, '#f4f2ec');
+      ell(c, 8, 34, 2, 2, p); ell(c, 21, 34, 2, 2, p); }); },           /* the pads of its feet */
     stool:   function () { return paintBig(40, 52, function (c) {
-      var w = '#c99a5b', d = '#8a5a2e';
-      rect(c, 2, 0, 5, 52, w); rect(c, 2, 0, 28, 5, w); rect(c, 2, 10, 28, 4, w); rect(c, 14, 5, 4, 5, w);
-      rect(c, 2, 24, 36, 6, w); rect(c, 2, 28, 36, 2, d); rect(c, 33, 30, 5, 22, w); rect(c, 7, 40, 26, 3, d);
-      rect(c, 2, 0, 1, 52, d); }); }
+      var w = '#c99a5b', d = '#8a5a2e', l = '#e6c08a';
+      rect(c, 2, 0, 5, 52, w); rect(c, 2, 0, 28, 5, w); rect(c, 2, 10, 28, 4, w); rect(c, 14, 5, 4, 5, w);   /* the back and its rails */
+      rect(c, 26, 0, 4, 24, w); rect(c, 29, 0, 1, 24, d);
+      rect(c, 2, 24, 36, 6, w); rect(c, 2, 24, 36, 1, l); rect(c, 2, 28, 36, 2, d);                          /* the seat */
+      rect(c, 33, 30, 5, 22, w); rect(c, 37, 30, 1, 22, d); rect(c, 7, 40, 26, 3, w); rect(c, 7, 42, 26, 1, d);   /* front leg, a rung */
+      rect(c, 2, 0, 28, 1, l); rect(c, 2, 10, 28, 1, l); rect(c, 2, 13, 28, 1, d);
+      rect(c, 2, 0, 1, 52, l); rect(c, 6, 5, 1, 47, d); }); }
   };
 
   function bakeSprites() {
@@ -546,9 +652,8 @@ var Lost = (function () {
     bakeGift('coffee', fromMap(MAPS.coffee, { x: '#b07a48', T: '#8a5a30', w: '#f2fbff', i: '#cfeaf6', r: '#e3262e' }));
     bakeGift('gsock', fromMap(SOCK, GOLD_PAL));
     Object.keys(BIG).forEach(function (n) { bakeBig(n, BIG[n]()); });
-    bakeBig('bigsock', fromMap(SOCK, SOCK_PALS[0]), 4);
-    bakeBig('bigmitten', fromMap(MAPS.mitten), 3);
-    bakeGift('inhaler', fromMap(MAPS.inhaler, { b: '#8fb0d8', B: '#5f7fae', S: '#d4dae4', g: '#8d93a0', w: '#f4f8ff' }));
+    /* the spare life is not a drop, and stays the size it was */
+    bakeGift('inhaler', fromMap(MAPS.inhaler, { b: '#8fb0d8', B: '#5f7fae', S: '#d4dae4', g: '#8d93a0', w: '#f4f8ff' }), 1.25);
   }
 
   /* one frame of a sheet, centred, whole pixels */
@@ -617,25 +722,25 @@ var Lost = (function () {
      holds still. */
   var FAR = [], MID = [], MOTES = [], BEAMS = [], CHURN = [];
   var MID_W = 720, MID_H = 330, FAR_W = 900, MOTE_W = 520, BEAM_W = 800, EDGE_W = 480;
-  var BIGS = [], BIG_W = 1080, BIG_H = 360;
+  var BIGS = [], BIG_W = 1320, BIG_H = 360, LEAN = 0.26;
   function bakeDrifters() {
     var r = mulberry32(9917), i, far = ['chair', 'mattress', 'door', 'wheel'];
     for (i = 0; i < 14; i++) {
       FAR.push({ k: far[i % 4], x0: i * FAR_W / 14 + r() * 40, y0: r() * MID_H, vx: (r() - 0.5) * 3, vy: (r() - 0.5) * 2,
                  fall: 0.12 + r() * 0.12, ph: r() * TAU, rate: (0.1 + r() * 0.2) * (r() < 0.5 ? -1 : 1) });
     }
-    for (i = 0; i < 76; i++) {
+    for (i = 0; i < 60; i++) {
       var cameo = i % 10 === 9;
       var name = cameo ? CAMEO_NAMES[(i / 10 | 0) % CAMEO_NAMES.length]
                        : (r() < 0.5 ? 'sock' + (r() * SOCK_PALS.length | 0) : MID_NAMES[(r() * MID_NAMES.length) | 0]);
       MID.push({ k: name, x0: r() * MID_W, y0: r() * MID_H, vx: (r() - 0.5) * 12, vy: (r() - 0.5) * 7,
                  fall: 0.5 + r() * 0.7, ph: r() * TAU, rate: (0.3 + r() * 0.9) * (r() < 0.5 ? -1 : 1),
-                 par: 0.38 + r() * 0.14 });
+                 par: 0.30 + r() * 0.10 });
     }
     MID.sort(function (a, b) { return a.par - b.par; });
     /* the big ones: one of each, spread along their loop, turning slowly */
     for (i = 0; i < BIG_NAMES.length; i++) {
-      BIGS.push({ k: BIG_NAMES[(i * 5) % BIG_NAMES.length], x0: i * BIG_W / BIG_NAMES.length + r() * 50, y0: 40 + r() * (BIG_H - 80),
+      BIGS.push({ k: BIG_NAMES[(i * 3) % BIG_NAMES.length], x0: i * BIG_W / BIG_NAMES.length + r() * 50, y0: 40 + r() * (BIG_H - 80),
                   vx: (r() - 0.5) * 7, vy: (r() - 0.5) * 4, fall: 0.3 + r() * 0.3, ph: r() * TAU,
                   rate: (0.12 + r() * 0.2) * (r() < 0.5 ? -1 : 1) });
     }
@@ -643,11 +748,14 @@ var Lost = (function () {
       MOTES.push({ x0: r() * MOTE_W, y0: r() * LANE, fall: 0.6 + r() * 0.9, sway: r() * TAU, big: r() < 0.18 });
     }
     /* the shafts: [x on the loop, the row they pivot about, width, lean, cold] */
-    BEAMS = [{ x: 60, y: 150, w: 34, lean: 0.30, cold: false },
-             { x: 215, y: 96, w: 46, lean: 0.22, cold: false },
-             { x: 395, y: 170, w: 60, lean: 0.34, cold: false },      /* the widest: it carries the phase's name */
-             { x: 560, y: 120, w: 30, lean: 0.18, cold: true },
-             { x: 700, y: 140, w: 40, lean: 0.27, cold: false }];
+    /* ONE LIGHT: it comes from one place a long way off, so the five lean
+       alike and are one colour (they leaned five ways and one was cold
+       until 2026-11-21). Only the storm's twins cross them, on purpose. */
+    BEAMS = [{ x: 60, y: 150, w: 34, lean: LEAN, cold: false },
+             { x: 215, y: 96, w: 46, lean: LEAN, cold: false },
+             { x: 395, y: 170, w: 60, lean: LEAN, cold: false },      /* the widest: the still gift's is cut from it */
+             { x: 560, y: 120, w: 30, lean: LEAN, cold: false },
+             { x: 700, y: 140, w: 40, lean: LEAN, cold: false }];
     /* the churners: things half-sunk in each drift, turning over slowly */
     for (i = 0; i < 44; i++) {
       CHURN.push({ k: PILE_NAMES[(r() * PILE_NAMES.length) | 0], x0: (i >> 1) * (EDGE_W / 22) + r() * 14, y: 4 + r() * 9,
@@ -660,7 +768,7 @@ var Lost = (function () {
      turned about its pivot at draw - the one thing in the bay that is
      rotated live, because it is light and has no pixels to keep. */
   var BEAM_LEN = 1040;
-  var BEAM_COLS = { warm: '#ffe9b0', cold: '#c8f0ff', red: Lab.LED.red, yellow: Lab.LED.yellow, green: Lab.LED.green, blue: Lab.LED.blue };
+  var BEAM_COLS = { warm: '#ffdc94', cold: '#c8f0ff', red: Lab.LED.red, yellow: Lab.LED.yellow, green: Lab.LED.green, blue: Lab.LED.blue };
   var STROBE = ['red', 'yellow', 'green', 'blue'];
   function bakeBeam(w, hex, seed) {
     var cv = makeCanvas(w, BEAM_LEN), img = cv.ctx.createImageData(w, BEAM_LEN), d = img.data, rgb = hexRGB(hex), x, y;
@@ -698,20 +806,33 @@ var Lost = (function () {
   function bakeEdge(bottom) {
     var H = bottom ? VH - FLOOR : CEIL, cv = makeCanvas(EDGE_W, H), c = cv.ctx, r = mulberry32(bottom ? 4409 : 3301), i, u;
     rect(c, 0, 0, EDGE_W, H, P.deep);
-    /* packed three deep; `d` is rows from the kill line */
-    for (i = 0; i < 230; i++) {
+    /* A HEAP, not static: first the bulk of it, dim and small, right
+       through the bank's depth; `d` is rows from the kill line. (It was
+       230 things at every angle under a dark wash, which nobody could
+       read as things - the owner's "higher quality", 2026-11-21.) */
+    for (i = 0; i < 90; i++) {
       var name = PILE_NAMES[(r() * PILE_NAMES.length) | 0], sp = SPR[name], f = (r() * TURN_N) | 0;
-      var x = r() * EDGE_W, d = 6 + r() * (H - 6), y = bottom ? d : H - d;
+      var x = r() * EDGE_W, d = 9 + r() * (H - 9), y = bottom ? d : H - d;
       for (u = -1; u <= 1; u++) blit(c, sp.edge, sp.Dp, f, bottom ? 1 : 0, x + u * EDGE_W, y);
     }
-    /* five things you can NAME, lying in the bank: a sneaker sole-up, a
-       hat, a bag, a sweater's sleeve, a teddy */
+    c.globalAlpha = 0.35; rect(c, 0, 0, EDGE_W, H, P.deep); c.globalAlpha = 1;
+    /* five things you can NAME, lying half out of the bank: a sneaker
+       sole-up, a hat, a bag, a sweater's sleeve, a teddy */
     var lie = [['sneaker', 16, 60], ['beanie', 5, 150], ['backpack', 9, 235], ['sweater', 3, 330], ['teddy', 22, 420]];
     for (i = 0; i < lie.length; i++) {
       var bs = SPR[lie[i][0]];
-      for (u = -1; u <= 1; u++) blit(c, bs.shine, bs.D, (lie[i][1] + (bottom ? 7 : 0)) % BIG_N, bottom ? 1 : 0, lie[i][2] + (bottom ? 45 : 0) + u * EDGE_W, bottom ? H - 4 : 4);
+      for (u = -1; u <= 1; u++) blit(c, bs.shine, bs.D, (lie[i][1] + (bottom ? 7 : 0)) % BIG_N, bottom ? 1 : 0, lie[i][2] + (bottom ? 45 : 0) + u * EDGE_W, bottom ? H - 9 : 9);
     }
-    c.globalAlpha = 0.45; rect(c, 0, 0, EDGE_W, H, P.deep); c.globalAlpha = 1;
+    /* and on top, along the lane's side, whole things LYING AT REST - flat
+       or on their sides, never mid-tumble - each over the last */
+    var lx = r() * 10, rest = [0, 4, 8, 12];
+    while (lx < EDGE_W) {
+      var nm = r() < 0.4 ? 'sock' + (r() * SOCK_PALS.length | 0) : PILE_NAMES[(r() * PILE_NAMES.length) | 0], ls = SPR[nm];
+      var lf = (rest[(r() * 4) | 0] + (r() < 0.3 ? 1 : 0)) % TURN_N, ld = 7 + r() * 7, ly = bottom ? ld : H - ld;
+      for (u = -1; u <= 1; u++) blit(c, ls.pile, ls.Dp, lf, bottom ? 1 : 0, lx + u * EDGE_W, ly);
+      lx += 11 + r() * 12;
+    }
+    c.globalAlpha = 0.22; rect(c, 0, 0, EDGE_W, H, P.deep); c.globalAlpha = 1;
     /* the bank's skin at the lane side: a broken dark lip, so the teeth
        stand against something */
     for (i = 0; i < EDGE_W; i++) {
@@ -876,8 +997,8 @@ var Lost = (function () {
        layer only, so the doodad is the brightest thing in it */
     var v = T.vig = makeCanvas(VW, VH), g = v.ctx.createRadialGradient(VW / 2, VH / 2, 110, VW / 2, VH / 2, 300);
     g.addColorStop(0, 'rgba(11,5,22,0)');
-    g.addColorStop(0.7, 'rgba(11,5,22,0.22)');
-    g.addColorStop(1, 'rgba(11,5,22,0.5)');
+    g.addColorStop(0.7, 'rgba(11,5,22,0.14)');        /* (0.22 and 0.5 until 2026-11-21: "it feels more heavy than */
+    g.addColorStop(1, 'rgba(11,5,22,0.32)');          /*  most of the others" - the corners let go a little) */
     v.ctx.fillStyle = g; v.ctx.fillRect(0, 0, VW, VH);
   }
 
@@ -895,11 +1016,21 @@ var Lost = (function () {
       }
       cv.ctx.globalAlpha = 1;
     });
-    var h = T.hole = makeCanvas(64, 44);
-    g = h.ctx.createRadialGradient(32, 22, 2, 32, 22, 30);
-    g.addColorStop(0, 'rgba(255,246,220,0.62)'); g.addColorStop(0.3, 'rgba(255,233,176,0.28)'); g.addColorStop(1, 'rgba(255,233,176,0)');
-    h.ctx.fillStyle = g; h.ctx.fillRect(0, 0, 64, 44);
-    for (i = 0; i < 60; i++) { var hh = hash(i * 811 + 5); h.ctx.clearRect(hh % 64, (hh >>> 8) % 44, 1 + (hh >>> 16) % 3, 1); }
+    /* THE HOLE A SHAFT COMES IN BY, one for each shaft and as wide as its
+       shaft: a gap in the drift with the light spilling round it. (It was
+       one 64 px white bloom for all five, whatever their width, and read
+       as a lamp bolted to the edge.) */
+    T.holes = [];
+    for (var hb = 0; hb < BEAMS.length; hb++) {
+      var hw = BEAMS[hb].w + 22, h = T.holes[hb] = makeCanvas(hw, 36);
+      h.ctx.save();
+      h.ctx.translate(hw / 2, 18); h.ctx.scale(hw / 36, 1);
+      g = h.ctx.createRadialGradient(0, 0, 1, 0, 0, 18);
+      g.addColorStop(0, 'rgba(255,246,220,0.46)'); g.addColorStop(0.35, 'rgba(255,233,176,0.22)'); g.addColorStop(1, 'rgba(255,233,176,0)');
+      h.ctx.fillStyle = g; h.ctx.fillRect(-18, -18, 36, 36);
+      h.ctx.restore();
+      for (i = 0; i < hw; i++) { var hh = hash(i * 811 + 5 + hb * 77); h.ctx.clearRect(hh % hw, (hh >>> 8) % 36, 1 + (hh >>> 16) % 3, 1); }
+    }
     var pl = T.pool = makeCanvas(80, 28);
     g = pl.ctx.createRadialGradient(40, 14, 2, 40, 14, 38);
     g.addColorStop(0, 'rgba(255,233,176,0.34)'); g.addColorStop(1, 'rgba(255,233,176,0)');
@@ -1134,6 +1265,11 @@ var Lost = (function () {
       S.lf = 0; S.strobe = -1; Lg.holdDrops = false;
       S.grace = S.clock + 3; S.nextTurn = Math.max(S.nextTurn, S.clock + 3 + rand(1, 4));
       S.sideT = Math.max(S.sideT, 3); S.physOn = false;
+      /* THE HUM CAN BE HAD AGAIN (three stays a run): its notebook is
+         marked spent so the next stay opens a clean one, and the next
+         mass gets its heads-up like the first */
+      if (Lg.hum) Lg.hum.done = true;
+      S.saidWarp = false;
       TL.humReturns++;
     }
     if (view.force) { applyForce(S, Lg, obstacles, run); view.force = null; }
@@ -1175,7 +1311,7 @@ var Lost = (function () {
       S.lfT -= dt;
       S.strobe = Math.floor(S.clock / 0.42) % STROBE.length;
       S.stormT -= dt;
-      if (S.stormT <= 0 && !run.grace) { spawnFaller(S, run); S.stormT = rand(1.1, 1.7); }
+      if (S.stormT <= 0 && !run.grace && !funnel) { spawnFaller(S, run); S.stormT = rand(1.1, 1.7); }     /* nothing is thrown at the way down */
       if (S.lfT <= 0 && !S.tel) {
         S.lf = 2; S.lfT = 4; S.strobe = -1; Lg.holdDrops = true;
         spawnStillGift(S, obstacles, run);
@@ -1192,7 +1328,7 @@ var Lost = (function () {
       S.crossed = true; cry(Lg, S, 'lost.float');
       /* the instant itself: a ring from him, a flash, a shudder, the drifts shedding */
       S.crossAt = S.clock; S.crossX = run.px; S.crossY = run.py; S.crossDir = S.gTo < 0 ? -1 : 1;
-      Lg.shake = 2.2;
+      Lg.shake = 1.5;                      /* a nudge, not a blow (2.2 until 2026-11-21) */
     }
     if (S.tel && S.clock >= S.t0 + S.easeLen) {
       S.tel = false; S.dir = S.gTo < 0 ? -1 : 1; S.lastSettle = S.clock;
@@ -1417,6 +1553,51 @@ var Lost = (function () {
     }
   }
 
+  /* PAIRS. This is where the other sock went - so now and then, behind
+     the lane, two socks of one pattern find each other: one comes in from
+     each side, they turn once round one another, and they leave together
+     toward the light. Small, unrimmed and silent like everything else
+     back there; one pair at a time; never in the storm or the stillness.
+     It is all a function of the backdrop's clock: nothing is stored, no
+     dice are rolled, and a frame nobody steps holds it still. */
+  var PAIR_EVERY = 26, PAIR_AT = 7, PAIR_MEET = 3.2, PAIR_TURN = 1.6, PAIR_LEN = 9;
+  function drawPair(ctx, S, row) {
+    var n = Math.floor(S.vis / PAIR_EVERY), t = S.vis - n * PAIR_EVERY - PAIR_AT;
+    if (t < 0 || t >= PAIR_LEN || S.lf) return;
+    var h = hash(n * 7919 + 13), sp = SPR['sock' + (h % SOCK_PALS.length)];
+    var mx = 250 + (h >>> 4) % 130, my = CEIL + 62 + (h >>> 12) % (LANE - 124);
+    var ax, ay, bx, by, fa, fb, k;
+    if (t < PAIR_MEET) {
+      /* each from its own side, tumbling, slowing as they near */
+      k = smooth(t / PAIR_MEET);
+      ax = lerp(-16, mx - 9, k); ay = my + 34 * (1 - k) + Math.sin(t * 2.2) * 3 * (1 - k);
+      bx = lerp(VW + 16, mx + 9, k); by = my - 28 * (1 - k) + Math.cos(t * 1.9) * 3 * (1 - k);
+      fa = turnFrame((1 - k) * 5.5); fb = turnFrame(-(1 - k) * 6.5);
+    } else if (t < PAIR_MEET + PAIR_TURN) {
+      /* once round each other, closing */
+      k = (t - PAIR_MEET) / PAIR_TURN;
+      var an = smooth(k) * TAU, rr = 9 - 3 * k;
+      ax = mx - Math.cos(an) * rr; ay = my - Math.sin(an) * rr * 0.7;
+      bx = mx + Math.cos(an) * rr; by = my + Math.sin(an) * rr * 0.7;
+      fa = fb = 0;
+    } else {
+      /* and away, side by side, up the light */
+      k = t - PAIR_MEET - PAIR_TURN;
+      var d = k * 8 + k * k * 11, th = S.beamA + LEAN, bob = Math.sin(k * 5) * 1.5;
+      ax = mx - 6 + Math.sin(th) * d; ay = my - Math.cos(th) * d + bob;
+      bx = mx + 6 + Math.sin(th) * d; by = my - Math.cos(th) * d - bob;
+      fa = fb = 0;
+    }
+    /* at the size they were typed (the small things round them are three
+       quarters of it), so the two can be seen to be socks, and a pair;
+       no rim - only what kills wears one - and faint until they are close */
+    var a0 = ctx.globalAlpha;
+    ctx.globalAlpha = a0 * (t < PAIR_MEET ? 0.5 + 0.5 * smooth(t / PAIR_MEET) : 1);
+    blitLane(ctx, sp.pile, sp.Dp, fa, row, ax, ay);
+    blitLane(ctx, sp.pile, sp.Dp, fb, row, bx, by);
+    ctx.globalAlpha = a0;
+  }
+
   var STREAM_DIR = [[1, 0], [-1, 0], [0, 1], [0, -1]];
   function drawBackdrop(ctx, scroll, obstacles, run) {
     view.run = run || null; view.obs = obstacles || null;
@@ -1453,16 +1634,6 @@ var Lost = (function () {
       sp = SPR.mop;
       blit(ctx, sp.far, sp.D, turnFrame(mt * 0.9), row, VW + 30 - mt * 8, 70 + Math.sin(mt * 0.2) * 30);
     }
-    /* THE BIG ONES: a sweater with its arms out, jeans, a sneaker, a sock
-       the size of a column... dim violet out of the light, their own
-       colours in it */
-    for (i = 0; i < BIGS.length; i++) {
-      o = BIGS[i]; sp = SPR[o.k];
-      x = wrap(o.x0 - scroll * 0.3 + o.vx * S.vis, BIG_W) - 120;
-      if (x < -50 || x > VW + 50) continue;
-      y = wrap(o.y0 + o.vy * S.vis + S.fallD * o.fall, BIG_H) - 70;
-      blit(ctx, inShaft(x, y) ? sp.shine : sp.big, sp.D, bigFrame(o.ph + S.vis * o.rate), row, x, y);
-    }
     /* mid: the single socks and everything else, each on its own heading;
        in the storm they pour across from all four sides */
     var sd = S.stormD || 0;
@@ -1474,24 +1645,29 @@ var Lost = (function () {
       y = wrap(o.y0 + o.vy * S.vis + S.fallD * o.fall + dir[1] * sd, MID_H) - 30;
       blit(ctx, inShaft(x, y) ? sp.shine : sp.mid, sp.Dm, turnFrame(o.ph + S.vis * o.rate), row, x, y);
     }
+    if (run) drawPair(ctx, S, row);
+    /* THE BIG ONES, nearest of all that is behind the lane: a sweater with
+       its arms out, jeans, a sneaker, a teddy... dim violet out of the
+       light, their own colours in it. NEARER IS BIGGER AND GOES BY FASTER:
+       the furniture is far and tiny (0.25), the small things between
+       (0.30..0.40), and these pass at 0.55, in front of both. (They rode
+       0.30, behind the small things, until 2026-11-21: the biggest things
+       in the picture were its farthest.) */
+    for (i = 0; i < BIGS.length; i++) {
+      o = BIGS[i]; sp = SPR[o.k];
+      x = wrap(o.x0 - scroll * 0.55 + o.vx * S.vis, BIG_W) - 120;
+      if (x < -50 || x > VW + 50) continue;
+      y = wrap(o.y0 + o.vy * S.vis + S.fallD * o.fall, BIG_H) - 70;
+      blit(ctx, inShaft(x, y) ? sp.shine : sp.big, sp.D, bigFrame(o.ph + S.vis * o.rate), row, x, y);
+    }
     drawShafts(ctx, S);
     drawMotes(ctx, scroll, S);
     drawShed(ctx, S);
     /* the stillness: everything but the one gift steps back */
     if (S.calm > 0.02) Tint.rect(ctx, 0, 0, VW, VH, P.void0, 5 * S.calm);
-    /* THE PHASE'S NAME, written in dust, low and to the left, for the
-       four seconds after it changes */
-    var pa = S.vis - S.phaseAt;
-    if (run && pa >= 0 && pa < 4) {
-      var name = S.lf ? PHASES[5] : PHASES[S.phase], al = ctx.globalAlpha, k = Math.min(1, pa / 0.4) * Math.min(1, (4 - pa) / 0.8);
-      ctx.globalAlpha = al * 0.5 * k;
-      Font.draw(ctx, name, 14, FLOOR - 26, { scale: 2, colour: P.beam });
-      for (i = 0; i < 26; i++) {
-        var hh = hash(i * 331 + 9);
-        dot(ctx, 12 + hh % (name.length * 12 + 6) + Math.round(pa * (3 + i % 4)), FLOOR - 28 + (hh >>> 9) % 18 - Math.round(pa * (i % 3)), P.beam);
-      }
-      ctx.globalAlpha = al;
-    }
+    /* (The phase's name used to be written here in dust for four seconds.
+       The columns cut it in half - "EVERY W  H WAY" - and it read as a
+       fault; every phase has its banner, so the dust says nothing now.) */
   }
 
   /* the arrows that say which way things are about to fall: big, just
@@ -1542,8 +1718,8 @@ var Lost = (function () {
       if (Math.abs(BC[i]) < 0.3) continue;
       var b = beamOf(i), hx = Math.round(BX[i] - BSn[i] * (ey - b.y) / BC[i]);
       if (hx < -40 || hx > VW + 40) continue;
-      var t = lit ? T.hole : T.pool;
-      ctx.drawImage(t.canvas, hx - t.w / 2, bottom ? ey - (lit ? 22 : 6) : ey - t.h + (lit ? 22 : 6));
+      var t = lit ? T.holes[i % BEAMS.length] : T.pool;
+      ctx.drawImage(t.canvas, Math.round(hx - t.w / 2), bottom ? ey - (lit ? 18 : 6) : ey - t.h + (lit ? 18 : 6));
     }
     ctx.globalCompositeOperation = op;
     ctx.globalAlpha = a0;
@@ -1587,7 +1763,7 @@ var Lost = (function () {
     var S = run && run.ledger && run.ledger.lost;
     if (S) {
       var age = S.clock - S.crossAt;
-      if (age >= 0 && age < 0.16) Tint.rect(ctx, 0, 0, VW, VH, '#fff6dc', 4.5 * (1 - age / 0.16));
+      if (age >= 0 && age < 0.16) Tint.rect(ctx, 0, 0, VW, VH, '#fff6dc', 3 * (1 - age / 0.16));
     }
     ctx.drawImage(T.vig.canvas, 0, 0);
     if (S && S.pullT > 0) {
@@ -1706,12 +1882,10 @@ var Lost = (function () {
     var k = JUNK[ob.kind | 0] || 'sock';
     return SPR[k === 'sock' ? 'sock' + ((ob.pat | 0) % SOCK_PALS.length) : k];
   }
-  var GLOWS = {
-    puff:   ['rgba(255,120,60,0.55)', 'rgba(255,60,30,0.22)', 'rgba(140,20,20,0)'],
-    half:   ['rgba(170,230,90,0.5)', 'rgba(90,190,60,0.2)', 'rgba(30,90,30,0)'],
-    coffee: ['rgba(200,150,255,0.5)', 'rgba(140,70,230,0.22)', 'rgba(60,20,120,0)'],
-    gsock:  ['rgba(255,236,150,0.55)', 'rgba(255,200,40,0.22)', 'rgba(150,100,0,0)']
-  };
+  /* A GIFT GLOWS AND A HAZARD NEVER DOES, and the light is the house's
+     own: the room says `giftGlow` and the engine lays the same soft glow
+     behind every gift in rooms 5 to 7, kind by kind, just before drawDrop.
+     So this bay lays none of its own (it did, until 2026-11-21). */
   function lightRow() { var S = stateNow(); return S && Math.cos(S.beamA) < 0 ? 1 : 0; }
 
   function drawDrop(ctx, ob) {
@@ -1733,7 +1907,7 @@ var Lost = (function () {
     }
     if (x < -24 || x > VW + 24) return;
     if (g) {
-      var G = GLOWS[g], sp = SPR[g];
+      var sp = SPR[g];
       if (ob.still) {
         /* held in a shaft of its own - the widest one's, standing straight -
            the one still thing in the place */
@@ -1746,22 +1920,15 @@ var Lost = (function () {
         }
         ctx.globalAlpha = a0; ctx.globalCompositeOperation = op;
       }
-      var top = Math.max(CEIL, y - 20);
-      if (y + 20 > top) {
-        var gr = ctx.createRadialGradient(x, y, 1, x, y, 20);
-        gr.addColorStop(0, G[0]); gr.addColorStop(0.55, G[1]); gr.addColorStop(1, G[2]);
-        ctx.fillStyle = gr;
-        ctx.fillRect(x - 20, top, 40, Math.min(FLOOR, y + 20) - top);
-      }
       blitLane(ctx, sp.gift, sp.D, g === 'coffee' || g === 'gsock' ? turnFrame(ob.spin) : turnFrame(Math.sin(ob.spin) * 0.5), lightRow(), x, y);
       return;
     }
     var s2 = spriteOf(ob), i2;
     /* a short streak behind it, the way it came: it is MOVING, and at you */
-    if (ob.side) { for (i2 = 1; i2 <= 3; i2++) rect(ctx, x + (ob.vx < 0 ? 1 : -1) * (8 + i2 * 6), y - 1 + (i2 & 1), 4, 1, i2 === 1 ? '#fffaec' : '#b79ae6'); }
+    if (ob.side) { for (i2 = 1; i2 <= 3; i2++) rect(ctx, x + (ob.vx < 0 ? 1 : -1) * (7 + i2 * 6), y - 1 + (i2 & 1), 4, 1, i2 === 1 ? '#fffaec' : '#b79ae6'); }
     else if (Math.abs(ob.vy) > 30) {
       var sg = ob.vy > 0 ? -1 : 1;
-      for (i2 = 1; i2 <= 3; i2++) { var sy = y + sg * (9 + i2 * 5); if (sy > CEIL && sy < FLOOR - 3) rect(ctx, x - 2 + (i2 * 2) % 5, sy, 1, 3, i2 === 1 ? '#fffaec' : '#b79ae6'); }
+      for (i2 = 1; i2 <= 3; i2++) { var sy = y + sg * (8 + i2 * 5); if (sy > CEIL && sy < FLOOR - 3) rect(ctx, x - 2 + (i2 * 2) % 5, sy, 1, 3, i2 === 1 ? '#fffaec' : '#b79ae6'); }
     }
     blitLane(ctx, s2.lane, s2.D, turnFrame(ob.spin), lightRow(), x, y);
   }
@@ -1860,8 +2027,9 @@ var Lost = (function () {
     if (S && ob.fr !== S.frame) { ob.fr = S.frame; ob.clk = S.clock; } else ob.clk += dt;
 
     if (ob.tell > 0) {
-      /* behind its chevron: it holds its place on the screen */
-      ob.tell -= dt; ob.x += spd * dt;
+      /* behind its chevron: it holds its place on the screen (and is not
+         there to be lit, should it ever be a gift) */
+      ob.tell -= dt; ob.x += spd * dt; ob.noGlow = ob.tell > 0;
       if (ob.tell <= 0 && ob.side === 1 && Lg && !Lg.cry) Lg.cry = 'lost.pass';
       return false;
     }
@@ -1907,7 +2075,7 @@ var Lost = (function () {
   }
 
   /* ====================================================== BOXES */
-  var GIFT_BOX = { puff: [-10, -5, 19, 10], half: [-6, -5, 11, 10] };
+  var GIFT_BOX = { puff: [-9, -4, 17, 9], half: [-5, -4, 10, 9] };
   function rectsFor(ob, out) {
     if (ob.hum) return Hum.rectsFor(ob, out);
     if (ob.type === 'pillar') {
@@ -2004,7 +2172,8 @@ var Lost = (function () {
      Registered once, here; played only through the ledger's cry and a
      born thing's own. */
   Audio3.define('lost.horn', function () {          /* the turn is coming: low, rising, a long way off */
-    Audio3.tone({ from: 55, to: 104, dur: 1.5, type: 'sawtooth', vol: 0.10, attack: 0.25 });
+    /* (it had a 55 Hz sawtooth under it until 2026-11-21: the same call
+       without the growl - "it feels more heavy than most of the others") */
     Audio3.tone({ from: 82.5, to: 156, dur: 1.5, type: 'triangle', vol: 0.12, attack: 0.3 });
     Audio3.tone({ from: 165, to: 311, dur: 1.5, type: 'sine', vol: 0.05, attack: 0.5 });
   });

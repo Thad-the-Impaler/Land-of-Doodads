@@ -516,41 +516,52 @@ bay in here is a way from one place into another - a mirror, a row of hooks, a
 corridor of doors, a closet door, a waterline - and **every one of them is
 something space does wrong.**
 
-**The lid is not one rule in here**, the Dining Room's way. The Bench's lid is
-the hems of the coats and only stops you; the Coat Rack's is the hooks, which
-kill; the Hall Closet's top shelf and the Bathroom's ceiling stop you; and the
-Hallway has no lid and no floor at all.
+**Every lid in here kills**, and every lid in the two rooms after it: the
+ceilings were training wheels, and they are off. The Bench's lid is the hems of
+the coats, packed solid, dark and hard-edged; the Coat Rack's is the rail of
+hooks; the Hallway's is the crown of the hall; the Hall Closet's the underside
+of the top shelf; the Bathroom's the ceiling.
+
+**A gift glows, and a hazard never does.** The older rooms have always kept to
+that, and in these three the engine keeps it for them: it lays the same soft
+light behind every power-up drop - the heat, the lime, the spin, the +5 - so
+whatever comes down without one is there to hurt. The spare life wears its
+jade, as everywhere.
 
 | | | opens on | |
 |---|---|---|---|
 | **THE BENCH** | 5-1 | **20** in the Dishwasher | somebody just got home, and the mirror saw it coming |
-| **THE COAT RACK** | 5-2 | **20** in the Bench | the coats are soft; the hooks are not |
-| **THE HALLWAY** | 5-3 | **20** in the Coat Rack | it is a short hallway, and it has been a while |
-| **THE HALL CLOSET** | 5-4 | **20** in the Hallway | do not open this door. Oh. You opened it |
-| **THE BATHROOM** | 5-5 | **20** in the Hall Closet | somebody left a tap on - all of the taps, in fact |
+| **THE COAT RACK** | 5-2 | **30** in the Bench | the coats are soft; the hooks are not |
+| **THE HALLWAY** | 5-3 | **30** in the Coat Rack | it is a short hallway, and it has been a while |
+| **THE HALL CLOSET** | 5-4 | **30** in the Hallway | do not open this door. Oh. You opened it |
+| **THE BATHROOM** | 5-5 | **30** in the Hall Closet | somebody left a tap on - all of the taps, in fact |
 
 | | pillars | the bay's own hazard | falling | the power-ups | the spare life |
 |---|---|---|---|---|---|
 | THE BENCH | umbrellas hung tip-down over the green tote under a box or a folded hoodie, or a tower of sneakers | the kick, past **6**: a shoe from behind you | nothing falls - every drop the bay sheds is a kick | a basketball on fire (the heat); the brass house KEY is +5 | the teal swim GOGGLES |
 | THE COAT RACK | one whole coat on its hook, over the tote, a cardboard box or the cowboy boots | the draught, past **14** | umbrellas, past **8**, which pop open and parachute; in twos from **22** | a hand-warmer (the heat); a small purple umbrella, twirling (the **spin**) | the CAP, on a hook |
-| THE HALLWAY | piers of white wainscot under a strip of door | seam doors, past **8** | a yellow ball and a black door wedge, past **6**, which come round again | the thermostat, reading 99 (the heat); a BRASS diamond holder is +5 | an AIR PLANT |
-| THE HALL CLOSET | board games, jugs and paper towels standing; clear bins and bag boxes hanging | the heap and the avalanche, past **9** | sponges, gauze, pill bottles, game boxes and foil, past **5** | orange sunscreen (the heat); a squeezed green sponge (sour); the golden PAWN is +5 | the MEDICAL KIT |
+| THE HALLWAY | piers of white wainscot under a strip of door | the drift, past **8**: doorways that slide as they come | a yellow ball and a black door wedge, past **6**, which come round again | the thermostat, reading 99 (the heat); a BRASS diamond holder is +5 | an AIR PLANT |
+| THE HALL CLOSET | board games, boxes of bags and packs of paper towels standing; clear bins and bag boxes on a shelf board above | the heap and the avalanche, past **9** | sponges, gauze, pill bottles, game boxes and foil, past **5** | orange sunscreen (the heat); a squeezed green sponge (sour); the golden PAWN is +5 | the MEDICAL KIT |
 | THE BATHROOM | tile piers under the chrome bar, steel, and banded stacks of towels | the flood, past **3**, and what floats on it | drips, past **3**, and the shower niche's bottles and the soap | a HOT TOWEL (the heat); a SLIVER of soap (sour); an unspooling purple roll (the **spin**); a gold BUBBLE rising off the floor is +5 | the ZZ PLANT, which floats |
 
 **THE KICK** is the first thing in the house that comes from behind. Whoever
 just got home kicks their shoes off at the front door, and the door is behind
 you, so the only place you can see it is the mirror over the bench: the
-reflected door opens, porch light falls across the glass, a figure swings a
-leg, and a sole grows in the top or the bottom half of the mirror - HIGH or
-LOW. A chevron blinks at the left edge on the row it will come in on, a shadow
-marks where it will land and its mate hops on the rug, all for 1.4 seconds.
-Then a sneaker sails in over your shoulder, crosses the room and lands beside
-the mate. Only the shoe in the air kills, and it never crosses inside the gap
-you are about to thread - it goes over or under it. From **12** they come off
-as the pair, one high and one low; from **18** it is cowboy boots, slower and
-bigger; from **24** slides, low, which skip once off the rug.
+reflected door opens, porch light falls across the glass, somebody steps in
+side-on, draws a leg back and swings it, and the shoe leaves the toe and sails
+out of the side of the glass, climbing or level - HIGH or LOW. A chevron blinks
+at the left edge on the row it will come in on, a shadow marks where it will
+land and its mate hops on the rug, all for 1.4 seconds. Then a sneaker sails in
+over your shoulder, crosses the room and lands beside the mate. Only the shoe
+in the air kills, and it never crosses inside the gap you are about to thread -
+it goes over or under it. From **12** they come off as the pair, one off each
+foot - a kick, a foot planted, and then the other leg - one high and one low;
+from **18** it is cowboy boots, slower and bigger; from **24** slides, low,
+which skip once off the rug.
 
-**THE LUMP.** A coat has no box. Fly up into one and you are a lump in it: the
+**THE LUMP.** The Coat Rack is the Bench's own wall, seen from the bench's top
+up to the hooks: the white board with its rail of hooks, and under it, behind
+the coats, the same mirror with the front door in it. A coat has no box. Fly up into one and you are a lump in it: the
 doodad is gone, the coat bulges and two eyes look out of its collar, and you
 sink slowly and flap weakly while the room carries you along. No column can
 touch you while you are hiding in it - and the plank pays nothing,
@@ -562,34 +573,43 @@ anything else. From **14** the front door opens somewhere to the right: a
 latch, light at the edge and the coats leaning for a second, and then two and a
 half seconds of **draught** that pushes you left, swings every coat (the lump
 goes with it) and lifts the open umbrellas and slides them back toward you.
-Every fourteen to eighteen seconds, and every ten from **22**.
+Every fourteen to eighteen seconds, and every ten from **22**. An open umbrella
+is a drop like any other, and as wide as it looks: Saddam's tail breaks it and
+Pickle's face pushes it away by its canopy, not by a point somewhere inside it.
 
-**THE WRAP.** In the Hallway the floor is the ceiling. Fall out of the bottom
-of the screen and you come in at the top, at the same speed, and the same
-going up; near either edge you can see yourself at the other one, and both of
-you can be hit. Neither edge ever ends the run, so the first rule of the game
-is off for one bay. From **8** some planks are **seam doors**: the pier fills
-the middle of the screen and the way through is across the edge - under, or
-over, same thing. The first is chalked with arrows. One plank in four is a
-seam door, one in two from **16**, when they also start to drift as they come;
-from **24** ordinary planks drift too. What falls falls round again as well,
-up to four laps, a semitone lower each time. It is the
+**THE WRAP.** In the Hallway the floor is the ceiling - for everything but
+you. The two edges are the same slab of house drawn twice, so the top of the
+screen is the floor of the same hall again, and a loose thing that falls
+through the boards comes down out of the crown: up to four laps, a semitone
+lower each time, and a gift that is missed comes round once more. The doodad
+does not go with them. To him it is a room like any other - the boards kill
+and the lid kills. From **8** some planks **drift**: the doorway slides up or
+down the wall as it comes. The first is chalked with an arrow pointing its
+way. One plank in four drifts, one in two from **16**, and from **24** all of
+them, gently. It is the
 same hall every dozen planks, and it knows: the thermostat, the print on the
 wall and the walk counter all get less sure of themselves each time it comes
 round.
 
-**THE HEAP** is the Hall Closet's floor coming up to meet you. From **9**,
+**THE HEAP** is the Hall Closet's floor coming up to meet you. The closet is
+shelved as the real one is - the top shelf, five deep white shelves under it,
+the boxes of bags on the floor, the mop standing at one end and the vacuum at
+the other - and nothing in it is anybody's real brand: the bleach is DOODOX,
+the purple cleaner FABULOODAD, the paper towels DADSORB, and the games are
+DOODOPOLY, OOPSDAD, DADZEE, BLOKDAD and GO DAD. From **9**,
 every ten to twelve seconds, the top shelf lets go: it creaks, things peek
 over the edge and wobble, the lid goes red everywhere but one slot, and that
 slot - 62 pixels of it, then 58 - is a lit column with chevrons marching down
 it for 1.2 seconds. Be in the slot. What comes down kills in the air and then
-is part of the heap, which rises 14 pixels a load, kills like a floor and
-squeezes every gap ahead into the room that is left above it. From **22** the
+is part of the heap, which rises 14 pixels a load and squeezes every gap ahead
+into the room that is left above it. The heap is ground: it kills like the
+floor, and like the floor Maximus trots along it, slopes and all, and Teef
+dives into it. From **22** the
 avalanches come two at a time, the second slot next door. When the heap is as
 deep as it gets - 42 pixels the first time, 56 and 70 later - **the mop**
-arrives, the Floor's own: the ones hanging on the wall shake and are gone
-from their hooks, it rolls in at the left, and the whole heap slides into it
-and sinks. It is a wall and never a hazard, as before, and it always misses
+arrives, the Floor's own: the one standing at the end of the shelves shakes
+and is gone from its place, it rolls in at the left, and the whole heap slides
+into it and sinks. It is a wall and never a hazard, as before, and it always misses
 one pawn.
 
 **THE FLOOD.** The Bathroom has a program, like the Dishwasher, written by a
@@ -610,48 +630,51 @@ floaters in pairs. The heat boils a floater on contact.
 
 The sixth room, the second bedroom: a low cube bookshelf, a corner of tub
 chairs and far too many fake plants, a keyboard and a desk under the loft bed,
-and a reach-in closet. A secret until **20** in the Bathroom opens it and its
+and a reach-in closet. A secret until **30** in the Bathroom opens it and its
 first bay together. It is the daylight room after a long stretch of night, the
 sun comes through the plantation shutters in bars across the wall, and **every
 bay in it is something time does**: the world speeds and slows, the plants grow
 while you watch, the gaps play a tune, the hazards move only when you do, and
 a skeleton keeps the beat.
 
-The lid is soft early and hard later, and each bay says which: the Bookshelf's
-pegboard tray and the Corner's canopy of leaves only stop you, and the loft
-bed's slats over the Keyboard and the Lectern and the wire shelf in the Closet
-kill.
+The lid kills in all five: the Bookshelf's pegboard tray with its row of black
+pegs, the Corner's canopy of leaves, finished in one long lime-tipped crown,
+the loft bed's slats over the Keyboard and the Lectern, and the wire shelf and
+its rail in the Closet.
 
 | | | opens on | |
 |---|---|---|---|
-| **THE BOOKSHELF** | 6-1 | **20** in the Bathroom | the globe turns the world; the hourglass disagrees |
-| **THE CORNER** | 6-2 | **20** in the Bookshelf | the plants are fake; the growing is real |
-| **THE KEYBOARD** | 6-3 | **20** in the Corner | the gaps are the tune - try not to hit a flat |
-| **THE LECTERN** | 6-4 | **20** in the Keyboard | for every flap, an equal and opposite clack |
-| **THE CLOSET** | 6-5 | **20** in the Lectern | shirts, hangers, boxes - and yes, a skeleton |
+| **THE BOOKSHELF** | 6-1 | **30** in the Bathroom | the globe turns the world; the hourglass disagrees |
+| **THE CORNER** | 6-2 | **30** in the Bookshelf | the plants are fake; the growing is real |
+| **THE KEYBOARD** | 6-3 | **30** in the Corner | the gaps are the tune - try not to hit a flat |
+| **THE LECTERN** | 6-4 | **30** in the Keyboard | for every flap, an equal and opposite clack |
+| **THE CLOSET** | 6-5 | **30** in the Lectern | shirts, hangers, boxes - and yes, a skeleton. His name is Frank |
 
 | | pillars | the bay's own hazard | falling | the power-ups | the spare life |
 |---|---|---|---|---|---|
-| THE BOOKSHELF | white pegboard strips with an orange-lipped tray, over towers of cubbies | the hourglass, past **6**, and the globe, past **10**: they change how fast the world goes | paperbacks, pencils and chalk, past **5** | a burning book (the heat); the gold SHADES are +5 | the potted GRASS |
-| THE CORNER | fake plants in black pots - figs, palms, grass - and boughs hanging | the growing: every plant, from the start | paper stickers, past **5**, slipping side to side | a HOT STICKER (the heat); a lime sticker (sour); the GOLD STAR is +5 | the SPARE SPROUT |
+| THE BOOKSHELF | white pegboard strips with an orange-lipped tray, over towers of cubbies | the hourglass, past **6**, and the globe, past **10**: one stops the clock and one hurries it | paperbacks, pencils and chalk, past **5**; hardbacks in the hourglass's shower | a burning book (the heat); the gold SHADES are +5 | the potted GRASS |
+| THE CORNER | fake plants in black pots - figs, palms, grass - and boughs hanging | the growing: every plant, from the start | paper stickers, past **5**, slipping side to side | a HOT STICKER (the heat); a lime sticker (sour); the GOLD STAR is +5 - each die-cut to its own shape, where a sticker that hurts is a square | the SPARE SPROUT |
 | THE KEYBOARD | black planks, one on every downbeat, with the gap on its note | the tune sets every gap | note bars, past **4**, each over its own key; chords from **12**, arpeggios from **14** | a SHARP (the heat); a FLAT (sour); a twirling CLEF (the **spin**); the WHOLE NOTE is +5 | the HEADPHONES |
-| THE LECTERN | the loft bed's white posts in bolted steel collars, over a post or a stack of spiral notebooks | steel balls on strings, live from the fourth plank: they come down when you flap | nothing but gifts, from **6** | a marker (the heat); a sand rake (the **spin**); the golden MARBLE is +5 | the LITTLE HOUSE |
-| THE CLOSET | garments on white hangers, over linen cube bins | hangers off the rail, past **3**; Bones, from **8** | puzzle pieces, rolled socks and a loose hanger, past **3** | an IRON-ON patch (the heat); a SHRUNK shirt (sour); a purple hanger (the **spin**); the yellow FEDORA is +5 | the jade TURTLE |
+| THE LECTERN | the loft bed's white posts in bolted steel collars, over a post or a stack of spiral notebooks | steel balls on strings, live from the fourth plank: they come down when you flap | nothing but gifts, from **6** | a sand rake (the **spin**); the golden MARBLE is +5; the red marker (the heat) does not fall - it hangs on a thread and comes down a notch with every flap, like the balls | the LITTLE HOUSE |
+| THE CLOSET | garments on white hangers, over linen cube bins | hangers off the rail, past **3**; Frank, from **8** | puzzle pieces, rolled socks and a loose hanger, past **5**, and not many | an IRON-ON patch (the heat); a SHRUNK shirt (sour); a purple hanger (the **spin**); the yellow FEDORA is +5 | the jade TURTLE |
 
 **THE HOURGLASS AND THE GLOBE** stand on the Bookshelf between the planks, and
 they are the first things in the game that change the clock rather than the
-room. The hourglass rattles as it comes in, turns over with a hop, and for the
-three seconds its sand runs **the world goes at six tenths speed** - the scroll
-and everything that falls, but not you: you flap and fall exactly as always, in
-amber, with the dust hanging. The globe spins and the world runs at **1.4**
-until it has gone off the left edge. A globe never starts while you are
-committed to a plank, an hourglass's last grains wait for you to finish one,
-and the pace is walked up and down, never snapped. The
+room. The hourglass rattles as it comes in, the tray overhead lets a shower
+go, and the frame the glass comes down off its hop **the clock stops**: every
+book, pencil and chalk in the air hangs where it is for the three seconds its
+sand runs - you do not; you fly on through the still life, in amber, with the
+dust hanging - and then it all drops at once. Nothing is ever hung in the way
+from the gap behind you to the gap ahead. The globe spins and the world runs
+at **1.4** until it has gone off the left edge - the scroll and everything
+that falls, but not you. A globe never starts while you are committed to a
+plank, and its pace is walked up and down, never snapped. The
 first three globes turn a whole day with them - the sun bars slide off the
 wall, dusk, the lamp, the moon, dawn, four seconds - and every third one after.
 From **16** they come as a pair, a globe and then an hourglass in the next gap;
-from **22**, LEAP YEAR: globes run at 1.6 and some hourglasses turn again for a
-half-second rush.
+from **22**, LEAP YEAR: globes run at 1.6; and from **30**, SECOND HAND: the
+sand runs in three short measures, and everything falls for half a second
+between them.
 
 **THE GROWING.** Every plant in the Corner grows while it is on the screen,
 toward its own gap, so the gap you see at the right edge is not the gap that
@@ -672,7 +695,11 @@ a printed note and you play that one too, with a burst of its colour; miss it
 and the keyboard hums it under its breath, so the tune never stops and never
 depends on you being good. Four tunes, sixteen planks each - FRERE JACQUES,
 ODE TO JOY, FUR ELISE, IN THE HALL OF THE MOUNTAIN KING - and `SONG CLEAR` pays
-+2. What falls is the left hand: **note bars** come off the slats, each with a
++2. **And playing it pays**: every fifth printed note you play in a row is
+`+3`, flat, and the tenth and the fifteenth again. The staff keeps the count on
+its own five lines, one more of them gold for each note, bottom line first;
+the fifth flashes all five and they are ink again. A plank's own note neither
+counts nor breaks the row, and only a printed note missed does. What falls is the left hand: **note bars** come off the slats, each with a
 line down to its key from the moment it appears, timed to land on the beat.
 In the air a bar kills. From **26** each tune has one FERMATA: the bars stop,
 four hang on the slats under the sign and sink together at half speed, a slope
@@ -689,30 +716,39 @@ four hang too high to matter and are there to be watched. From the fourth plank
 they are single, from the **10th** in pairs, from the **16th** a Newton's cradle
 of five whose end balls swing out, and from the **22nd** some are **brass**,
 which go *up* on a flap and sink on a glide. While you are hot, a ball you
-would have hit is knocked up into the slats instead.
+would have hit is knocked up into the slats instead. And one gift does not
+fall: **the red marker** - the heat - hangs on a thread of its own, tucked up
+under the slats, and obeys the same law, so it has to be reeled in, and every
+flap spent fetching it brings every ball on the screen down too. The first
+hangs at the 9th plank, then one every fourteen to seventeen; from the
+**30th** it hangs between the two balls of a parted pair. The print on the
+wall is a grey office: Crow with his feet on the desk, and Hot Wing hanging
+upside down in the corner.
 
-**BONES** was in the Closet, in a yellow fedora and a trench coat. From **3**
+**FRANK** was in the Closet, in a yellow fedora and a white coat. From **3**
 the white hangers on the rail swing out round a loop and come back - the loop
 is a dotted ellipse laid on the screen first, with marching dots for the way
 round, and the inside of it is safe. At **8** there is a knock, the house
-lights go down and Bones slides in on a hanger of his own, at the right,
+lights go down and Frank slides in on a hanger of his own, at the right,
 behind the stacks, conducting. Every move has its name on the screen and three
 pips of count-in, and **everything he throws comes back to him**: TOSS, a red
 hanger round a loop; DUET from **12**, two; RIBS from **15**, three ribs out
 and back on dotted lines; HEADS UP from **19**, his own head, bowled along the
 floor and bounced home; and FALL APART from **23**, every 26 seconds, when he
 collapses into a heap and his bones fire up nine lit columns on a rising scale
-- one beat is missing, that column is green and marked SAFE, and it is never
-the one you are in. Then he puts himself back together a part a beat and bows.
-The heat cooks what he throws. One throw in five knocks his hat off, and the
-hat is the +5.
+- one beat is missing, that column is green and marked SAFE, and it is always
+the next one over from yours. Nothing falls off the shelf while he is in a
+heap. Then he puts himself back together a part a beat - his head goes on
+backwards, and he turns it round - and bows, and on the bow he throws you his
+hat. The heat cooks what he throws. One throw in five knocks the hat off as
+well, and either way the hat is the +5.
 
 ## The Lab
 
 The seventh room, the third bedroom, the toy one: the long white desk buried
 in bricks, the den under the loft bed, the bed itself, a city of bricks across
 the carpet, and behind the dresser, where lost things go, no back wall at all.
-A secret until **20** in the Closet opens it and its first bay together. It is
+A secret until **30** in the Closet opens it and its first bay together. It is
 night, and the only light is the LED strip along the ceiling - which is the
 room's rule, as the killing lid was the Kitchen's. **The lid kills in all
 five**: the strip itself in the first four, and the drifts of junk in the Land
@@ -721,18 +757,18 @@ two bays and 84 in the last three.
 
 | | | opens on | |
 |---|---|---|---|
-| **THE TOY DESK** | 7-1 | **20** in the Closet | whatever is the colour of the light is not there |
-| **THE DEN** | 7-2 | **20** in the Toy Desk | marbles have right of way; look both ways, then up |
-| **THE BED** | 7-3 | **20** in the Den | the bed bounces back, and so does everyone on it |
-| **THE BRICK CITY** | 7-4 | **20** in the Bed | the city builds itself; you carry the bricks |
-| **THE LAND OF THE LOST** | 7-5 | **20** in the Brick City | where the other sock went, and down is a matter of time |
+| **THE TOY DESK** | 7-1 | **30** in the Closet | whatever is the colour of the light is not there |
+| **THE DEN** | 7-2 | **30** in the Toy Desk | marbles have right of way; look both ways, then up |
+| **THE BED** | 7-3 | **30** in the Den | the bed bounces back, and so does everyone on it |
+| **THE BRICK CITY** | 7-4 | **30** in the Bed | the city builds itself; you carry the bricks |
+| **THE LAND OF THE LOST** | 7-5 | **30** in the Brick City | where the other sock went, and down is a matter of time |
 
 | | pillars | the bay's own hazard | falling | the power-ups | the spare life |
 |---|---|---|---|---|---|
 | THE TOY DESK | towers of brick in bands of red, yellow, green and blue, and white and grey | the light, past **4**; walls, past **16**; the party, past **22** | loose bricks, past **5** - nearly half of them grey, which are always there | a clear red FLAME PIECE (the heat); a lime ONE BY ONE (sour); the GOLD BRICK is +5 | the teal TOY PALM |
-| THE DEN | clear marble-run towers with a funnel tray, over yellow bins, set boxes, picture books or the air purifier | the traffic, past **5**: marbles on chutes between the towers | loose bricks and stray marbles through the slats, past **6** | a FIREBALL (the heat); a SWIRL (the **spin**); the SHOOTER is +5 | the TEDDY |
-| THE BED | a tower of plush, which is soft, under a shelf, tins or a castle wall and a coloured toy bin, which are not | hedgehogs, past **8**; the shark, past **14**; the pillow fight, past **22** | plush out of the net, which only bonks you down, and hard toys - a peg, a car - which kill, past **5** | a mug of cocoa (the heat); the mouse (sour); the GOLD SQUISH is +5 | the PUG, asleep |
-| THE BRICK CITY | white skyscrapers on a plinth and grey signal pylons, most with a coloured penthouse at the gap | cargo, from the third plank - not a hazard but a weight | rubble, past **6**, in hazard tape | all four on parachutes: a flame brick (the heat); a lime 1x1 (sour); a purple propeller (the **spin**); the CHROME BRICK is +5 | the brick TREE |
+| THE DEN | clear marble-run towers with a funnel tray, over yellow bins, set boxes, picture books or the air purifier | the traffic, past **5**: marbles on chutes between the towers | loose bricks and stray marbles through the slats, past **6** | a FIREBALL with its flame standing off it (the heat); a SWIRL whose arms leave the glass (the **spin**); the SHOOTER, throwing four rays, is +5 | the blue DONKEY |
+| THE BED | a tower of plush, which is soft, under a shelf, tins or a castle wall and a coloured toy bin, which are not | hedgehogs, past **8** (a bounce beside one throws it too, past **14**); the pillow fight, past **22** | plush out of the net, which only bonks you down, and hard toys - a peg, a car - which kill, past **5** | a mug of cocoa (the heat); the mouse (sour); the GOLD SQUISH is +5 | the PUG, asleep |
+| THE BRICK CITY | white skyscrapers on a plinth and grey signal pylons, most with a coloured penthouse at the gap | cargo, from the third plank, in strings of parachutes - not a hazard but a weight | rubble, past **6**, in hazard tape | all four on parachutes: a flame brick (the heat); a lime 1x1 (sour); a purple propeller (the **spin**); the CHROME BRICK is +5 | the brick TREE |
 | THE LAND OF THE LOST | columns of compacted junk strapped with charger cable | the turn, past **6** | lost things, past **4** - socks, lids, remotes, keys, mittens - off whichever edge is up | a HOT PUFF (the heat); HALF A PUFF (sour); an ICED COFFEE (the **spin**); THE OTHER SOCK is +5 | the INHALER |
 
 ### The light
@@ -744,17 +780,23 @@ whole room is that colour and every hard thing painted in it is a **ghost**: a
 dotted outline, a quarter of its colour, twinkling, and no box. Fly straight
 through it.
 
-A change of colour is a place and not a moment. For a second the new colour
-chases along the right-hand end of the strip and its own chime plays; then a
-front sweeps the room from right to left at 520 pixels a second, and things
-change as it crosses them. **The rule only ever helps** - everything it touches
+A change of rule is a place and not a moment, and it is always announced. For
+a second the coming colour fills the right-hand end of the strip, steadily,
+from the edge inward, and its own chime plays; every solid thing that is about
+to vanish takes the ghost's sparkle early, and a ghost about to come back
+closes its outline and fills in. Then a front sweeps the room from right to
+left at 520 pixels a second, and things change as it crosses them. The strip
+never says one colour and sends another: a change asked for in the middle of
+an announcement waits behind it. **The rule only ever helps** - everything it touches
 would otherwise kill - and it is fair in the other direction too: a ghost never
 turns solid while you are inside it or about to be. It stays a flickering ghost
 until you are clear. A rule colour holds for at least four seconds. Hue is never
 the only cue: each colour has its own brick shape - red squares, yellow rounds,
 green plates, blue slopes - on the thing and on its ghost. White and grey are
 always there, and so is every gift. The other colours the strip shows - cyan,
-violet, magenta, amber - are weather, and mean nothing.
+violet, magenta, amber - are moods, and mean nothing; so they are not
+announced. The room drifts calmly from one to the next in a little over a
+second, with no chase, no chime and no front.
 
 **THE TOY DESK** is the rule alone on stage. A ghost band beside the gap makes
 the gap bigger; a ghost band anywhere else in a tower is a **door**, a second
@@ -764,10 +806,16 @@ are **walls**: the gap itself is bricked up in one colour inside a frame of
 white bricks, with that colour's shape on a plate and arrows blinking - and the
 strip turns that colour before the wall reaches you. Always. From **22**, every
 thirty seconds, six seconds of PARTY: four stripes of colour run through the
-room and a band is a ghost only while its own stripe is on it.
+room and a band is a ghost only while its own stripe is on it. The letter
+board on the wall reads the light where it hangs: GOOD NIGHT BACON I MEAN PUG
+under white, GOOD NIGHT RED I MEAN IT under red, re-lettered as the front
+crosses it. And the big set box on the desk says FLAP FALL WEAVE DODGE, THINK
+LIKE A DOODAD.
 
 **THE TRAFFIC** in the Den runs on clear chutes between the marble-run towers,
-across the gaps you fly. A chute has no box and a marble kills. Some chutes run
+across the gaps you fly. A chute has no box and a marble kills - a plain, hard
+disc that never glows, which is why each of the three gifts, marbles
+themselves, has something standing off the glass. Some chutes run
 away ahead of you, with marbles in trains of one to three that you rise
 through; some come at you, single marbles well apart, that you drop through;
 the rest run along the top or the bottom with nothing to cross. Chevrons flow
@@ -777,7 +825,9 @@ other span from **5**, over every span from **10**; from **14** the FAN, two
 chutes off one end; from **20** the EXPRESS, a steel marble at 1.7 times the
 speed, announced by a bell and a streak down the whole chute a second ahead;
 and from **26** the SKI-JUMP, a chute that stops short and throws its marbles
-across a dotted arc.
+across a dotted arc. The traffic can be heard as well as seen: the convoy's
+rumble swells with the marbles in the room, a near miss whizzes past your ear,
+and a marble dropping into the bin just ahead of you knocks.
 
 **THE BED BOUNCES BACK.** The floor of the Bed is a duvet and it does not end
 the run: land on it and it throws you back up, harder the harder you hit, with
@@ -788,23 +838,26 @@ that tops each tower, and the toy bin with it, which is a ghost under its own
 colour. So early on nothing a tower does can hurt, and as the gaps close a full
 fall onto one will throw you into its own hard top unless you brake. The
 **hedgehogs**, from **8**, sit on the duvet and are exactly what they look
-like; from **16** a bounce within 70 pixels of one pops it 36 pixels into the
-air. The **shark**, from **14**, is announced by two notes and a fin at the
-right edge for a second and a half, and it only wants a hug: it has no box, and
-if it catches you it carries you left for 1.2 seconds unless three flaps shake
-it off. The **pillow fight**, from **22**, is six seconds under a party light
-every twenty-five: pillows from both ends that knock you down and never kill.
+like; from **14** a bounce within 70 pixels of one pops it 36 pixels into the
+air. The big grey shark only lies on its red blanket and watches; it is a
+resident, like the rest. The **pillow fight**, from **22**, is six seconds
+under a party light every twenty-five: pillows from both ends that knock you
+down and never kill.
 
 **THE CARGO.** The Brick City is being built behind you, and you are the
-supply chain. From the third plank loose bricks float in the gaps; fly into
-one and it rides on your back. **Every brick makes you bigger and your flap
-weaker** - five is a full back, nearly two thirds bigger - and passing the next
-tower delivers the lot: +1 for one or two, +2 for three or four, +3 for a full
-load, flat, and each brick arcs off to the skyline and lays a floor of a
-building there. Citizens come out on the finished roofs. The city starts at
+supply chain. From the third plank bricks hang past a tower in **strings** of
+three - a line of parachutes clear of your way to the next gap and leading
+away from it: up toward the strip, down toward the rug, or out and back in an
+arch. Fly from gap to gap and you take none; follow the line as far as you
+dare, and each one you take rides on your back. **Every brick makes you bigger
+and your flap weaker** - five is a full back, nearly two thirds bigger - and
+passing the next tower delivers the lot: +1 a place for one to four, and +6
+for a full load, flat, and each brick arcs off to the skyline and lays a floor
+of a building there. Citizens come out on the finished roofs. The city starts at
 POPULATION 20; the windmill turns at 30, the rocket is on its pad at 40 and it
-goes at 55. Die carrying and the load spills on the rug. Bricks come in pairs
-from the 12th plank, WIDE LOADS that take two places from the 16th, and from
+goes at 55. Die carrying and the load spills on the rug - the Lab's own, a
+short grey shag flecked with white. Strings of five come from the 12th plank,
+WIDE LOADS that take two places from the 16th, and from
 the 22nd RUSH HOUR, eight seconds in thirty. The sky here is the strip - noon,
 amber, a violet night with the windows lit, a cyan dawn - and from the 8th
 plank a rule colour may blow in as weather, when every penthouse of that
@@ -813,7 +866,11 @@ big load through.
 
 **THE TURN.** The Land of the Lost has no room: it is where the other sock
 went, a dark violet nowhere of tumbling lost things lit by five shafts of
-light, with a drift of junk along each edge, and both drifts kill. From **6**,
+light, with a drift of junk along each edge, and both drifts kill. What falls
+in the lane is small - though still two thirds as big again as what drifts
+harmlessly behind it. And now and
+then, back there, it is PAIRS: two socks of one pattern come in from either
+side, turn once round each other and leave together toward the light. From **6**,
 every thirteen to sixteen seconds, **down changes sides**. A horn, the shafts
 of light swing round, the dust slows and big arrows pulse along both edges for
 1.6 seconds; then half a second of floating through nothing, and then gravity
@@ -835,7 +892,7 @@ its own.
 Under the Land of the Lost there is somewhere else, and it is not a level: it
 is a warp, a second art module (`js/hum.js`) under 7-5 the way the Chalkboard
 is under the Whiteboard - except that this one is a landmark and not a chase,
-so it is there on every run. Somewhere between the 10th plank and the 20th a
+so it is there on every run, and up to three times in one. Somewhere between the 10th plank and the 20th a
 lump of the nowhere turns up at mid-lane that does not catch the light, with a
 hard rectangle of yellow in it. `THAT ONE ISN'T LOADED IN. FLY INTO IT. OR
 DON'T.` Gravity is always the right way up by the time you can reach it.
@@ -859,6 +916,8 @@ like any plank, the last pays `CLOCKED OUT +10`, and past it the place simply
 is not loaded: the wallpaper gives out in slices and you are back in the
 nowhere, three seconds clear of the next turn, with the Lost's own ladder
 picking up where it left off rather than where the Hum's points would put it.
+Thirty-odd planks after the way back the lump turns up again, and after that
+once more: three stays a run at most.
 
 ## Abilities
 
@@ -1169,20 +1228,20 @@ js/
   hallbath.js         HALL + BATH: the house's greige, trim and oak, the shared coats, ball and tote, the warm light
   bench.js            HALL + BATH / THE BENCH: umbrellas over the tote, the mirror, the kick
   coatrack.js         HALL + BATH / THE COAT RACK: coats you can hide in, hooks, umbrellas, the draught
-  hallway.js          HALL + BATH / THE HALLWAY: the floor that is the ceiling, seam doors, things that fall round again
+  hallway.js          HALL + BATH / THE HALLWAY: the floor that is the ceiling for everything but you, doorways that drift, things that fall round again
   hallcloset.js       HALL + BATH / THE HALL CLOSET: the shelves, the avalanche, the heap, the mop's return
   bathroom.js         HALL + BATH / THE BATHROOM: the mirror's program, the flood, floaters, the flush
   jungle.js           THE JUNGLE: the second bedroom's shared pigments and the playfield
-  bookshelf.js        THE JUNGLE / THE BOOKSHELF: cubby towers, the hourglass and the globe, the day going round
+  bookshelf.js        THE JUNGLE / THE BOOKSHELF: cubby towers, the hourglass that stops the clock and the globe, the day going round
   corner.js           THE JUNGLE / THE CORNER: fake plants that grow, paper stickers
   keyboard.js         THE JUNGLE / THE KEYBOARD (global `Piano`): the staff, four tunes, note bars, the fermata
-  lectern.js          THE JUNGLE / THE LECTERN: loft posts, steel balls that drop when you flap, the cradle
-  closet.js           THE JUNGLE / THE CLOSET: garments over bins, hangers that come back, Bones and his moves
+  lectern.js          THE JUNGLE / THE LECTERN: loft posts, steel balls that drop when you flap, the cradle, the marker on its thread
+  closet.js           THE JUNGLE / THE CLOSET: garments over bins, hangers that come back, Frank and his moves
   lab.js              THE LAB: the bricks' true colours, the playfield and `Lab.led`, the LED strip and its rule
   toydesk.js          THE LAB / THE TOY DESK: towers of colour bands, ghosts, doors, walls, the party
   den.js              THE LAB / THE DEN: marble-run towers, chutes, the traffic
-  bed.js              THE LAB / THE BED: the duvet that bounces, plush towers, hedgehogs, the shark, the pillow fight
-  brickcity.js        THE LAB / THE BRICK CITY: skyscrapers and penthouses, cargo, rubble, the city that gets built
+  bed.js              THE LAB / THE BED: the duvet that bounces, plush towers, hedgehogs, the pillow fight
+  brickcity.js        THE LAB / THE BRICK CITY: skyscrapers and penthouses, strings of cargo, rubble, the city that gets built
   lost.js             THE LAB / THE LAND OF THE LOST: lost things in shafts of light, the turn, the way down
   hum.js              the Land of the Lost's second art module: the yellow rooms
   levels.js           rooms and levels
@@ -1283,7 +1342,12 @@ so they stay smooth against the pixelated world.
   radius and his picture, and multiplies with the sour (the cargo). On the
   art module: `WRAP: true` makes the lane a ring - neither edge kills or
   stops, he is drawn and collided at both edges while he is near one, and
-  `run.ring` is its length (the Hallway); `FLOOR_BOUNCE(vy, run)` is asked
+  `run.ring` is its length; `WRAP_PLAYER: false` beside it keeps the ring
+  for the bay's own things and gives him back a lid and a floor that kill
+  (the Hallway); `groundAt(x, run)` answers with the top of ground that has
+  risen off the floor, and everything that reads the floor about him reads
+  that instead - the death, the trot, the dive (the heap);
+  `FLOOR_BOUNCE(vy, run)` is asked
   instead of ending the run when he touches the floor, a number it returns is
   his new `vy`, and `ledger.landed` carries the impact (the Bed); `SFX_MAP`
   maps the engine's `flap`, `score`, `scoreHot` and `crack` to a sound of the
@@ -1292,16 +1356,22 @@ so they stay smooth against the pixelated world.
   nothing, without a chime - and `ob.payNote` is the caption thrown with it
   (`HID IN IT +0`); `ob.soft` resolves contact the way the spin resolves a
   pillar, spinning or not, never kills, and sets `ob.boing` and `ob.boingFace`
-  for the squash (plush). On `run`, to read: `run.flap` is true for the one
+  for the squash (plush); and a drop that says `girth: true` is reached by
+  its boxes rather than its point, by the tail and by the sour face (an
+  open umbrella). On `run`, to read: `run.flap` is true for the one
   frame a flap was taken (the Lectern's balls), and `run.whirl` is the
   seconds of spin left (a coat is hard while it is above zero). A warp is
   open on every run with `tune.warpAlways`, whoever has or has not been
-  caught; the funnel obstacle a level's `makeWarp` returns says where its
+  caught, and opens again `tune.warpAgain` planks after the way back, up to
+  `tune.warpMax` stays a run (the Hum's thirty and three); the funnel obstacle a level's `makeWarp` returns says where its
   throat is with `pullY` when it is not on the floor; and the warp's module
   may publish `WARP_FLASH` (the colour of the flash at both seams),
   `WARP_CRY_IN` and `WARP_CRY_OUT` (their sounds), `STAY_WORD` (the HUD's
-  `PLANKS LEFT` becomes `WALLS LEFT`) and an `SFX_MAP` of its own. Last,
-  sounds: a bay registers its own at load with `Audio3.define('name', fn)`,
+  `PLANKS LEFT` becomes `WALLS LEFT`) and an `SFX_MAP` of its own. On the
+  room, in `js/levels.js`: `giftGlow: true` has the engine lay the house's
+  light behind every power-up drop in its bays, just before the bay draws
+  the drop, and a drop that says `noGlow` is left dark (a gift still in its
+  tell). Last, sounds: a bay registers its own at load with `Audio3.define('name', fn)`,
   out of the same `tone`, `noise` and `note` every other sound is made of,
   and speaks them through `ledger.cry` - `js/audio.js` is not edited for a
   new room, and a name already taken is refused. The Lab's light is not an

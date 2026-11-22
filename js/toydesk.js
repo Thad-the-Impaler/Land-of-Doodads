@@ -29,7 +29,7 @@
    hold, the tint, the ghost's picture - is the room's (js/lab.js,
    Lab.led). This file owns the desk, the towers, the bricks that fall,
    the schedule, the walls' appointments and the letter board, which
-   answers back.
+   says good night to whatever colour the light on it has put to bed.
 
    THE LID IS THE STRIP AND IT KILLS. The floor is the desk and it kills.
 
@@ -121,11 +121,13 @@ var ToyDesk = (function () {
   var ALL_AT = 10;             /* yellow and green join; no white between                   */
   var FAST_AT = 16;            /* holds of 4.5 s; walls                                     */
   var PARTY_AT = 22, PARTY_EVERY = 30, PARTY_FOR = 6;
-  var WALL_P = 0.34;           /* a plank from FAST_AT is a wall this often...              */
+  var WALL_P = 0.46;           /* a plank from FAST_AT is a wall this often, if the strip can keep the promise... */
   var WALL_REST = 3;           /* ...but never within this many planks of the last          */
   var WALL_BY = 300;           /* THE APPOINTMENT: its colour is on it by this screen x     */
   var WALL_SNAP = 200;         /* ...and if anything has gone wrong, by here, at once       */
-  var BOARD_MIN = 8;           /* s between the letter board's remarks                      */
+  var WALL_AGE = 3.0;          /* s a rule colour has been lit before a wall may ask for another (+ the chase = MIN_HOLD) */
+  var NOTE_FOR = 2.5;          /* s one of the letter board's remarks stays up              */
+  var CLATTER = 0.5;           /* s the board takes to re-letter                            */
 
   var T = {};                  /* baked tiles and sprites */
 
@@ -539,14 +541,19 @@ var ToyDesk = (function () {
     rect(c, 588, D - 38, 16, 10, '#5b6066'); rect(c, 588, D - 38, 16, 1, '#9ea3a8'); rect(c, 591, D - 35, 3, 3, '#7af0ff'); rect(c, 598, D - 35, 3, 3, '#7af0ff');
     rect(c, 594, D - 41, 4, 3, '#1c1c22'); rect(c, 580, D - 24, 4, 10, '#5b6066'); rect(c, 608, D - 24, 4, 10, '#5b6066');
 
-    /* THE BOX: dark blue, and it says so. (The maker's mark is gone.) */
+    /* THE BOX: dark blue, and it says so - in the game's words, not the
+       real box's (those are its maker's): FLAP FALL WEAVE DODGE, THINK
+       LIKE A DOODAD. Where the maker's round mark was, the game's own:
+       the doodad off the favicon, as the Cabinets' navy mug wears it. */
     var bx = 654, by = D - 48, bw = 86, bh = 48;
     rect(c, bx, by, bw, bh, '#1c2f6a'); rect(c, bx, by, bw, 1, '#4a66b8'); rect(c, bx + bw - 2, by, 2, bh, '#101c44'); rect(c, bx, by + bh - 1, bw, 1, '#101c44');
-    Font.draw(c, 'BUILD TEST', bx + 5, by + 5, { scale: 1, colour: '#f4f2ec' });
-    Font.draw(c, 'SOLVE PLAY', bx + 5, by + 14, { scale: 1, colour: '#f4f2ec' });
-    Font.draw(c, 'THINK LIKE AN', bx + 5, by + 26, { scale: 1, colour: '#ffd21f' });
-    Font.draw(c, 'ENGINEER', bx + 5, by + 35, { scale: 1, colour: '#ffd21f' });
-    rect(c, bx + 68, by + 5, 12, 12, R.orange); rect(c, bx + 71, by + 8, 6, 6, '#1c2f6a');
+    Font.draw(c, 'FLAP FALL', bx + 5, by + 5, { scale: 1, colour: '#f4f2ec' });
+    Font.draw(c, 'WEAVE DODGE', bx + 5, by + 14, { scale: 1, colour: '#f4f2ec' });
+    Font.draw(c, 'THINK LIKE A', bx + 5, by + 26, { scale: 1, colour: '#ffd21f' });
+    Font.draw(c, 'DOODAD', bx + 5, by + 35, { scale: 1, colour: '#ffd21f' });
+    var mx = bx + 72, my = by + 36;
+    rect(c, mx, my, 3, 1, '#c9873c'); rect(c, mx, my + 1, 5, 4, '#c9873c'); rect(c, mx + 1, my + 3, 3, 1, '#7a4a1c');
+    dot(c, mx + 3, my + 1, '#000000'); rect(c, mx + 5, my + 2, 2, 1, '#f3cc84');
 
     figure(c, 646, D, R.purple, '#1c1c22', R.orange);
     /* a heap of bricks, any colour, at the far end */
@@ -675,41 +682,58 @@ var ToyDesk = (function () {
 
   /* ======================================================= DRAWING */
 
-  /* THE LETTER BOARD'S WORDS. Three lines; while it is re-lettering
-     (clat > 0) each letter is some other letter, off a hash of the clock,
-     so it clatters without a die. */
+  /* THE LETTER BOARD'S WORDS. Three lines, and THE BOARD ALWAYS TELLS
+     THE TRUTH ABOUT THE LIGHT: its words are not remembered, they are
+     read off the strip, where the board hangs, at the moment it is drawn.
+     In plain light it says what the real one says. In a rule colour it
+     says good night to that colour - which is the rule, in the board's
+     own voice: red has gone to bed. (It used to keep its own note of
+     "the last colour" and speak at most every 8 s, so it skipped changes
+     and named colours two changes old.) While it is re-lettering each
+     letter is some other letter, off a hash of the clock, so it clatters
+     without a die. */
   var BOARD_ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-  var UPPER = { red: 'RED', yellow: 'YELLOW', green: 'GREEN', blue: 'BLUE', white: 'WHITE', party: 'PARTY' };
-  function boardLines(st) {
+  var UPPER = { red: 'RED', yellow: 'YELLOW', green: 'GREEN', blue: 'BLUE' };
+  /* the light on a board whose left edge is at screen x: the strip's
+     colour at its middle ('party' in a party, whatever stripe is on it) */
+  function boardLight(bx) {
+    var st = led.state(), x = clamp(bx + BOARD.w / 2, 0, VW - 1);
+    return st.phase === 2 && x < st.fx ? st.old : st.col;
+  }
+  function boardLines(st, light) {
     var w = st ? st.board : '';
-    if (w === 'col') return ['GOOD NIGHT', UPPER[st.boardOld] || 'WHITE', 'I MEAN ' + (UPPER[st.boardCol] || 'PUG')];
+    if (w === 'dead') return ['GOOD NIGHT', 'DOODAD', ''];
     if (w === 'nice') return ['', 'NICE', ''];
     if (w === 'door') return ['THROUGH', 'THE WALL', 'I MEAN DOOR'];
-    if (w === 'party') return ['PARTY', 'PARTY', 'I MEAN PARTY'];
-    if (w === 'dead') return ['GOOD NIGHT', 'DOODAD', ''];
+    if (light === 'party') return ['PARTY', 'PARTY', 'I MEAN PARTY'];
+    if (UPPER[light]) return ['GOOD NIGHT', UPPER[light], 'I MEAN IT'];
     return ['GOOD NIGHT', 'BACON', 'I MEAN PUG'];
   }
-  function drawBoardText(ctx, scroll, st) {
-    var bx0 = Math.round(BOARD.x - wrap(scroll * PAR_WALL, WALL_W));
-    var lines = boardLines(st), clat = st && st.boardT > 0, tick = st ? Math.floor(st.boardT * 24) : 0;
-    /* the wall's tile is one screen wide, so the board can be going off
-       the left as its next lap comes on at the right: letter both */
-    for (var n = 0; n < 6; n++) {
-      var bx = bx0 + (n >= 3 ? WALL_W : 0), i = n % 3;
+  /* the wall's tile is one screen wide, so the board can be going off
+     the left as its next lap comes on at the right: copy 0 and copy 1 */
+  function boardX(scroll, k) { return Math.round(BOARD.x - wrap(scroll * PAR_WALL, WALL_W)) + k * WALL_W; }
+  function drawBoardText(ctx, scroll, st, still) {
+    for (var k = 0; k < 2; k++) {
+      var bx = boardX(scroll, k);
       if (bx < -BOARD.w || bx > VW) continue;
-      var s = lines[i];
-      if (clat) {
-        var o = '';
-        for (var j = 0; j < s.length; j++) o += s.charAt(j) === ' ' ? ' ' : BOARD_ABC.charAt(hash(tick * 97 + i * 31 + j * 7) % 26);
-        s = o;
+      /* (a menu's steady light is its `still`; GET READY's is white) */
+      var lines = boardLines(st, still ? still.col : st ? boardLight(bx) : 'white');
+      var ct = st ? (k ? st.bt1 : st.bt0) : 0, clat = ct > 0, tick = Math.floor(ct * 24);
+      for (var i = 0; i < 3; i++) {
+        var s = lines[i];
+        if (clat) {
+          var o = '';
+          for (var j = 0; j < s.length; j++) o += s.charAt(j) === ' ' ? ' ' : BOARD_ABC.charAt(hash(tick * 97 + i * 31 + j * 7) % 26);
+          s = o;
+        }
+        if (s) Font.draw(ctx, s, bx + BOARD.w / 2, CEIL + BOARD.y + 9 + i * 11 + (clat ? (hash(tick + i) & 1) : 0), { scale: 1, colour: R.letters, align: 'center' });
       }
-      if (s) Font.draw(ctx, s, bx + BOARD.w / 2, CEIL + BOARD.y + 9 + i * 11 + (clat ? (hash(tick + i) & 1) : 0), { scale: 1, colour: R.letters, align: 'center' });
     }
   }
 
-  function drawRoom(ctx, scroll, st) {
+  function drawRoom(ctx, scroll, st, still) {
     tileX(ctx, T.wall.canvas, scroll * PAR_WALL, CEIL);
-    drawBoardText(ctx, scroll, st);
+    drawBoardText(ctx, scroll, st, still);
     tileX(ctx, T.pegs.canvas, scroll * PAR_PEG, CEIL);
     tileX(ctx, T.clutter.canvas, scroll * PAR_CLUT, CEIL);
   }
@@ -763,7 +787,7 @@ var ToyDesk = (function () {
   var MENU_TOWERS = [{ x: 150, gapY: 92, gapH: 96, th: 40, bh: 48, t0: 4, t1: 1, b0: 2, b1: 4, g0: 1, g1: 0, g2: 0, g3: 1, g4: 0, wall: false, wc: 0, seed: 7 },
                      { x: 520, gapY: 70, gapH: 96, th: 0, bh: 48, t0: 3, t1: 0, b0: 4, b1: 5, g0: 0, g1: 0, g2: 1, g3: 0, g4: 0, wall: false, wc: 0, seed: 9 }];
   function drawMenuBackdrop(ctx, scroll) {
-    drawRoom(ctx, scroll, null);
+    drawRoom(ctx, scroll, null, MENU_STILL);
     led.tint(ctx, CEIL, LANE_H, led.GLOW_ROWS, MENU_STILL);
     toyScroll = scroll;
     led.layer(ctx, CEIL, LANE_H, paintArt, ART_K, MENU_STILL);
@@ -836,6 +860,14 @@ var ToyDesk = (function () {
       if (b[3]) continue;
       drawBand(ctx, x, b[0], b[1], b[2], b[4] < 2 || (b[4] === 4));
     }
+    /* A BAND ABOUT TO GO (its colour is the colour the strip has
+       announced, and the front has not reached it) is still whole and
+       still kills - and the ghost's dotted outline is already crawling
+       round it. The room lays the sparkle on it (led.front). */
+    if (!still) for (i = 0; i < bs.length; i++) {
+      b = bs[i];
+      if (!b[3] && b[2] <= 4 && led.going(NAMES[b[2]], x + W / 2)) led.dotRim(ctx, x, b[0], W, b[1], NAMES[b[2]]);
+    }
     /* A WALL'S DOOR FRAME: white bricks round the bricked-up gap, there
        before it opens and after, so the way through is known from the
        moment the wall is in sight */
@@ -866,8 +898,9 @@ var ToyDesk = (function () {
       if (!b[3]) continue;
       /* the ghost of the bricks themselves, faint, under the room's own
          ghost picture: what was there is still told */
+      /* (2 = about to be solid again: the bricks are half way back) */
       var a = ctx.globalAlpha;
-      ctx.globalAlpha = a * 0.16;
+      ctx.globalAlpha = a * (b[3] === 2 ? 0.4 : 0.16);
       ctx.drawImage(T.band[b[2]].canvas, 0, 0, W, Math.min(128, b[1]), x, b[0], W, Math.min(128, b[1]));
       ctx.globalAlpha = a;
       led.ghostRect(ctx, x, b[0], W, b[1], NAMES[b[2]], b[3], ob.seed + b[4] * 13, gt);
@@ -910,14 +943,11 @@ var ToyDesk = (function () {
       blitBelowCeil(ctx, T.brick[ob.c][ob.long ? 1 : 0][frameOf(ob)].canvas, x - 11, y - 11);
       return;
     }
-    var pulse = 0.72 + 0.28 * Math.sin((ob.age || 0) * 2.6), t = k === 'gold' ? T.goldBrick : k === 'flame' ? T.flame : T.lime;
-    glow(ctx, x, y, Math.round(14 + pulse * 5), Lab.rgba(GIFT[k][0], 0.55 * pulse), Lab.rgba(GIFT[k][1], 0.24 * pulse), Lab.rgba(GIFT[k][1], 0));
+    /* (A GIFT GLOWS, A HAZARD NEVER DOES: the light behind a gift is the
+       house's, laid by the engine for the whole room - none of ours here.) */
+    var t = k === 'gold' ? T.goldBrick : k === 'flame' ? T.flame : T.lime;
     var bob = k === 'flame' ? Math.round(Math.sin((ob.age || 0) * 9) * 0.6) : 0;
     blitBelowCeil(ctx, t.canvas, x - (t.w >> 1) + bob, y - (t.h >> 1));
-    if (k === 'gold') {
-      var kk = wrap((ob.age || 0) * 0.9, 1), sy = y - 8 - Math.round(kk * 6);
-      if (sy >= CEIL) { dot(ctx, x - 7, sy, P.goldHi); dot(ctx, x + 6, sy + 3, '#ffffff'); }
-    }
   }
   /* the spot on the desk under whatever is coming: none under a ghost
      (it is not there), the gift's own colour under a gift */
@@ -989,10 +1019,13 @@ var ToyDesk = (function () {
     var t0 = pickColour(score, 0, 0), t1 = th ? pickColour(score, t0, 0) : 0;
     var b0 = pickColour(score, 0, 0), b1 = bh ? pickColour(score, b0, 0) : 0;
     var wall = false, wc = 0;
-    if (L && score >= FAST_AT && n - (L.tdWallN || -99) >= WALL_REST && chance(WALL_P)) {
-      wall = true; L.tdWallN = n;
-      /* the door's colour: one of the four, and not its neighbours' */
-      wc = pickRule(th ? t1 : t0, bh ? b1 : b0);
+    var can = L && score >= FAST_AT && n - (L.tdWallN || -99) >= WALL_REST && chance(WALL_P) ? wallCanBe(x, run) : 0;
+    /* the door's colour: one of the four, and not its neighbours' - or,
+       when the strip is already on its way to a colour, that colour */
+    if (can > 0 && (can === (th ? t1 : t0) || can === (bh ? b1 : b0))) can = 0;
+    if (can) {
+      wall = true; L.tdWallN = n; L.td.wallHold = true;
+      wc = can > 0 ? can : pickRule(th ? t1 : t0, bh ? b1 : b0);
       tally.walls++;
     }
     var ob = { type: 'pillar', x: x, w: W, gapY: gapY, gapH: gapH, scored: false,
@@ -1004,6 +1037,35 @@ var ToyDesk = (function () {
     ob.g2 = led.born(NAMES[b0], x + W / 2); ob.g3 = led.born(NAMES[b1], x + W / 2);
     ob.g4 = wall ? led.born(NAMES[wc], x + W / 2) : 0;
     return ob;
+  }
+  /* MAY THIS PLANK BE A WALL? Only if the strip can keep the wall's
+     appointment WITHOUT BREAKING ITS WORD TO ANYTHING ELSE. Two ways:
+       - the strip has ALREADY ANNOUNCED a rule colour (it is chasing it,
+         or its front is still crossing the room): the wall is built in
+         that colour, and the change the player was told about is the one
+         that opens it. Answer: that colour's index.
+       - the strip is holding (nothing announced, nothing waiting), it is
+         not a party, a rule colour up there has had WALL_AGE seconds (so
+         with the chase it gets its full MIN_HOLD), and there is room for
+         the WHOLE chase before WALL_BY at the room's speed now: the wall
+         may be any colour and will ask for it. Answer: -1.
+     Otherwise 0, and the plank is an ordinary tower. Never while another
+     wall has the strip. (Walls used to be built regardless and the
+     appointment forced: it cut colours off after half a second, and
+     swapped a colour already announced for another - "often confusing on
+     what's actually going to change".) */
+  function wallCanBe(x, run) {
+    var st = led.state(), td = run.ledger.td, to;
+    if (!td || td.wallHold || st.pend) { tally.wallsNo++; return 0; }
+    if (st.phase !== 0) {
+      to = st.phase === 1 ? st.next : st.col;
+      if (led.isRule(to) && (st.phase === 1 ? st.col : st.old) !== 'party') return NAMES.indexOf(to);
+      tally.wallsNo++; return 0;
+    }
+    if (st.col === 'party' || (led.isRule(st.col) && run.time - td.colAt < WALL_AGE)) { tally.wallsNo++; return 0; }
+    var sp = Math.max(40, run.speed || 0);
+    if ((x - WALL_BY) / sp - (VW + 8 - WALL_BY) / led.FRONT_SPEED < led.TELE) { tally.wallsLate++; return 0; }
+    return -1;
   }
   function pickRule(a, b) {
     var c = randInt(1, 4);
@@ -1041,7 +1103,7 @@ var ToyDesk = (function () {
     tally.changes = 0; tally.red = 0; tally.yellow = 0; tally.green = 0; tally.blue = 0; tally.party = 0;
     tally.walls = 0; tally.wallsOpen = 0; tally.wallsSnap = 0; tally.wallsShut = 0;
     tally.doors = 0; tally.bigGaps = 0; tally.planks = 0; tally.lingers = 0; tally.ghostSeen = 0;
-    tally.dropGhost = 0;
+    tally.dropGhost = 0; tally.wallsNo = 0; tally.wallsLate = 0;
   }
   resetTally();
   var KNOB = {};
@@ -1077,8 +1139,9 @@ var ToyDesk = (function () {
     var L = run.ledger, i, j, ob, bs, b, g;
     if (!L) return;
     if (!L.td) {
-      L.td = { seen: {}, wallHold: false, partyAt: -1e9 + 0, lastCol: 'white', said: {}, n: 0,
-               board: '', boardT: 0, boardAt: -99, boardCol: '', boardOld: '', wallSaid: false, doorSaid: false };
+      L.td = { seen: {}, wallHold: false, partyAt: -1e9 + 0, lastCol: 'white', said: {}, n: 0, colAt: -99,
+               board: '', boardT: 0, bk0: 'white', bk1: 'white', bt0: 0, bt1: 0, bx: 1e9,
+               wallSaid: false, doorSaid: false };
     }
     S = L.td;
     if (S.partyAt < -1e8 && (run.score || 0) >= PARTY_AT) S.partyAt = run.time - PARTY_EVERY + 4;
@@ -1088,10 +1151,9 @@ var ToyDesk = (function () {
 
     /* a new colour has left the wall: count it, and say it the first time */
     if (st.n !== S.n) {
-      S.n = st.n; tally.changes++;
+      S.n = st.n; S.colAt = run.time; tally.changes++;
       if (tally[st.col] !== undefined) tally[st.col]++;
       if (WARN[st.col] && !S.said[st.col]) { S.said[st.col] = true; L.warn = st.col; }
-      say(run, st.col === 'party' ? 'party' : st.col === 'white' ? '' : 'col', st.col);
     }
 
     /* THE WALLS' APPOINTMENTS. The nearest wall not yet passed owns the
@@ -1112,6 +1174,10 @@ var ToyDesk = (function () {
       wallHold = true;
       var wc = NAMES[ob.wc], sweep = (VW + 8 - WALL_BY) / led.FRONT_SPEED;
       if (!led.is(wc)) {
+        /* (a wall is only ever built with room for the whole chase - see
+           makePillar - so `need` arrives at TELE from above and the chase
+           is the full one; the clamp is for a room that has been sped up
+           under it since) */
         var need = (ob.x - WALL_BY) / sp - sweep;
         if (need <= led.TELE) {
           led.set(run, { col: wc, hold: 5, tele: clamp(need, 0.2, led.TELE) });
@@ -1134,7 +1200,7 @@ var ToyDesk = (function () {
         for (j = 0; j < bs.length; j++) {
           b = bs[j];
           g = b[2] <= 4 ? led.track(b[3], NAMES[b[2]], ob.x, b[0], W, b[1], run) : 0;
-          if (g === 2 && b[3] !== 2) tally.lingers++;
+          if (g === 2 && b[3] !== 2 && !led.ghost(NAMES[b[2]], ob.x + W / 2)) tally.lingers++;
           /* the first DOOR of a run that is still ahead of him: say so
              (not on the very first change: that banner is the rule's) */
           if (g === 1 && (b[4] === 0 || b[4] === 2) && b[1] >= 40 && !S.doorSaid && S.n >= 2 && bs.length > 2 &&
@@ -1172,16 +1238,30 @@ var ToyDesk = (function () {
         }
       }
     }
-    if (S.boardT > 0) S.boardT -= dt;
     if ((run.score || 0) >= 10 && !S.said.nice) { S.said.nice = true; say(run, 'nice'); }
+
+    /* THE BOARD RE-LETTERS WHEN THE LIGHT ON IT CHANGES - as the front
+       crosses the board itself, like everything else in the room - and
+       when one of its remarks goes up or comes down. Each of the two laps
+       of it keeps the light it last spelled (bk) and its clatter (bt);
+       when the wall's tile comes round, lap 1 has become lap 0. */
+    if (S.boardT > 0) { S.boardT -= dt; if (S.boardT <= 0) { S.board = ''; S.bt0 = S.bt1 = CLATTER; } }
+    var b0 = boardX(run.scroll || 0, 0), k0, k1;
+    if (b0 > S.bx + 100) { S.bk0 = S.bk1; S.bt0 = S.bt1; S.bk1 = boardLight(b0 + WALL_W); S.bt1 = 0; }
+    S.bx = b0;
+    k0 = boardLight(b0); k1 = boardLight(b0 + WALL_W);
+    if (k0 !== S.bk0) { S.bk0 = k0; if (!S.board) { S.bt0 = CLATTER; if (b0 > -BOARD.w && b0 < VW && !L.cry) L.cry = 'toydesk.board'; } }
+    if (k1 !== S.bk1) { S.bk1 = k1; if (!S.board) { S.bt1 = CLATTER; if (b0 + WALL_W < VW && !L.cry) L.cry = 'toydesk.board'; } }
+    if (S.bt0 > 0) S.bt0 -= dt;
+    if (S.bt1 > 0) S.bt1 -= dt;
   }
 
-  /* THE LETTER BOARD ANSWERS BACK (at most every BOARD_MIN seconds) */
-  function say(run, what, col) {
+  /* THE LETTER BOARD'S REMARKS, the two that are not about the light:
+     NICE at ten, and the line for a door. One stays up NOTE_FOR seconds
+     and then the board goes back to the light. */
+  function say(run, what) {
     if (!what || !S) return;
-    if (run.time - S.boardAt < BOARD_MIN && what !== 'party') return;
-    S.boardAt = run.time; S.boardT = 0.5; S.board = what;
-    if (what === 'col') { S.boardOld = S.boardCol || 'white'; S.boardCol = col; }
+    S.board = what; S.boardT = NOTE_FOR; S.bt0 = S.bt1 = CLATTER;
     if (!run.ledger.cry) run.ledger.cry = 'toydesk.board';
   }
 
@@ -1190,10 +1270,10 @@ var ToyDesk = (function () {
     var L = run && run.ledger;
     S = (L && L.td) || null;
     if (!S) return;
-    if (state !== 'play' && S.boardT > 0) S.boardT -= dt;
+    if (state !== 'play') { if (S.bt0 > 0) S.bt0 -= dt; if (S.bt1 > 0) S.bt1 -= dt; }
     /* the board has the last word */
     if (state === 'dying' && S.board !== 'dead') {
-      S.board = 'dead'; S.boardT = 0.5;
+      S.board = 'dead'; S.boardT = 1e9; S.bt0 = S.bt1 = CLATTER;
       if (!L.cry) L.cry = 'toydesk.board';
     }
   }
@@ -1325,6 +1405,8 @@ var ToyDesk = (function () {
     stepWorld: stepWorld, stepScreen: stepScreen,
     rectsFor: rectsFor,
     /* for the headless checks */
-    tally: function () { return tally; }, KNOB: KNOB
+    tally: function () { return tally; }, KNOB: KNOB,
+    /* what the letter board says right now, lap k (0 or 1): { x, lines } */
+    board: function (k) { var bx = (S ? S.bx : 1e9) + (k ? WALL_W : 0); return { x: bx, lines: boardLines(S, S ? boardLight(bx) : 'white') }; }
   };
 })();

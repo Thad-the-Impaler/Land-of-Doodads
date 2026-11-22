@@ -24,10 +24,11 @@
    ROUND AND FUZZY IS SAFE. SQUARE AND SHARP IS NOT. That is the whole
    grammar, and it holds for everything in the bay: plush falling out
    of the toy net bonks him down and squeaks (a peg or a toy car, small
-   and square and glinting, does not forgive); the pillows of the pillow
-   fight shove him; the shark only wants a hug and carries him off left.
+   and square and ruled, does not forgive); the pillows of the pillow
+   fight shove him. The big grey shark only lies on its red blanket and
+   watches: it is a resident, like the rest.
    ONE PLUSH HAS A POINT: the hedgehog, on the duvet between towers from
-   8, the only bristling thing on the bed. From 16 a bounce beside one
+   8, the only bristling thing on the bed. From 14 a bounce beside one
    throws it in the air too.
 
    THE ROOM'S RULE (js/lab.js): whatever is the colour of the light is
@@ -60,7 +61,7 @@ var Bed = (function () {
   var R = Lab.P, LED = Lab.LED, led = Lab.led;
   var CEIL = Lab.CEIL, FLOOR = Lab.FLOOR;
   var wrap = Lab.wrap, hash = Lab.hash, mix = Lab.mix, shades = Lab.shades;
-  var glow = Lab.glow, blitBelowCeil = Lab.blitBelowCeil, rgba = Lab.rgba;
+  var glow = Lab.glow, blitBelowCeil = Lab.blitBelowCeil;
   var LANE_H = FLOOR - CEIL;                       /* 218 */
 
   /* P: this bay's own pigments (the engine never reads P) */
@@ -106,7 +107,6 @@ var Bed = (function () {
     ceil:   ['▲ THE LED STRIP ▲', 'IT IS LIVE. DO NOT TOUCH.'],
     round:  ['ROUND IS SAFE', 'SQUARE IS NOT'],
     light:  ['WATCH THE LIGHT', 'A BIN ITS COLOUR IS GONE'],
-    shark:  ['▲ SHARK ▲', 'IT ONLY WANTS A HUG'],
     pop:    ['THE BED THROWS EVERYONE', 'HEDGEHOGS INCLUDED'],
     pillow: ['PILLOW FIGHT', 'SOFT. BUT THEY SHOVE.'],
     pug:    ['GOOD NIGHT BACON', 'I MEAN PUG']
@@ -132,7 +132,7 @@ var Bed = (function () {
     gapDrift: 52,
     spikeScore: 8, spikeChance: 0.30, spikeChanceMax: 0.55,   /* the hedgehogs, from 8                    */
     dropScore: 5, dropEvery: 1.7, dropEveryMin: 0.8, dropEveryRamp: 0.03,   /* the toy net, from 5: it rains plush,
-                                                          and two in five of them are not plush         */
+                                                          and three in ten of them are not plush         */
     dropAheadMin: 150, dropAheadMax: 270, dropFallMin: 4, dropFallMax: 30,   /* let go well ahead, so they cross
                                                           his height at his column, not at the floor    */
     spicyChance: 0.06, sourChance: 0.05,               /* the +5 is rolled here (it has its own sprite)   */
@@ -149,14 +149,13 @@ var Bed = (function () {
   var TOWER_K = 0.8, TOWER_ADD = 110, TOWER_MAX = 420;                       /* a tower top's      */
   var RULE_AT = 3;             /* the strip's first rule colour                              */
   var HOLD = 6;                /* s a rule colour is held                                    */
-  var HARD_P = 0.4;            /* a thing out of the net is a HARD toy this often             */
+  var HARD_P = 0.3;            /* a thing out of the net is a HARD toy this often (it was 0.4
+                                  while the shark still carried him off to the left, out of the
+                                  net's line, a third of the time; with him always under it,
+                                  0.3 is the same bed)                                         */
   var GOLD_P = 0.028;          /* ...or the gold one                                          */
-  var POP_AT = 16;             /* from here a bounce beside a hedgehog throws it too          */
+  var POP_AT = 14;             /* from here a bounce beside a hedgehog throws it too          */
   var POP_NEAR = 70, POP_H = 36, POP_T = 0.5;
-  var SHARK_AT = 14, SHARK_MIN = 16, SHARK_MAX = 22;
-  var SHARK_TELL = 1.5;        /* s of fin and music before it swims in                       */
-  var SHARK_HOLD = 1.2;        /* s it carries him                                            */
-  var SHARK_FLAPS = 3;         /* flaps that shake it off                                     */
   var FIGHT_AT = 22, FIGHT_EVERY = 25, FIGHT_FOR = 6, FIGHT_GAP = 0.3;
 
   var T = {};                  /* baked tiles and sprites */
@@ -448,9 +447,10 @@ var Bed = (function () {
   }
 
   /* THE SHARK (IMG_0681): long, grey, a pale belly, black tips to every
-     fin, a red felt mouth full of white felt teeth. It faces LEFT here,
-     the way it swims; the backdrop's is this one turned over. 84 x 36. */
-  var SHARK_W = 84, SHARK_H = 36, SHARK_MX = 13, SHARK_MY = 22;    /* its mouth, in the sprite */
+     fin, a red felt mouth full of white felt teeth. It faces LEFT here
+     (the Brick City borrows it so, for its far loft bed); the one on
+     the blanket is this one turned over. 84 x 36. */
+  var SHARK_W = 84, SHARK_H = 36;
   function sharkBody(c, k) {
     poly(c, [[70 * k, 15 * k], [82 * k, 1 * k], [84 * k, 4 * k], [78 * k, 17 * k], [83 * k, 30 * k], [80 * k, 32 * k], [70 * k, 20 * k]], P.shark);
     poly(c, [[40 * k, 9 * k], [54 * k, 0], [57 * k, 2 * k], [56 * k, 10 * k]], P.shark);
@@ -460,24 +460,22 @@ var Bed = (function () {
     blob(c, 40 * k, 24 * k, 24 * k, 5 * k, P.sharkBelly);
     poly(c, [[40 * k, 25 * k], [56 * k, 27 * k], [52 * k, 35 * k], [46 * k, 34 * k]], P.shark);
   }
-  function sharkDetail(c, k, jawOnly) {
+  function sharkDetail(c, k) {
     var i, n;
-    if (!jawOnly) {
-      /* the black tips */
-      poly(c, [[80 * k, 3 * k], [82 * k, 1 * k], [84 * k, 4 * k], [81 * k, 7 * k]], P.sharkDark);
-      poly(c, [[81 * k, 27 * k], [83 * k, 30 * k], [80 * k, 32 * k], [78 * k, 29 * k]], P.sharkDark);
-      poly(c, [[51 * k, 2 * k], [54 * k, 0], [57 * k, 2 * k], [56 * k, 5 * k]], P.sharkDark);
-      poly(c, [[48 * k, 31 * k], [53 * k, 31 * k], [52 * k, 35 * k], [46 * k, 34 * k]], P.sharkDark);
-      /* gills */
-      for (i = 0; i < 3; i++) rect(c, Math.round((33 + i * 3) * k), Math.round(14 * k), 1, Math.round(6 * k), '#6c727a');
-      /* the mouth: red, open */
-      poly(c, [[3 * k, 19 * k], [24 * k, 18 * k], [22 * k, 27 * k], [7 * k, 27 * k]], P.sharkMouth);
-      poly(c, [[9 * k, 22 * k], [21 * k, 21 * k], [20 * k, 25 * k], [11 * k, 25 * k]], P.blanketDeep);
-      /* upper teeth */
-      n = Math.round(20 * k / 3);
-      for (i = 0; i < n; i++) { var ux = Math.round(4 * k) + i * 3; rect(c, ux, Math.round(18.6 * k), 2, 2, '#ffffff'); dot(c, ux, Math.round(18.6 * k) + 2, '#ffffff'); }
-    }
-    /* the lower jaw and its teeth: drawn again OVER a doodad it has caught */
+    /* the black tips */
+    poly(c, [[80 * k, 3 * k], [82 * k, 1 * k], [84 * k, 4 * k], [81 * k, 7 * k]], P.sharkDark);
+    poly(c, [[81 * k, 27 * k], [83 * k, 30 * k], [80 * k, 32 * k], [78 * k, 29 * k]], P.sharkDark);
+    poly(c, [[51 * k, 2 * k], [54 * k, 0], [57 * k, 2 * k], [56 * k, 5 * k]], P.sharkDark);
+    poly(c, [[48 * k, 31 * k], [53 * k, 31 * k], [52 * k, 35 * k], [46 * k, 34 * k]], P.sharkDark);
+    /* gills */
+    for (i = 0; i < 3; i++) rect(c, Math.round((33 + i * 3) * k), Math.round(14 * k), 1, Math.round(6 * k), '#6c727a');
+    /* the mouth: red, open */
+    poly(c, [[3 * k, 19 * k], [24 * k, 18 * k], [22 * k, 27 * k], [7 * k, 27 * k]], P.sharkMouth);
+    poly(c, [[9 * k, 22 * k], [21 * k, 21 * k], [20 * k, 25 * k], [11 * k, 25 * k]], P.blanketDeep);
+    /* upper teeth */
+    n = Math.round(20 * k / 3);
+    for (i = 0; i < n; i++) { var ux = Math.round(4 * k) + i * 3; rect(c, ux, Math.round(18.6 * k), 2, 2, '#ffffff'); dot(c, ux, Math.round(18.6 * k) + 2, '#ffffff'); }
+    /* the lower jaw and its teeth */
     blob(c, 15 * k, 28.5 * k, 10 * k, 3.2 * k, P.sharkBelly);
     n = Math.round(15 * k / 3);
     for (i = 0; i < n; i++) { var lx = Math.round(8 * k) + i * 3; rect(c, lx, Math.round(25.5 * k), 2, 2, '#ffffff'); dot(c, lx + 1, Math.round(25.5 * k) - 1, '#ffffff'); }
@@ -486,7 +484,7 @@ var Bed = (function () {
     var t = makeCanvas(Math.round(SHARK_W * k) + 2, Math.round(SHARK_H * k) + 2), c = t.ctx;
     c.save(); c.translate(1, 1); sharkBody(c, k); c.restore();
     fin(t, 681 + Math.round(k * 10));
-    c.save(); c.translate(1, 1); sharkDetail(c, k, false);
+    c.save(); c.translate(1, 1); sharkDetail(c, k);
     if (eyesIn) eye(c, Math.round(25 * k), Math.round(12 * k), Math.max(2, Math.round(2 * k)), 0, 0, 0, 0);
     c.restore();
     return t;
@@ -494,6 +492,21 @@ var Bed = (function () {
   function flipped(t) {
     var o = makeCanvas(t.w, t.h);
     o.ctx.translate(t.w, 0); o.ctx.scale(-1, 1); o.ctx.drawImage(t.canvas, 0, 0);
+    return o;
+  }
+  /* a sprite turned by an angle, pixel for pixel (nearest neighbour: no
+     canvas rotation ever touches a sprite, its edges would go soft) */
+  function turned(t, ang) {
+    var n = Math.ceil(Math.sqrt(t.w * t.w + t.h * t.h)) | 1, o = makeCanvas(n, n);
+    var src = t.ctx.getImageData(0, 0, t.w, t.h), dst = o.ctx.createImageData(n, n), ca = Math.cos(ang), sa = Math.sin(ang), x, y;
+    for (y = 0; y < n; y++) for (x = 0; x < n; x++) {
+      var dx = x + 0.5 - n / 2, dy = y + 0.5 - n / 2;
+      var u = Math.floor(dx * ca + dy * sa + t.w / 2), v = Math.floor(-dx * sa + dy * ca + t.h / 2);
+      if (u < 0 || v < 0 || u >= t.w || v >= t.h) continue;
+      var a = (v * t.w + u) * 4, b = (y * n + x) * 4;
+      dst.data[b] = src.data[a]; dst.data[b + 1] = src.data[a + 1]; dst.data[b + 2] = src.data[a + 2]; dst.data[b + 3] = src.data[a + 3];
+    }
+    o.ctx.putImageData(dst, 0, 0);
     return o;
   }
   /* a gift keeps a white keyline, so no light and no backdrop can eat it */
@@ -577,13 +590,19 @@ var Bed = (function () {
     T.hardGhost[2] = led.bakeGhost(T.hard[2], 'red');
   }
 
-  function bakePillow(w, h, seed) {
+  function bakePillow(w, h, seed, plain) {
     var t = makeCanvas(w, h), c = t.ctx, x;
     blob(c, w / 2, h / 2, w / 2 - 2, h / 2 - 1, '#f6f3ec');
+    /* a big one's corners are joined to it (at this size the four corner
+       tufts stood off the oval like bubbles) */
+    if (plain) rect(c, 5, 2, w - 10, h - 4, '#f6f3ec');
     blob(c, 4, 3, 3, 2.4, '#f6f3ec'); blob(c, w - 4, 3, 3, 2.4, '#f6f3ec');
     blob(c, 4, h - 3, 3, 2.4, '#f6f3ec'); blob(c, w - 4, h - 3, 3, 2.4, '#f6f3ec');
     c.globalCompositeOperation = 'source-atop';
-    for (x = 5; x < w - 3; x += 5) rect(c, x, 0, 1, h, '#e4dfd2');
+    /* ticking, on the pillows that are thrown and sat on; the big ones
+       across the bed are plain cream with one soft crease (IMG_0682) */
+    if (!plain) for (x = 5; x < w - 3; x += 5) rect(c, x, 0, 1, h, '#e4dfd2');
+    else { blob(c, w * 0.5, h * 0.95, w * 0.42, h * 0.3, '#e9e4d8'); blob(c, w * 0.42, h * 0.3, w * 0.3, h * 0.2, '#fdfcf8'); }
     c.globalCompositeOperation = 'source-over';
     return fin(t, seed);
   }
@@ -605,19 +624,14 @@ var Bed = (function () {
     T.seal = bakeAnimal(1, 1, 1); T.penguin = bakeAnimal(2, 1, 1); T.duck = bakeAnimal(3, 1, 1);
     T.elephant = bakeAnimal(7, 1, 1); T.pug = bakeAnimal(6, 1, 1); T.sharkFar = flipped(bakeShark(1, 1));
     T.shark = bakeShark(1, 0);
-    T.sharkJaw = makeCanvas(SHARK_W + 2, SHARK_H + 2);
-    T.sharkJaw.ctx.translate(1, 1); sharkDetail(T.sharkJaw.ctx, 1, true);
-    /* the fin that shows first: the shark's own dorsal, cut out */
-    T.fin = makeCanvas(22, 14);
-    poly(T.fin.ctx, [[1, 13], [15, 1], [19, 3], [18, 13]], P.shark);
-    fin(T.fin, 7);
-    poly(T.fin.ctx, [[12, 3], [15, 1], [19, 3], [18, 7]], P.sharkDark);
     T.hog = [bakeHog(false), bakeHog(true)];
     T.net = [];
     for (i = 0; i < 4; i++) T.net[i] = [bakeNetPlush(i, false), bakeNetPlush(i, true)];
     bakeHard();
     T.pillow = bakePillow(40, 16, 5);
     T.pillowBig = bakePillow(44, 26, 6);
+    T.tumble = [];
+    for (i = 0; i < 8; i++) T.tumble[i] = turned(T.pillowBig, i * Math.PI / 8);
     /* THE GIFTS. The cocoa mug, small, asleep (the steam is live). */
     a = bakeAnimal(5, 0.62, 1);
     T.cocoa = keyed(a);
@@ -687,13 +701,13 @@ var Bed = (function () {
     }
     rect(c, 0, 0, 1, 160, P.outline); rect(c, W - 1, 0, 1, 160, P.outline); rect(c, 1, 0, 1, 160, P.tinLit); rect(c, W - 2, 0, 1, 160, P.tinDeep);
     T.top.push(t);
-    /* 2 the castle: crayon greens laid on in strokes, a window with an
+    /* 2 the castle: watercolour greens laid on in washes, a window with an
        eye in it every 44 px (IMG_0679's castle looks back) */
     t = makeCanvas(W, 160); c = t.ctx; r = mulberry32(679);
     rect(c, 0, 0, W, 160, P.castle);
-    for (i = 0; i < 260; i++) {
+    for (i = 0; i < 26; i++) {
       var n = r();
-      rect(c, (r() * W) | 0, (r() * 160) | 0, 1, 3 + ((r() * 8) | 0), n < 0.4 ? P.castleLit : n < 0.8 ? P.castleDeep : P.castleSky);
+      blob(c, r() * W, r() * 160, 6 + r() * 9, 4 + r() * 7, n < 0.4 ? WASH[0] : n < 0.8 ? WASH[1] : WASH[2]);
     }
     for (y = 160 - 40; y > -30; y -= 44) {
       rect(c, 11, y + 4, 12, 18, P.outline); rect(c, 12, y + 2, 10, 2, P.outline); rect(c, 14, y + 1, 6, 1, P.outline);
@@ -755,9 +769,8 @@ var Bed = (function () {
   var WALL_W = LAP * PAR_WALL, SHELF_W = LAP * PAR_SHELF, RES_W = LAP * PAR_RES;   /* 480, 780, 1020 */
 
   function bakeWall() {
-    var t = makeCanvas(WALL_W, LANE_H), c = t.ctx, x, y, i, r = mulberry32(672);
+    var t = makeCanvas(WALL_W, LANE_H), c = t.ctx, x, y, i;
     for (y = 0; y < LANE_H; y++) rect(c, 0, y, WALL_W, 1, mix(P.wallLit, P.wall, Math.min(1, y / 120)));
-    for (i = 0; i < 240; i++) dot(c, (r() * WALL_W) | 0, (r() * LANE_H) | 0, r() < 0.5 ? P.wallLit : '#c6c1b3');
 
     /* THE SHUTTERS: a casing, and four panels of louvers */
     var X0 = 140, Y0 = 12, PW = 82, Y1 = 170;
@@ -810,11 +823,15 @@ var Bed = (function () {
     return t;
   }
 
+  var WASH = [mix(P.castle, P.castleLit, 0.55), mix(P.castle, P.castleDeep, 0.5), mix(P.castle, P.castleSky, 0.5)];
   function bakeShelf() {
     var t = makeCanvas(SHELF_W, LANE_H), c = t.ctx, i, x, y, r = mulberry32(679);
     var X = 60, Y = 80, SW = 284, SH = 78, CW = 64;
-    rect(c, X + 4, Y + 5, SW, SH, 'rgba(70,62,54,0.30)');                         /* its shadow on the wall */
-    rect(c, X, Y, SW, SH, P.white);
+    /* It STANDS at the head of the bed (IMG_0673): the carcass runs on
+       down behind the bedding, and its shadow falls beside it, not under */
+    rect(c, X + SW, Y + 2, 3, LANE_H - Y - 2, 'rgba(70,62,54,0.30)');
+    rect(c, X, Y, SW, LANE_H - Y, P.white);
+    rect(c, X + SW - 1, Y + SH, 1, LANE_H - Y - SH, P.whiteShade); rect(c, X, Y + SH, SW, 1, P.whiteLit);
     rect(c, X, Y, SW, 1, P.whiteLit); rect(c, X, Y + SH - 1, SW, 1, P.whiteDeep); rect(c, X + SW - 1, Y, 1, SH, P.whiteShade);
     for (i = 0; i < 4; i++) {
       var cx = X + 6 + i * (CW + 6), cy = Y + 6, ch = SH - 12;
@@ -838,12 +855,11 @@ var Bed = (function () {
         rect(c, cx + 26, cy + 62, 26, 4, '#f4f2ec'); rect(c, cx + 26, cy + 65, 26, 1, P.whiteDeep);
         for (x = 0; x < 4; x++) rect(c, cx + 29 + x * 5, cy + 63, 3, 1, ['#e3262e', '#2a6bd8', '#e3262e', '#2a6bd8'][x]);
       } else {
-        /* the far cubby: a water bottle, a black mug (blank), something orange */
+        /* the far cubby: a water bottle and a black mug (blank) */
         rect(c, cx + 34, cy + 16, 10, 34, '#dfeef6'); rect(c, cx + 35, cy + 16, 2, 34, '#ffffff'); rect(c, cx + 35, cy + 10, 8, 6, '#f4f2ec');
         rect(c, cx + 34, cy + 28, 10, 10, '#2a6bd8');
         rect(c, cx + 36, cy + 46, 16, 20, '#1c1c22'); rect(c, cx + 52, cy + 50, 5, 10, '#1c1c22'); rect(c, cx + 53, cy + 53, 2, 4, '#bdb9ae');
-        disc(c, cx + 43, cy + 56, 4, '#f4f2ec'); disc(c, cx + 43, cy + 56, 2, '#1c1c22');
-        rect(c, cx + 8, cy + 58, 14, 8, '#ff7a1e'); rect(c, cx + 8, cy + 58, 14, 1, '#ffc080'); rect(c, cx + 4, cy + 61, 5, 4, '#1c1c22');
+        rect(c, cx + 36, cy + 46, 16, 1, '#4a4a54'); rect(c, cx + 37, cy + 48, 1, 16, '#3a3a44');
       }
     }
     /* ON TOP. The peg toy: a board on feet, blue pegs through red washers */
@@ -867,7 +883,9 @@ var Bed = (function () {
     for (i = 0; i < 4; i++) { k.clearRect(2 + i * 6, 0, 3, 4); k.clearRect(KW - 20 + i * 6, 4, 3, 4); }
     for (i = 0; i < 6; i++) k.clearRect(24 + i * 6, 12, 3, 4);
     k.globalCompositeOperation = 'source-atop';
-    for (i = 0; i < 420; i++) { var n = r(); rect(k, (r() * KW) | 0, (r() * KH) | 0, 1, 4 + ((r() * 10) | 0), n < 0.4 ? P.castleLit : n < 0.75 ? P.castleDeep : P.castleSky); }
+    /* watercolour on cardboard: a few broad washes laid over each other,
+       not strokes (hairlines made it a clump of grass) */
+    for (i = 0; i < 16; i++) { var n = r(); blob(k, r() * KW, r() * KH, 7 + r() * 11, 4 + r() * 7, n < 0.4 ? WASH[0] : n < 0.75 ? WASH[1] : WASH[2]); }
     rect(k, 0, KH - 14, KW, 14, 'rgba(74,168,200,0.45)');
     k.globalCompositeOperation = 'source-over';
     function win(wx, wy, eyeIn) {
@@ -908,7 +926,7 @@ var Bed = (function () {
   }
 
   function bakeResidents() {
-    var g = makeCanvas(RES_W, LANE_H), t = makeCanvas(RES_W, LANE_H), c = g.ctx, x, y, i, D = LANE_H;
+    var g = makeCanvas(RES_W, LANE_H), t = makeCanvas(RES_W, LANE_H), st = makeCanvas(RES_W, LANE_H), c = g.ctx, x, y, i, D = LANE_H;
     function gh(x) {
       var u = x / RES_W * TAU;
       return 22 + 6 * Math.sin(u * 3) + 4 * Math.sin(u * 8 + 1) + 2 * Math.sin(u * 19 + 2);
@@ -918,13 +936,16 @@ var Bed = (function () {
       var h = Math.round(gh(x)), slope = gh(x + 2) - gh(x - 2);
       rect(c, x, D - h, 1, h, slope < -0.5 ? P.duvetShade : P.duvet);
       dot(c, x, D - h, '#a8a498'); dot(c, x, D - h + 1, P.duvetLit);
-      if (wrap(x, 46) === 0) rect(c, x, D - h + 3, 1, h - 3, P.duvetShade);
     }
     for (i = 0; i < 26; i++) {                               /* creases */
       var fx = hash(i * 71) % RES_W, fy = D - 4 - hash(i * 13) % 14;
       for (x = 0; x < 12 + hash(i) % 16; x++) dot(c, wrap(fx + x, RES_W), fy + (x >> 2), P.duvetShade);
     }
-    T.resG = g; c = t.ctx;                       /* the white bedding is tinted; all below keeps its colour */
+    /* THREE TILES. The white bedding takes the light's tint (resG). The
+       sheet and the blanket keep their colour and LIE STILL (resS). And
+       everybody sat on them is on a tile of their own (res), because when
+       the bed throws them it is they who go up, not the bedclothes. */
+    T.resG = g; T.resS = st; c = st.ctx;
     /* where the duvet is thrown back, the triangle sheet */
     triSheet(c, 336, D - 13, 96, 13); rect(c, 336, D - 14, 96, 1, '#8a8478');
     /* the red blanket in a heap, for the shark to lie on */
@@ -933,9 +954,10 @@ var Bed = (function () {
     fin(bt, 681);
     for (i = 0; i < 9; i++) for (x = 0; x < 22; x++) dot(bt.ctx, 20 + i * 20 + x, 22 + Math.round(6 * Math.sin(x / 7 + i)) + (i & 1) * 8, x < 11 ? P.blanketLit : P.blanketDeep);
     c.drawImage(bt.canvas, 610, D - 44);
+    c = t.ctx;
     /* two pillows */
-    g.ctx.drawImage(bakePillow(84, 24, 21).canvas, 116, D - 32);
-    g.ctx.drawImage(bakePillow(116, 36, 22).canvas, 430, D - 42);
+    g.ctx.drawImage(bakePillow(84, 24, 21, true).canvas, 116, D - 32);
+    g.ctx.drawImage(bakePillow(116, 36, 22, true).canvas, 430, D - 42);
     /* EVERYBODY, where they sit - each dimmed a quarter (they are across
        the bed, behind the towers, and should look it; the bedding itself
        stays white) and a size smaller than the towers' own animals */
@@ -951,12 +973,8 @@ var Bed = (function () {
     sit(5, 1.3, 250, 6);                                     /* the cocoa mug                */
     sit(8, 1.2, 452, -8);                                    /* the mouse, tucked in         */
     sit(6, 1.4, 490, -6);                                    /* the pug on the big pillow    */
-    /* the shark on the red blanket is its own sprite: when THE SHARK
-       comes, it is this one that has gone (there is only one shark) */
-    T.resShark = far(flipped(bakeShark(1.3, 1)));
-    /* and the little ones out of the net, piled along the far bedding */
-    var pile = [[12, 0], [88, 2], [104, 1], [212, 3], [318, 0], [352, 2], [388, 1], [566, 3], [590, 0], [806, 1], [900, 2], [996, 3]];
-    for (i = 0; i < pile.length; i++) { var np = far(bakeNetPlush(pile[i][1], false)); c.drawImage(np.canvas, pile[i][0], D - Math.round(gh(pile[i][0] + 10)) - 14); }
+    /* the shark, lying on its red blanket, nose down in the heap (IMG_0681) */
+    c.drawImage(far(flipped(bakeShark(1.3, 1))).canvas, 655, D - 68);
     sit(1, 1.4, 842, 6);                                     /* the seal                     */
     sit(4, 1.3, 944, 6);                                     /* the fluffy one               */
     return t;
@@ -976,7 +994,6 @@ var Bed = (function () {
       rect(c, x, e, 1, hem - e, P.duvet);
       dot(c, x, e, '#9a968c'); dot(c, x, e + 1, P.duvetLit); dot(c, x, e + 2, P.duvetLit);
       if (seam < 1) rect(c, x, e + 1, 1, 9, P.duvetDeep); else if (seam < 3) rect(c, x, e + 2, 1, 7 - seam, P.duvetShade);
-      if (wrap(u, 4) < 2) dot(c, x, 12, P.duvetShade);                  /* the quilting stitch */
       rect(c, x, hem - 3, 1, 2, P.duvetShade); dot(c, x, hem - 1, P.duvetDeep);
     }
     T.duvet = t;
@@ -1011,35 +1028,26 @@ var Bed = (function () {
      elephant, every resident, the red blanket, the sheet. They are LIT by
      the strip (a sixth of the way to its colour) and stay what they
      are: a blue seal under a red light. */
-  var RS = { scroll: 0, jig: 0, shark: true, sharkDx: 0 };
-  var SHARK_AT_X = 655, SHARK_AT_Y = LANE_H - 76;
+  var RS = { scroll: 0, jig: 0 };
   function paintVivid(c) {
     tileX(c, T.wallV.canvas, RS.scroll * PAR_WALL, CEIL);
     tileX(c, T.shelfV.canvas, RS.scroll * PAR_SHELF, CEIL);
+    tileX(c, T.resS.canvas, RS.scroll * PAR_RES, CEIL);
     tileX(c, T.res.canvas, RS.scroll * PAR_RES, CEIL + RS.jig);
-    if (RS.shark) {
-      var sx = SHARK_AT_X - wrap(RS.scroll * PAR_RES, RES_W);
-      if (sx < -150) sx += RES_W;
-      if (sx < VW) c.drawImage(T.resShark.canvas, Math.round(sx + RS.sharkDx), CEIL + SHARK_AT_Y + RS.jig - (RS.sharkDx > 0 ? Math.round(Math.abs(Math.sin(RS.sharkDx * 0.09)) * 5) : 0));
-    }
   }
-  function drawRoom(ctx, scroll, jig, still, shark, sharkDx) {
+  function drawRoom(ctx, scroll, jig, still) {
     tileX(ctx, T.wall.canvas, scroll * PAR_WALL, CEIL);
     tileX(ctx, T.shelf.canvas, scroll * PAR_SHELF, CEIL);
-    tileX(ctx, T.resG.canvas, scroll * PAR_RES, CEIL + (jig || 0));
+    tileX(ctx, T.resG.canvas, scroll * PAR_RES, CEIL);
     led.tint(ctx, CEIL, LANE_H, led.GLOW_ROWS, still);
-    RS.scroll = scroll; RS.jig = jig || 0; RS.shark = shark !== false; RS.sharkDx = sharkDx || 0;
+    RS.scroll = scroll; RS.jig = jig || 0;
     led.layer(ctx, CEIL, LANE_H, paintVivid, 0.16, still);
   }
   function drawBackdrop(ctx, scroll, obstacles, run) {
     /* THE BED THROWS EVERYONE: when he lands on it, everybody sat on the
        far side of it goes up a pixel or two and comes down again */
     var j = S && S.jig < 0.7 ? Math.round(-S.jigA * Math.exp(-5 * S.jig) * Math.sin(S.jig * 22)) : 0;
-    /* the shark on the blanket is THE shark: while it is out hunting for
-       a hug its place is empty, and it leaves by the right as the music plays */
-    var home = !S || S.sh.home, dx = 0;
-    if (S && !S.sh.home && S.sh.ph === 1) { home = true; dx = Math.pow(1 - S.sh.t / SHARK_TELL, 2) * 520; }
-    drawRoom(ctx, scroll, j, undefined, home, dx);
+    drawRoom(ctx, scroll, j);
     drawFeathers(ctx);
   }
   function drawCeiling(ctx, scroll) { led.ceiling(ctx, scroll); }
@@ -1089,18 +1097,31 @@ var Bed = (function () {
 
   /* ------------------------------------------------------- the towers */
   function memberAt(ob, i) { return i === 0 ? ob.m0 : i === 1 ? ob.m1 : i === 2 ? ob.m2 : i === 3 ? ob.m3 : ob.m4; }
-  /* THE SQUASH: to 68% at the touch, back through 110%, and still */
-  function sqOf(t) { return t < 0.8 ? 1 - 0.32 * Math.exp(-7 * t) * Math.cos(20 * t) : 1; }
+  /* THE SQUASH: to 68% at the touch, back through 110%, and still. It
+     GOES DOWN over three frames (a tower that lost a third of its height
+     between one frame and the next read as a cut, not a squash), and a
+     second touch carries on from wherever the first had left it (s0). */
+  var SQ_IN = 0.05;
+  function sqOf(t, s0) {
+    if (t < SQ_IN) { var u = t / SQ_IN; u = u * u * (3 - 2 * u); return 1 - ((s0 || 0) + (0.32 - (s0 || 0)) * u); }
+    t -= SQ_IN;
+    return t < 0.8 ? 1 - 0.32 * Math.exp(-7 * t) * Math.cos(20 * t) : 1;
+  }
+  /* WHERE EACH ANIMAL OF A TOWER IS LOOKING, up or down: one number for
+     the tower (a base-3 digit a member, 1 = level), kept by stepWorld. */
+  var LOOK0 = 121;
+  function lookOf(ob, i) { var v = ob.look === undefined ? LOOK0 : ob.look; while (i-- > 0) v = (v / 3) | 0; return v % 3 - 1; }
   var TY = [0, 0, 0, 0, 0];
 
-  function drawMember(ctx, id, x, y, s, look, mood, still) {
+  function drawMember(ctx, id, x, y, s, look, mood, still, ly0) {
     var A = ANIMALS[id], t = T.ani[id], w = t.w, h = t.h, X = x - 3, Y = y - 1, i;
     if (s !== 1) {
       var w2 = Math.round(w * (1 + (1 - s) * 0.7)), y2 = Math.round(FLOOR - (FLOOR - Y) * s), h2 = Math.max(2, Math.round(h * s));
       ctx.drawImage(t.canvas, 0, 0, w, h, X - ((w2 - w) >> 1), y2, w2, h2);
       for (i = 0; i < A.eyes.length; i++) {
         var e = A.eyes[i];
-        eye(ctx, X - ((w2 - w) >> 1) + Math.round(e[0] * w2 / w), y2 + Math.round((e[1] + 1) * s), e[2], e[3], 0, 0, mood);
+        var sx = X - ((w2 - w) >> 1) + Math.round(e[0] * w2 / w);
+        eye(ctx, sx, y2 + Math.round((e[1] + 1) * s), e[2], e[3], still ? -1 : clamp(Math.round((look.px - sx) / 44), -1, 1), still ? -1 : ly0, mood);
       }
       return;
     }
@@ -1108,14 +1129,14 @@ var Bed = (function () {
     for (i = 0; i < A.eyes.length; i++) {
       e = A.eyes[i];
       var ex = X + e[0], ey = Y + 1 + e[1];
-      var lx = still ? -1 : clamp(Math.round((look.px - ex) / 44), -1, 1), ly = still ? -1 : clamp(Math.round((look.py - ey) / 44), -1, 1);
+      var lx = still ? -1 : clamp(Math.round((look.px - ex) / 44), -1, 1), ly = still ? -1 : ly0;
       eye(ctx, ex, ey, e[2], e[3], lx, ly, mood);
     }
   }
   function drawTower(ctx, ob, still) {
     var x = Math.round(ob.x), i, id, y, n = ob.n;
     if (x > VW + 8 || x + W + 8 < 0) return;
-    var top = ob.gapY + ob.gapH, s = still ? 1 : sqOf(ob.sqT);
+    var top = ob.gapY + ob.gapH, s = still ? 1 : sqOf(ob.sqT, ob.sq0);
     for (i = 0, y = top; i < n; i++) { TY[i] = y; y += ANIMALS[memberAt(ob, i)].h - ob.ov; }
     y += ob.ov - 4;
     /* the pillow they are all sat on, plumped to whatever is left */
@@ -1127,7 +1148,7 @@ var Bed = (function () {
       id = memberAt(ob, i);
       var age = ob.age || 0, blink = wrap(age + i * 1.37 + (ob.seed % 7) * 0.5, 3.4) < 0.11;
       var mood = !still && (ob.sqT < 0.5 || (S && S.fight.on)) ? 1 : blink ? 2 : 0;
-      drawMember(ctx, id, x, TY[i], s, VIEW, mood, still);
+      drawMember(ctx, id, x, TY[i], s, VIEW, mood, still, lookOf(ob, i));
     }
   }
 
@@ -1164,7 +1185,7 @@ var Bed = (function () {
   function drawHog(ctx, ob) {
     var x = Math.round(ob.x), hop = hopOf(ob);
     if (x > VW + 8 || x + HOG_W + 8 < 0) return;
-    var j = ob.qv > 0 ? ((Math.floor(ob.qv * 30) & 1) ? 1 : -1) : 0;
+    var j = ob.qv > 0 ? ((Math.floor(ob.qv * 16) & 1) ? 1 : -1) : 0;   /* a shiver at 8 Hz: at 30 it strobed */
     ctx.drawImage(T.hog[hop > 0 || ob.qv > 0 ? 1 : 0].canvas, x + j, FLOOR - HOG_H + 2 - hop);
   }
 
@@ -1199,23 +1220,20 @@ var Bed = (function () {
         if (y - 6 > CEIL) led.twinkle(ctx, x - 6, y - 6, 12, 12, ob.seed);
         return;
       }
+      /* no glint, no sparkle: in this house only a gift shines. Its edge
+         and its baked highlight say HARD. */
       blitBelowCeil(ctx, t.canvas, x - (t.w >> 1), y - (t.h >> 1));
-      /* the glint: square things catch the light */
-      if (y - 8 > CEIL && wrap((ob.age || 0) * 2.2 + ob.seed % 3, 1) < 0.3) { dot(ctx, x - 4, y - (t.h >> 1) - 1, '#ffffff'); rect(ctx, x - 5, y - (t.h >> 1), 3, 1, '#ffffff'); dot(ctx, x - 4, y - (t.h >> 1) + 1, '#ffffff'); }
       return;
     }
-    var pulse = 0.72 + 0.28 * Math.sin((ob.age || 0) * 2.6);
+    /* A GIFT GLOWS, and the house lays that light behind it (the room's
+       giftGlow, in the engine): nothing of the Bed's own on top of it. */
     t = giftTile(k);
-    glow(ctx, x, y, Math.round(14 + pulse * 5), rgba(GIFT[k][0], 0.55 * pulse), rgba(GIFT[k][1], 0.24 * pulse), rgba(GIFT[k][1], 0));
     blitBelowCeil(ctx, t.canvas, x - (t.w >> 1), y - (t.h >> 1));
     if (k === 'cocoa') {
       for (var i = 0; i < 3; i++) {
         var u = wrap((ob.age || 0) * 0.9 + i * 0.33, 1), sy = y - 10 - Math.round(u * 9);
         if (sy > CEIL) dot(ctx, x - 3 + i * 2 + Math.round(Math.sin(u * 6 + i) * 1.4), sy, u < 0.6 ? '#ffffff' : '#e8e0d0');
       }
-    } else if (k === 'gold') {
-      var kk = wrap((ob.age || 0) * 0.9, 1), gy = y - 9 - Math.round(kk * 6);
-      if (gy >= CEIL) { dot(ctx, x - 8, gy, P.goldHi); dot(ctx, x + 7, gy + 3, '#ffffff'); }
     }
   }
   function drawDropSpot(ctx, ob) {
@@ -1282,7 +1300,7 @@ var Bed = (function () {
     var pid = L ? (L.bedN = (L.bedN || 0) + 1) : 0;
     var tw = pickTower(FLOOR - gapY - gapH);
     return { type: 'pillar', x: x, w: W, gapY: gapY, gapH: gapH, scored: false,
-             soft: true, boing: 0, sqT: 9, capSeen: false,
+             soft: true, boing: 0, sqT: 9, sq0: 0, look: LOOK0, capSeen: false,
              n: tw.n, m0: PICK[0], m1: tw.n > 1 ? PICK[1] : 0, m2: tw.n > 2 ? PICK[2] : 0, m3: tw.n > 3 ? PICK[3] : 0, m4: tw.n > 4 ? PICK[4] : 0,
              ov: tw.ov, pb: tw.pb, pid: pid, big: 0, seed: randInt(1, 100000) };
   }
@@ -1303,7 +1321,7 @@ var Bed = (function () {
              x: Math.round(x) - 19, w: HOG_W, pt: 0, qv: 0, seed: randInt(1, 100000) };
   }
 
-  /* OUT OF THE NET: a little plush (soft: no box), or two times in five
+  /* OUT OF THE NET: a little plush (soft: no box), or three times in ten
      a hard toy. Gold on request (Crow) or by this roll; the cocoa and the
      mouse by the engine's flags. */
   function makeDrop(x, spicy, fall, run, want) {
@@ -1351,7 +1369,7 @@ var Bed = (function () {
   var tally = {};
   function resetTally() {
     tally.bounces = 0; tally.boings = 0; tally.bonks = 0; tally.hogs = 0; tally.pops = 0;
-    tally.sharks = 0; tally.hugs = 0; tally.shook = 0; tally.fights = 0; tally.pillows = 0; tally.pillowHits = 0;
+    tally.fights = 0; tally.pillows = 0; tally.pillowHits = 0;
     tally.why = {}; tally.kicks = 0; tally.changes = 0; tally.caps = 0; tally.ghostPassed = 0; tally.planks = 0; tally.lingers = 0;
   }
   resetTally();
@@ -1359,15 +1377,14 @@ var Bed = (function () {
 
   function fresh() {
     return { dents: [], fe: [], pil: [], seen: { red: 0, yellow: 0, green: 0, blue: 0 }, said: {}, n: 0,
-             push: 0, shove: 0, kick: 0, kickV: 0, jig: 9, jigA: 2, boonD: 1e9, tBounce: -9, tBoing: -9, tBonk: -9, tPil: -9, tHug: -9, wasGrace: false, dead: false,
-             sh: { ph: 0, t: 0, x: 0, y: 0, flaps: 0, next: 0, home: true },
+             vy: 120, colT: -9, push: 0, shove: 0, kick: 0, kickV: 0, jig: 9, jigA: 2, boonD: 1e9, tBounce: -9, tBoing: -9, tBonk: -9, tPil: -9, wasGrace: false, dead: false,
              fight: { on: false, t: 0, gapT: 0, next: 0, side: 0 } };
   }
   /* WHAT WAS GOING ON WHEN HE WAS HIT (for the headless checks only):
      the nearest of his own bounces and the bay's shoves, by time */
   function why(run, where) {
     var t = run.time, k = where;
-    if (t - S.tHug < 1.6) k += '+hug'; if (t - S.tPil < 0.8) k += '+pillow'; if (t - S.tBonk < 0.8) k += '+bonk';
+    if (t - S.tPil < 0.8) k += '+pillow'; if (t - S.tBonk < 0.8) k += '+bonk';
     if (t - S.tBoing < 0.7) k += '+boing'; else if (t - S.tBounce < 0.9) k += '+bounce';
     if (S.fight.on) k += '+fight';
     tally.why[k] = (tally.why[k] || 0) + 1;
@@ -1394,6 +1411,10 @@ var Bed = (function () {
     for (i = 1; i <= 4; i++) { w[i] = NAMES[i] === c ? 0 : 1 + 2 * (S.seen[NAMES[i]] || 0); sum += w[i]; }
     r = rand(0, sum);
     for (i = 1; i <= 4; i++) { r -= w[i]; if (r <= 0) break; }
+    /* the lesson is spoken as the first rule colour sets out along the
+       strip, not as it lands: said on landing, the net's own sentence
+       (planks later, the engine's) cut it off half a second in */
+    if (!S.said.light && run.ledger) { S.said.light = true; run.ledger.warn = 'light'; }
     return { col: NAMES[Math.min(i, 4)], hold: HOLD };
   }
 
@@ -1404,12 +1425,12 @@ var Bed = (function () {
     S = L.bed;
     var score = run.score || 0, px = run.px, py = run.py, hr = run.hr || 11, sp = run.speed || 0;
     var free = !run.grace && !run.under && px !== undefined;
-    if (px !== undefined) { VIEW.px = px; VIEW.py = py; }
+    if (px !== undefined) { VIEW.px = px; VIEW.py = py; S.vy += (py - S.vy) * Math.min(1, 5 * dt); }
 
     led.step(dt, run, plan);
     var st = led.state();
     if (st.n !== S.n) {
-      S.n = st.n; tally.changes++;
+      S.n = st.n; S.colT = run.time; tally.changes++;
       if (led.isRule(st.col) && !S.said.light) { S.said.light = true; L.warn = 'light'; }
     }
     if (run.grace && !S.wasGrace && run.time > 0.5) why(run, whereOf(run));
@@ -1445,6 +1466,7 @@ var Bed = (function () {
         ob.capSeen = false;
         if (ob.boing >= 1) {
           if (ob.sqT > 0.14) {
+            ob.sq0 = clamp(1 - sqOf(ob.sqT, ob.sq0), 0, 0.32);
             ob.sqT = 0; tally.boings++; S.tBoing = run.time;
             /* the one he touched squeaks: the top one from above, else whoever is level with him */
             var who = ob.m0, y = ob.gapY + ob.gapH;
@@ -1464,6 +1486,22 @@ var Bed = (function () {
           ob.boing = 0;
         }
         if (ob.sqT < 9) ob.sqT += dt;
+        /* THE EYES FOLLOW HIM, STEADILY: each animal looks up or down at
+           where he has been flying (his height, smoothed over a flap or
+           two), and changes its mind only once he is well past the line.
+           Read off his raw height, every flap made every eye flick. */
+        if (ob.x < VW + 8 && ob.x + W > -8) {
+          var lk = 0, m3 = 1, ey = ob.gapY + ob.gapH + 12, cur, dy;
+          for (j = 0; j < ob.n; j++) {
+            cur = lookOf(ob, j); dy = (S.vy - ey) / 44;
+            if (cur === 0) cur = dy > 0.66 ? 1 : dy < -0.66 ? -1 : 0;
+            else if (cur * dy < 0.34) cur = 0;
+            lk += (cur + 1) * m3; m3 *= 3;
+            ey += ANIMALS[memberAt(ob, j)].h - ob.ov;
+          }
+          for (; j < 5; j++) { lk += m3; m3 *= 3; }
+          ob.look = lk;
+        }
         if (ob.scored && !ob.big) { ob.big = 1; tally.planks++; }
       } else if (ob.hog) {
         if (ob.pt > 0) ob.pt = Math.max(0, ob.pt - dt);
@@ -1524,7 +1562,6 @@ var Bed = (function () {
       }
     }
 
-    stepShark(dt, run, L, free);
     stepFight(dt, run, L, free);
 
     /* feathers: they fall slowly, and the room goes by under them */
@@ -1541,51 +1578,7 @@ var Bed = (function () {
     if (S.shove > 0) S.shove -= dt;
     if (S.kick > 0) S.kick -= dt;
     L.jetVy = run.hot ? 0 : S.push > 0 ? 230 : S.kick > 0 ? -S.kickV : 0;
-    L.drift = (S.sh.ph === 3 ? sp + 40 : 0) + (S.shove > 0 ? 160 : 0);
-  }
-
-  /* THE SHARK. Plush: it has no box and it never hurts. It CATCHES: the
-     music and a fin at the right edge at the height it will come (1.5 s),
-     then it glides in at 0.8 of the room's speed, leaning toward him, and
-     if its mouth reaches him it clamps on with a squeak and carries him
-     left for 1.2 s. Three flaps shake it off. It takes his place, never
-     his life.
-       ph 0 away, 1 the fin, 2 swimming, 3 hugging, 4 leaving */
-  function stepShark(dt, run, L, free) {
-    var sh = S.sh, px = run.px, py = run.py, sp = run.speed || 0;
-    if (KNOB.force === 'shark') { KNOB.force = ''; sh.next = run.time; if (sh.ph !== 0) sh.ph = 0; }
-    else if ((run.score || 0) >= SHARK_AT && sh.next === 0) sh.next = run.time + 3;
-    if (sh.ph === 0) {
-      /* it is back on its blanket once the blanket is out of sight */
-      if (!sh.home) { var bx = SHARK_AT_X - wrap(run.scroll * PAR_RES, RES_W); if (bx < -150) bx += RES_W; if (bx > VW + 4) sh.home = true; }
-      if (sh.next > 0 && run.time >= sh.next && !S.fight.on && px !== undefined) {
-        sh.home = false;
-        sh.ph = 1; sh.t = SHARK_TELL; sh.y = clamp(py, CEIL + 56, FLOOR - 44); sh.x = VW + 14; tally.sharks++;
-        cry(L, 'bed.dun', true);
-        if (!S.said.shark) { S.said.shark = true; L.warn = 'shark'; }
-      }
-    } else if (sh.ph === 1) {
-      sh.t -= dt;
-      if (sh.t <= 0) sh.ph = 2;
-    } else if (sh.ph === 2) {
-      sh.x -= 0.8 * Math.min(sp, 260) * dt;
-      if (free) sh.y += clamp(py - sh.y, -1, 1) * 20 * dt;
-      if (free && Math.abs(px - sh.x) < 13 && Math.abs(py - sh.y) < 12) {
-        sh.ph = 3; sh.t = SHARK_HOLD; sh.flaps = 0; tally.hugs++; S.tHug = run.time;
-        cry(L, 'bed.chomp', true);
-      } else if (sh.x < -SHARK_W) { sh.ph = 0; sh.next = run.time + rand(SHARK_MIN, SHARK_MAX); }
-    } else if (sh.ph === 3) {
-      sh.t -= dt;
-      if (run.flap) sh.flaps++;
-      sh.x = px; sh.y = py;
-      if (sh.t <= 0 || sh.flaps >= SHARK_FLAPS || !free) {
-        if (sh.flaps >= SHARK_FLAPS) tally.shook++;
-        sh.ph = 4; cry(L, 'bed.burp', true);
-      }
-    } else {
-      sh.x -= (sp * 0.6 + 150) * dt; sh.y += 26 * dt;
-      if (sh.x < -SHARK_W) { sh.ph = 0; sh.next = run.time + rand(SHARK_MIN, SHARK_MAX); }
-    }
+    L.drift = S.shove > 0 ? 160 : 0;
   }
 
   /* THE PILLOW FIGHT, every 25 s from 22, for 6 s, under a PARTY of
@@ -1597,9 +1590,14 @@ var Bed = (function () {
      hard). */
   function stepFight(dt, run, L, free) {
     var F = S.fight, px = run.px, py = run.py, hr = run.hr || 11, i, p;
-    if (KNOB.force === 'fight') { KNOB.force = ''; F.next = run.time; }
+    if (KNOB.force === 'fight' && run.time > 0) { KNOB.force = ''; F.next = run.time; }
     else if ((run.score || 0) >= FIGHT_AT && F.next === 0) F.next = run.time + 4;
-    if (!F.on && F.next > 0 && run.time >= F.next && S.sh.ph === 0) {
+    /* IT WAITS FOR THE LIGHT. The fight is a party, and a party takes the
+       strip: begun on its own clock it cut a rule colour off two seconds
+       in, with the bins it had just ghosted. So it starts only when the
+       strip is holding still, and a rule colour has had three seconds. */
+    var st = led.state(), ripe = st.phase === 0 && !(led.isRule(st.col) && run.time - S.colT < 3);
+    if (!F.on && F.next > 0 && run.time >= F.next && (ripe || KNOB.col)) {
       F.on = true; F.t = FIGHT_FOR; F.gapT = 1.0; tally.fights++;
       led.set(run, { col: 'party', hold: FIGHT_FOR });
       L.warn = 'pillow';
@@ -1642,39 +1640,25 @@ var Bed = (function () {
     if (S && state === 'dying' && !S.dead) { S.dead = true; why(run, whereOf(run)); }
   }
 
-  /* over the towers, under the doodad: the light's front, the pillows,
-     the shark and the fin that comes before it */
+  /* over the towers, under the doodad: the light's front, and the
+     pillows of the pillow fight */
   function drawOverlay(ctx, obstacles, run) {
     led.front(ctx, CEIL, LANE_H);
     if (!S) return;
-    var i, p, sh = S.sh;
+    var i, p;
     for (i = 0; i < S.pil.length; i++) {
       p = S.pil[i];
-      var tilt = Math.sin(p.ph) > 0;
-      if (tilt) ctx.drawImage(T.pillowBig.canvas, Math.round(p.x) - 22, Math.round(p.y) - 13);
-      else ctx.drawImage(T.pillowBig.canvas, 0, 0, 44, 26, Math.round(p.x) - 19, Math.round(p.y) - 15, 38, 30);
+      /* it TUMBLES: eight baked frames of half a turn (a pillow is the same
+         both ways up), not two shapes swapped */
+      var tf = T.tumble[Math.floor(wrap(p.ph, Math.PI) / (Math.PI / 8)) & 7];
+      ctx.drawImage(tf.canvas, Math.round(p.x) - (tf.w >> 1), Math.round(p.y) - (tf.h >> 1));
     }
-    if (sh.ph === 1) {
-      /* THE FIN: it rises into view at the right edge, and waits */
-      var k = clamp((SHARK_TELL - sh.t) / 0.35, 0, 1), bob = Math.round(Math.sin(sh.t * 9) * 1.5);
-      ctx.drawImage(T.fin.canvas, VW - Math.round(20 * k), Math.round(sh.y) - 16 + bob);
-      if (Math.floor(sh.t * 6) & 1) Font.draw(ctx, '!', VW - 30, Math.round(sh.y) - 14, { scale: 1, colour: '#ffffff', outline: P.outline });
-    } else if (sh.ph >= 2) {
-      var sx = Math.round(sh.x) - SHARK_MX - 1, sy = Math.round(sh.y) - SHARK_MY - 1 + (sh.ph === 2 ? Math.round(Math.sin(sh.x * 0.05) * 2) : 0);
-      ctx.drawImage(T.shark.canvas, sx, sy);
-      eye(ctx, sx + 26, sy + 13, 2, 0, -1, 0, sh.ph === 3 ? 2 : sh.ph === 4 ? 0 : 1);
-    }
-  }
-  /* over the doodad: only ever the shark's lower jaw, while it has him */
-  function drawFront(ctx, run, state) {
-    if (!S || S.sh.ph !== 3) return;
-    ctx.drawImage(T.sharkJaw.canvas, Math.round(S.sh.x) - SHARK_MX - 1, Math.round(S.sh.y) - SHARK_MY - 1);
   }
 
   /* ===================================================== THE BOXES
      ROUND AND FUZZY HAS NO BOX THAT HURTS. The tower's one box is soft
-     (the engine bounces him off it); a plush from the net, a pillow and
-     the shark have none at all. What has a box that kills: the hard top's
+     (the engine bounces him off it); a plush from the net and a pillow
+     have none at all. What has a box that kills: the hard top's
      body, its bin unless the light has ghosted it, a hard toy unless
      likewise, and the hedgehog. */
   function rectsFor(ob, out) {
@@ -1729,25 +1713,6 @@ var Bed = (function () {
     Audio3.noise({ freq: 620, dur: 0.20, vol: 0.20, q: 0.7, attack: 0.012 });
     Audio3.tone({ from: 120, to: 70, dur: 0.12, type: 'sine', vol: 0.12 });
   });
-  /* THE SHARK'S MUSIC: two low notes a FOURTH apart, rising (E to A), and
-     then the pair again, twice as fast. A fourth, so it is nobody's theme. */
-  Audio3.define('bed.dun', function () {
-    var E = 82.41, A = 110, seq = [[E, 0, 0.30], [A, 0.36, 0.30], [E, 0.82, 0.15], [A, 1.00, 0.15], [E, 1.18, 0.13], [A, 1.33, 0.26]];
-    for (var i = 0; i < seq.length; i++) {
-      Audio3.tone({ from: seq[i][0], dur: seq[i][2], type: 'sawtooth', vol: 0.15, delay: seq[i][1], attack: 0.02 });
-      Audio3.tone({ from: seq[i][0] * 2, dur: seq[i][2], type: 'triangle', vol: 0.10, delay: seq[i][1], attack: 0.02 });
-    }
-  });
-  Audio3.define('bed.chomp', function () {
-    Audio3.tone({ from: 700, to: 1300, dur: 0.06, type: 'sawtooth', vol: 0.09 });
-    Audio3.tone({ from: 1300, to: 600, dur: 0.16, type: 'sawtooth', vol: 0.07, delay: 0.06 });
-    Audio3.noise({ freq: 500, dur: 0.12, vol: 0.14, q: 0.7 });
-  });
-  Audio3.define('bed.burp', function () {
-    Audio3.tone({ from: 150, to: 95, dur: 0.10, type: 'sawtooth', vol: 0.14 });
-    Audio3.tone({ from: 110, to: 62, dur: 0.20, type: 'sawtooth', vol: 0.13, delay: 0.09 });
-    Audio3.noise({ freq: 260, dur: 0.22, vol: 0.10, q: 1.6, delay: 0.02 });
-  });
   Audio3.define('bed.pop', function () {
     Audio3.tone({ from: 260, to: 980, dur: 0.13, type: 'sine', vol: 0.16 });
     Audio3.tone({ from: 1500, to: 1900, dur: 0.05, type: 'square', vol: 0.04, delay: 0.10 });
@@ -1771,7 +1736,7 @@ var Bed = (function () {
     led.tint(ctx, FLOOR - DUV_UP, VH - FLOOR + DUV_UP, 0, still);
   }
   function drawMenuBackdrop(ctx, scroll) {
-    drawRoom(ctx, scroll, 0, MENU_STILL, true, 0);
+    drawRoom(ctx, scroll, 0, MENU_STILL);
     led.ceiling(ctx, scroll, MENU_STILL);
     for (var i = 0; i < MENU.length; i++) {
       var m = MENU[i], sx = Math.round(wrap(m.t.x - scroll, 760) - 80);
@@ -1784,8 +1749,7 @@ var Bed = (function () {
   }
 
   /* THE COVER: the bed under a magenta strip, towers of big-eyed plush
-     under square white tops, the duvet dented under the doodad, the fin
-     at the edge. The room is the game's own bake, shrunk once per card
+     under square white tops, the duvet dented under the doodad. The room is the game's own bake, shrunk once per card
      size the first time that size is drawn. */
   T.cv = {};
   function shrunk(key, src, dw, dh) {
@@ -1800,7 +1764,7 @@ var Bed = (function () {
     if (T.card) return T.card;
     var t = makeCanvas(VW, LANE_H), c = t.ctx;
     c.translate(0, -CEIL);
-    drawRoom(c, 30, 0, 'magenta', true, 0);
+    drawRoom(c, 30, 0, 'magenta');
     c.setTransform(1, 0, 0, 1, 0, 0);
     T.card = t;
     return t;
@@ -1885,9 +1849,6 @@ var Bed = (function () {
         var hx = Math.round((sp.x0 + sp.x1) / 2 - hog.w / 2);
         if (hx >= S.x && hx + hog.w <= S.x + S.w) ctx.drawImage(hog.canvas, hx, S.floor - hog.h + 1);
       }
-      /* the fin at the right-hand edge, waiting */
-      var fn = shrunk('fin' + S.big, T.fin, Math.round(22 * k * 1.6), Math.round(14 * k * 1.6));
-      ctx.drawImage(fn.canvas, S.x + S.w - fn.w + 2 - 2, S.top + Math.round(S.lane * 0.42) + Math.round(Math.sin(S.t * 3) * 1.5));
     },
     drop: function (ctx, d, S) {
       var k = S.big ? 0.7 : 0.5, t = shrunk('net' + (d.i & 3) + S.big, T.net[d.i & 3][0], Math.round(20 * k), Math.round(20 * k));
@@ -1896,7 +1857,7 @@ var Bed = (function () {
     halo: { colour: LED.magenta, pad: 1, strength: 0.5 }
   };
 
-  /* for the headless checks: jump to the shark or the pillow fight */
+  /* for the headless checks: jump to the pillow fight */
   function force(what) { KNOB.force = what; }
 
   return {
@@ -1908,7 +1869,7 @@ var Bed = (function () {
     drawBackdrop: drawBackdrop, drawMenuBackdrop: drawMenuBackdrop,
     drawCeiling: drawCeiling, drawFloor: drawFloor, drawObstacle: drawObstacle,
     drawDrop: drawDrop, drawDropSpot: drawDropSpot, drawDropSplat: drawDropSplat,
-    drawOverlay: drawOverlay, drawFront: drawFront,
+    drawOverlay: drawOverlay,
     makePillar: makePillar, makeSpikes: makeSpikes, makeDrop: makeDrop,
     makeLitter: makeLitter, makeBoon: makeBoon,
     stepDrop: stepDrop, stepWorld: stepWorld, stepScreen: stepScreen,

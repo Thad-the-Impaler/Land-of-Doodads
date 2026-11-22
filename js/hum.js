@@ -186,6 +186,10 @@ var Hum = (function () {
      things that are wrong. */
   var WARN = {
     enter:  ['THE HUM',        'NOBODY ELSE IS HERE'],
+    /* the place can be come back to, twice (2026-11-21): it is the same
+       place, and all it has to say about that is one line each time */
+    enter2: ['BACK IN THE HUM', 'STILL NOBODY ELSE'],
+    enter3: ['THE HUM',        'YOU AGAIN'],
     lights: ['THE LIGHTS GO',  'THE ROOMS MOVE IN THE DARK']
   };
 
@@ -804,12 +808,22 @@ var Hum = (function () {
      draws. */
   function st(L) {
     var H = L.hum;
+    /* A SECOND AND A THIRD STAY (7-5's warpAgain / warpMax). 7-5 marks the
+       notebook `done` on the frame it takes the way back, and the first
+       wall made after that opens a clean one: the same twelve walls, the
+       same rule, the same three objects, its own dice. `visit` counts the
+       stays, and `toldLights` is carried so the rule is spoken once a run.
+       The walls that came back with us to the rift are drawn from their
+       own fields and never ask this notebook anything. */
+    var visit = 1, toldLights = false;
+    if (H && H.done) { visit = (H.visit || 1) + 1; toldLights = !!H.told; H = null; }
     if (!H) {
       /* two of walls 5, 6, 7 go dark: which one is spared is the stay's
          only dice besides the moves themselves */
       H = L.hum = { n: 0, pc: -1, pw: 0, t: 0, bed: 0, ph: 0, pt: 0, at: 0, next: 2,
                     spare: 5 + randInt(0, 2), k: 0, dip: 0, sweep: -1, did: false,
-                    darkT: DARK, told: false, in: false, out: false, tick: 0, passed: 0, exit: 0, s0: 0, gain: 0 };
+                    darkT: DARK, told: toldLights, in: false, out: false, tick: 0, passed: 0, exit: 0, s0: 0, gain: 0,
+                    visit: visit, done: false };
       TALLY.stays++;
     }
     return H;
@@ -885,6 +899,10 @@ var Hum = (function () {
     return { type: 'drop', hum: true, kind: kind, x: x, y: FLOOR - 10, vy: 0, w: 18, broken: 0,
              spicy: kind === 1, whirl: kind === 2, spin: 0, spinRate: 0,
              burst: kind === 1 ? [P.puff, P.puffHi, P.puffDust] : [P.cream, P.ice, P.coffee],
+             /* the room's gift glow is the engine's now (giftGlow), but down
+                here a gift is dark until he is near and then lit by
+                drawObject, in the same colours: the engine is told to leave it */
+             noGlow: true,
              ra: ra, rb: rb, near: 0 };
   }
 
@@ -988,7 +1006,7 @@ var Hum = (function () {
       H.s0 = run.score;
       delete L.phys;
       L.drift = 0; L.jetVy = 0;
-      L.warn = 'enter';
+      L.warn = H.visit === 2 ? 'enter2' : H.visit >= 3 ? 'enter3' : 'enter';
       L.cry = 'hum.bed';
       H.bed = 0.5;
     }
@@ -1006,7 +1024,7 @@ var Hum = (function () {
            not yet seen this last wall (1, or 2 hot) nor the 10 below. */
         H.gain = run.score - H.s0 + (run.hot ? 2 : 1) + 10;
         L.pay = (L.pay || 0) + 10;
-        L.deed = 'hum-clocked-out';
+        if (H.visit === 1) L.deed = 'hum-clocked-out';      /* the deed is for finding the way out, once */
         L.humOut = true;
         TALLY.clockedOut++;
       }

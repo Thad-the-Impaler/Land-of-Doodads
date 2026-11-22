@@ -121,11 +121,24 @@ var Lab = (function () {
      dotted outline, a fifth of its colour, twinkling - and no box.
 
      A COLOUR CHANGE IS A PLACE, NOT A MOMENT. For `tele` seconds (1.0) the
-     right-hand 60 px of the strip chases in the colour to come and its
+     right-hand end of the strip fills with the colour to come and its
      chime plays; then a FRONT leaves the right edge and sweeps left at
      520 px/s, the old colour ahead of it and the new behind. A thing
      changes state as the front crosses IT, so the player watches the
      change arrive.
+
+     THE STRIP ONLY ANNOUNCES WHAT MATTERS. All of that - the fill, the
+     chime, the front, the things giving notice - is kept for a change
+     that will make something a ghost or bring one back: to a rule colour,
+     to a party, or away from either. A change among white and the mood
+     colours changes nothing, so it is not announced: the light DRIFTS,
+     the whole room cross-fading over DRIFT seconds, with no chase, no
+     chime and no front. If the strip announces, things will change; if
+     the light only drifts, nothing will.
+
+     AND IT NEVER LIES: a colour that has been announced is the colour
+     that arrives, after the chase it was given. A different colour asked
+     for meanwhile waits its turn behind the front.
 
      The state is one small object of numbers and strings kept on the
      run's ledger (`run.ledger.led`), so a RETRY starts with a fresh white
@@ -140,13 +153,16 @@ var Lab = (function () {
        hold   seconds of the present colour left before the bay is asked again
        po     the party stripes' offset (they run left at twice the room's speed)
        t      the presentation clock (twinkle, chase): every state but pause
+       from   the colour a DRIFT is fading out of, while `fade` (seconds
+              left of `fadeFor`) is above 0
 
      `col`/`old`/`next` are a colour's NAME ('white', the four RULE names,
      the four mood names) or 'party'.
   ===================================================================== */
   var FRONT_SPEED = 520;       /* px/s: the front crosses the screen in under a second     */
   var TELE = 1.0;              /* s of chase-and-chime before a front leaves                */
-  var TELE_W = 60;             /* px of strip, at the right, that chases                    */
+  var TELE_W = 96;             /* px of strip, at the right, that fills with what is coming */
+  var DRIFT = 1.2;             /* s for a change that changes nothing to cross-fade         */
   var MIN_HOLD = 4.0;          /* a rule colour is never held for less: time to use it      */
   var STRIPE = 120;            /* a party stripe's width                                    */
   var PARTY = ['red', 'yellow', 'green', 'blue'];
@@ -161,12 +177,15 @@ var Lab = (function () {
     return { col: 'white', old: 'white', fx: -99, phase: 0, next: 'white', nextHold: 0,
              tele: 0, teleFor: TELE, hold: 0, speed: FRONT_SPEED, po: 0, t: 0,
              zap: 0, zapX: 0, wasGrace: false, dead: false, click: false, clickT: 0,
-             pend: null, n: 0 };
+             pend: null, n: 0, from: 'white', fade: 0, fadeFor: DRIFT };
   }
   var cur = fresh();
+  var NOTES = [];              /* x, y, w, h of each solid thing about to go, this frame */
   var T = {};                  /* baked: the lid, the diodes, the glows, the dashes */
 
   function isRule(c) { return c === 'red' || c === 'yellow' || c === 'green' || c === 'blue'; }
+  /* a light that makes ghosts: a rule colour, or the party's stripes */
+  function bites(c) { return isRule(c) || c === 'party'; }
   function fieldAt(f, x, s) {
     return f === 'party' ? PARTY[Math.floor(wrap(x + s.po, STRIPE * 4) / STRIPE) & 3] : f;
   }
@@ -176,7 +195,31 @@ var Lab = (function () {
      rule, with no memory: for drawing, and for anything harmless. A thing
      that can HURT goes through track(), which adds the fairness hold. */
   function ghost(colour, x) { return isRule(colour) && at(x) === colour; }
-  function hexAt(x) { return LED[at(x)]; }
+  /* (in a drift the hex is the cross-fade's, in sixteenths) */
+  function hexAt(x) {
+    var n = at(x);
+    if (cur.fade > 0 && LED[cur.from] && LED[n]) return mix(LED[cur.from], LED[n], Math.round(fadeK(cur) * 16) / 16);
+    return LED[n];
+  }
+  /* how far a drift has come, 0..1 (1 when nothing is drifting) */
+  function fadeK(s) { return s.fade > 0 ? clamp(1 - s.fade / (s.fadeFor || DRIFT), 0, 1) : 1; }
+
+  /* WHAT IS COMING TO SCREEN x: the name of the light an announced change
+     will put there - the colour being chased, or the colour behind a
+     front that has not reached x yet - or '' when nothing is on its way.
+     A party gives no notice (its stripes are their own), in or out. */
+  function coming(x) {
+    var s = cur, f;
+    if (s.phase === 1) f = s.next;
+    else if (s.phase === 2 && x < s.fx) f = s.col;
+    else return '';
+    if (f === 'party' || (s.phase === 1 ? s.col : s.old) === 'party') return '';
+    return f;
+  }
+  /* IS THIS SOLID THING ABOUT TO BE A GHOST? Its colour is the colour on
+     its way, and the front has not reached it. For a bay's own art; the
+     room lays its sparkle on every tracked thing by itself (front()). */
+  function going(colour, x) { return isRule(colour) && coming(x) === colour && at(x) !== colour; }
 
   /* ---------------------------------------------------------- the schedule */
   function chimeOf(c) { return c === 'party' ? 'lab.party' : isRule(c) ? 'lab.chime.' + c
@@ -187,6 +230,16 @@ var Lab = (function () {
     var hold = nx.hold === undefined ? 6 : nx.hold;
     if (isRule(col) || col === 'party') hold = Math.max(MIN_HOLD, hold);
     if (col === s.col && s.phase !== 1) { s.hold = Math.max(s.hold, hold); return; }
+    /* asked again for the colour already being chased: it is coming; the
+       chase is not restarted and its chime is not rung twice */
+    if (s.phase === 1 && col === s.next) { s.nextHold = Math.max(s.nextHold, hold); return; }
+    /* A CHANGE THAT CHANGES NOTHING DRIFTS: neither light makes a ghost,
+       so there is nothing to announce - no chase, no chime, no front */
+    if (s.phase !== 1 && !bites(col) && !bites(s.col)) {
+      s.from = s.col; s.fade = s.fadeFor = DRIFT;
+      s.col = s.old = s.next = col; s.fx = -99; s.hold = hold; s.n++;
+      return;
+    }
     s.next = col; s.nextHold = hold;
     s.speed = nx.speed || FRONT_SPEED;
     if (s.phase !== 1) { s.tele = nx.tele === undefined ? TELE : nx.tele; s.teleFor = Math.max(0.01, s.tele); }
@@ -195,25 +248,29 @@ var Lab = (function () {
   }
   function launch(L) {
     var s = cur;
-    s.old = s.col; s.col = s.next; s.fx = VW + 8; s.phase = 2; s.hold = s.nextHold; s.n++;
+    s.old = s.col; s.col = s.next; s.fx = VW + 8; s.phase = 2; s.hold = s.nextHold; s.n++; s.fade = 0;
     if (L && !L.cry) L.cry = 'lab.sweep';
   }
 
   /* ASK FOR A COLOUR NOW, from the bay's stepWorld: {col, hold, tele,
-     speed, now}. Holding: the chase starts at once. Already chasing: the
-     colour to come is swapped (the chase is not restarted). Mid-sweep: it
-     waits for the front to leave the screen (under a second). `now: true`
-     is the emergency door: no chase, no front, the whole room at once -
-     for a bay that has PROMISED a colour by a place and is out of time. */
+     speed, now}. Holding: the chase starts at once (or, between two
+     lights that make no ghosts, the drift). Already chasing: what has
+     been ANNOUNCED IS DELIVERED - a different colour waits behind the
+     front, as it does mid-sweep (under a second) - unless neither the
+     colour announced nor the one asked for makes a ghost, when the swap
+     costs nobody anything and is made at once. `now: true` is the
+     emergency door: no chase, no front, the whole room at once - for a
+     bay that has PROMISED a colour by a place and is out of time. */
   function set(run, nx) {
     var L = run && run.ledger;
     if (nx.now) {
-      cur.col = cur.old = cur.next = nx.col; cur.fx = -99; cur.phase = 0; cur.pend = null;
+      cur.col = cur.old = cur.next = nx.col; cur.fx = -99; cur.phase = 0; cur.pend = null; cur.fade = 0;
       cur.hold = Math.max(isRule(nx.col) ? MIN_HOLD : 0, nx.hold === undefined ? 6 : nx.hold); cur.n++;
       if (L) L.cry = chimeOf(nx.col);
       return;
     }
     if (cur.phase === 2) { cur.pend = nx; return; }
+    if (cur.phase === 1 && (nx.col || 'white') !== cur.next && (bites(cur.next) || bites(nx.col))) { cur.pend = nx; return; }
     request(L, nx);
   }
   /* is the strip this colour, or already on its way to it? */
@@ -236,6 +293,8 @@ var Lab = (function () {
     if (!L) return;
     s.po += 2 * (run.speed || 0) * dt;
     if (s.po > STRIPE * 4) s.po -= STRIPE * 4;
+    if (s.fade > 0) s.fade -= dt;
+    NOTES.length = 0;
     if (s.phase === 1) {
       s.tele -= dt;
       if (s.tele <= 0) launch(L);
@@ -306,11 +365,21 @@ var Lab = (function () {
     return false;
   }
   function track(prev, colour, x, y, w, h, run) {
-    var g;
-    if (ghost(colour, x + w / 2)) g = 1;
+    var g, cx = x + w / 2, c;
+    if (ghost(colour, cx)) {
+      /* A GHOST WHOSE LIGHT IS ABOUT TO LEAVE says so the way a held one
+         does: it is still not there (no box), and it wears 2's closed
+         outline from the first moment of the chase until the front
+         reaches it. */
+      c = coming(cx);
+      g = c && c !== colour ? 2 : 1;
+    }
     else if (!prev) g = 0;
     else g = near(x, y, w, h, run) ? 2 : 0;
     if ((g === 0) !== (prev === 0 || prev === undefined) && x < VW && x + w > 0) cur.click = true;
+    /* A SOLID THING ABOUT TO GO is noted, box and all, for front() to lay
+       the ghost's sparkle over: this frame's list, emptied by step() */
+    if (g === 0 && x < VW && x + w > 0 && NOTES.length < 240 && going(colour, cx)) NOTES.push(x, y, w, h);
     return g;
   }
   function born(colour, x) { return ghost(colour, x) ? 1 : 0; }
@@ -422,25 +491,58 @@ var Lab = (function () {
      the live strip. A still has no front and reads no run. */
   var SPANS = [];
   function stillOf(still) {
-    return typeof still === 'string' ? { col: still, old: still, fx: -99, phase: 0, po: 0, t: 0, zap: 0 }
-         : { col: still.col, old: still.col, fx: -99, phase: 0, po: still.po || 0, t: still.t || 0, zap: 0 };
+    return typeof still === 'string' ? { col: still, old: still, fx: -99, phase: 0, po: 0, t: 0, zap: 0, fade: 0 }
+         : { col: still.col, old: still.col, fx: -99, phase: 0, po: still.po || 0, t: still.t || 0, zap: 0, fade: 0 };
   }
-  /* the screen cut into runs of one colour: [x0, x1, name] */
+  /* the screen cut into runs of one colour: [x0, x1, name, weight, under].
+     `weight` is 1 but in a DRIFT, when the whole screen is two spans laid
+     one on the other: the colour it is leaving at 1 - k (and `under`
+     true: an opaque painter draws that one whole) and the colour it is
+     coming to at k. */
   function spans(s) {
     SPANS.length = 0;
+    if (s.fade > 0 && s.phase !== 2) {
+      var k = fadeK(s);
+      SPANS.push([0, VW, s.from, 1 - k, true]); SPANS.push([0, VW, s.col, k, false]);
+      return SPANS;
+    }
     var fx = clamp(Math.round(s.fx), 0, VW);
     cut(s.old, 0, fx, s); cut(s.col, fx, VW, s);
     return SPANS;
   }
   function cut(f, a, b, s) {
     if (b <= a) return;
-    if (f !== 'party') { SPANS.push([a, b, f]); return; }
+    if (f !== 'party') { SPANS.push([a, b, f, 1, false]); return; }
     var x = a;
     while (x < b) {
       var e = Math.min(b, x + STRIPE - Math.floor(wrap(x + s.po, STRIPE)));
-      SPANS.push([x, e, fieldAt(f, x, s)]);
+      SPANS.push([x, e, fieldAt(f, x, s), 1, false]);
       x = e;
     }
+  }
+  /* HOW MUCH OF THE CHASE IS LIT: the px of strip, from the right edge,
+     already the colour to come. It grows the whole chase long and never
+     blinks; 0 when nothing is being announced. */
+  function chaseW(s) {
+    if (s.phase !== 1) return 0;
+    var k = clamp(1 - s.tele / s.teleFor, 0, 1);
+    return Math.round(TELE_W * (0.25 + 0.75 * k) / PITCH) * PITCH;
+  }
+  function chaseName(s) { return s.next === 'party' ? 'white' : s.next; }
+  /* the light those diodes throw (a 1 px ramp from `set`, `rows` tall,
+     laid `h` rows down from y): full under them, and off in three steps
+     over the 12 px to their left, so the pool has no wall of its own */
+  function chaseLight(ctx, s, set, rows, y, h) {
+    var cw = chaseW(s), a = ctx.globalAlpha, img, k, j;
+    if (cw <= 0) return;
+    img = set[chaseName(s)].canvas; k = clamp((1 - s.tele / s.teleFor) * 2.5, 0, 1);
+    ctx.globalAlpha = a * k;
+    ctx.drawImage(img, 0, 0, 1, rows, VW - cw, y, cw, h);
+    for (j = 1; j <= 3; j++) {
+      ctx.globalAlpha = a * k * (1 - j / 4);
+      ctx.drawImage(img, 0, 0, 1, rows, VW - cw - j * 4, y, 4, h);
+    }
+    ctx.globalAlpha = a;
   }
 
   /* THE WASH, the primitive: rows y..y+h of columns x..x+w drenched in a
@@ -474,16 +576,24 @@ var Lab = (function () {
      the SCREEN row, so a backdrop and a floor tinted in two calls agree. */
   var FALL_K = 0.6, FALL_STEP = 14;
   function tint(ctx, y, h, glowRows, still, k) {
-    var s = still ? stillOf(still) : cur, sp = spans(s), i, r, r1, kk;
+    var s = still ? stillOf(still) : cur, sp = spans(s), i, r, r1, kk, a = ctx.globalAlpha, wt, q;
     if (k === undefined) k = 1;
     for (i = 0; i < sp.length; i++) {
-      if (sp[i][2] !== 'white') for (r = y; r < y + h; r = r1) {
+      wt = sp[i][3]; q = wt < 1 ? 50 : 25;     /* a drift fades in finer steps than the fall-off needs */
+      if (sp[i][2] !== 'white' && wt > 0) for (r = y; r < y + h; r = r1) {
         r1 = Math.min(y + h, (Math.floor(r / FALL_STEP) + 1) * FALL_STEP);
-        kk = k * (1 - (1 - FALL_K) * clamp((r - CEIL) / (VH - CEIL), 0, 1));
-        wash(ctx, sp[i][0], r, sp[i][1] - sp[i][0], r1 - r, sp[i][2], Math.round(kk * 25) / 25);
+        kk = k * wt * (1 - (1 - FALL_K) * clamp((r - CEIL) / (VH - CEIL), 0, 1));
+        wash(ctx, sp[i][0], r, sp[i][1] - sp[i][0], r1 - r, sp[i][2], Math.round(kk * q) / q);
       }
-      if (glowRows > 0) ctx.drawImage(T.glow[sp[i][2]].canvas, 0, 0, 1, GLOW_ROWS, sp[i][0], y, sp[i][1] - sp[i][0], glowRows);
+      if (glowRows > 0 && wt > 0) {
+        ctx.globalAlpha = a * wt;
+        ctx.drawImage(T.glow[sp[i][2]].canvas, 0, 0, 1, GLOW_ROWS, sp[i][0], y, sp[i][1] - sp[i][0], glowRows);
+        ctx.globalAlpha = a;
+      }
     }
+    /* THE COLOUR TO COME, GATHERING: the diodes already lit with it light
+       the wall under them, as lit diodes do */
+    if (!still && glowRows > 0) chaseLight(ctx, s, T.glow, GLOW_ROWS, y, glowRows);
   }
 
   /* A LAYER THAT KEEPS ITS OWN COLOURS (added for the owner's "saturate
@@ -505,9 +615,9 @@ var Lab = (function () {
     paint(c);
     sp = spans(s);
     c.globalCompositeOperation = 'source-atop';
-    c.globalAlpha = k === undefined ? 0.25 : k;
     for (i = 0; i < sp.length; i++) {
-      if (sp[i][2] === 'white') continue;
+      if (sp[i][2] === 'white' || !(sp[i][3] > 0)) continue;
+      c.globalAlpha = (k === undefined ? 0.25 : k) * sp[i][3];
       c.fillStyle = LED[sp[i][2]]; c.fillRect(sp[i][0], y, sp[i][1] - sp[i][0], h);
     }
     c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
@@ -534,7 +644,14 @@ var Lab = (function () {
      head. Harmless, and drawn so: thin, bright, see-through. Call it late
      (drawOverlay), so it is seen crossing the pillars too. */
   function front(ctx, y, h) {
-    var s = cur;
+    var s = cur, i;
+    /* THE THINGS ABOUT TO GO, first: each solid thing track() noted this
+       frame keeps its whole picture and takes the ghost's sparkle early.
+       No box is drawn round anything: the sparkle is the notice. */
+    for (i = 0; i < NOTES.length; i += 4) {
+      shimmer(ctx, Math.round(NOTES[i]), Math.max(y, Math.round(NOTES[i + 1])), NOTES[i + 2],
+              Math.min(NOTES[i + 3], y + h - Math.round(NOTES[i + 1])), Math.round(NOTES[i + 1]) * 7 + NOTES[i + 2] * 13 + NOTES[i + 3]);
+    }
     if (s.phase !== 2) return;
     var x = Math.round(s.fx), name = fieldAt(s.col, x + 1, s), hex = LED[name];
     if (x > VW || x < -14) return;
@@ -552,22 +669,26 @@ var Lab = (function () {
     var s = still ? stillOf(still) : cur, sp = spans(s), i, x0, x1;
     var off = Math.floor(wrap(scroll, PITCH));
     if (s.zap > 0.37) { ctx.drawImage(T.dead.canvas, 0, y); spark(ctx, s, y); return; }
+    var a = ctx.globalAlpha;
     for (i = 0; i < sp.length; i++) {
       x0 = sp[i][0]; x1 = sp[i][1];
+      if (!sp[i][4] && !(sp[i][3] > 0)) continue;
+      ctx.globalAlpha = sp[i][4] ? a : a * sp[i][3];
       ctx.drawImage(T.diode[sp[i][2]].canvas, x0 + off, 0, x1 - x0, 5, x0, y, x1 - x0, 5);
     }
+    ctx.globalAlpha = a;
     if (s.phase === 1) {
-      /* THE CHASE: in the right-hand 60 px every third diode is already
-         the colour to come, running left, and more of them join as the
-         second runs out; the last quarter is all of them, blinking */
-      var k = 1 - s.tele / s.teleFor, nm = s.next === 'party' ? PARTY[Math.floor(s.t * 8) & 3] : s.next;
-      var run = Math.floor(s.t * 16), n0 = Math.floor((VW - TELE_W + off) / PITCH);
-      for (x0 = n0 * PITCH - off; x0 < VW; x0 += PITCH) {
-        var idx = Math.round((x0 + off) / PITCH);
-        var on = k > 0.75 ? (Math.floor(s.t * 12) & 1) === 0 : wrap(idx + run, 3) < 1 + Math.floor(k * 2.4);
-        if (on && x0 >= VW - TELE_W) ctx.drawImage(T.diode[nm].canvas, PITCH, 0, PITCH, 5, x0, y, PITCH, 5);
+      /* THE CHASE: the right-hand end of the strip is already the colour
+         to come, diode by diode from the edge leftward, further the whole
+         second long. It only grows: nothing in it blinks. (A party's is
+         its four colours, four diodes each.) Under it, the colour's brick
+         shape, steady. */
+      var cw = chaseW(s), nm = s.next, idx;
+      for (x0 = Math.ceil((VW - cw + off) / PITCH) * PITCH - off; x0 < VW; x0 += PITCH) {
+        idx = Math.round((x0 + off) / PITCH);
+        ctx.drawImage(T.diode[nm === 'party' ? PARTY[(idx >> 2) & 3] : nm].canvas, PITCH, 0, PITCH, 5, x0, y, PITCH, 5);
       }
-      if (T.icon[nm] && (Math.floor(s.t * 6) & 1 || k > 0.5)) ctx.drawImage(T.icon[nm].canvas, VW - 14, y + 8);
+      if (T.icon[nm]) ctx.drawImage(T.icon[nm].canvas, VW - 14, y + 8);
     }
     if (s.zap > 0) spark(ctx, s, y);
   }
@@ -587,43 +708,79 @@ var Lab = (function () {
     var s = still ? stillOf(still) : cur, sp, i, w;
     tileX(ctx, T.lid.canvas, scroll, 0);
     sp = spans(s);
+    var a = ctx.globalAlpha;
     for (i = 0; i < sp.length; i++) {
       w = sp[i][1] - sp[i][0];
-      wash(ctx, sp[i][0], 0, w, STRIP_Y, sp[i][2]);
+      if (!(sp[i][3] > 0)) continue;
+      wash(ctx, sp[i][0], 0, w, STRIP_Y, sp[i][2], sp[i][3] < 1 ? Math.round(sp[i][3] * 50) / 50 : undefined);
+      ctx.globalAlpha = a * sp[i][3];
       ctx.drawImage(T.bloom[sp[i][2]].canvas, 0, 0, 1, STRIP_Y, sp[i][0], 0, w, STRIP_Y);
+      ctx.globalAlpha = a;
     }
+    /* the colour to come blooms up the lid over the diodes that have it */
+    if (!still) chaseLight(ctx, s, T.bloom, STRIP_Y, 0, STRIP_Y);
     diodes(ctx, scroll, STRIP_Y, still);
   }
 
-  /* A GHOST, as a box: 18% of its colour, a dotted outline that crawls,
-     and a twinkle or two. `g` is track()'s answer: 2 (lingering) flickers
-     hard and its outline is unbroken, so "about to be solid" reads without
-     hue. `seed` is anything steady per thing (keeps the twinkles apart);
+  /* A GHOST, as a box: a fifth of its colour, a dotted outline that
+     crawls, and a twinkle or two. `g` is track()'s answer: for 2 (about
+     to be solid: its light is leaving, or it is held off the doodad) the
+     outline CLOSES and the colour fills in to nearly half, so "about to be
+     solid" reads without hue. It holds still: a state is not a strobe
+     (it used to alternate at 14 Hz, which read as a fault). `seed` is anything steady per thing (keeps the twinkles apart);
      `t` defaults to the strip's clock. */
   var GHOST_FILL = 0.28;       /* a ghost's fill (was 18%: it vanished in a light of its own colour) */
+  var LINGER_FILL = 0.45;      /* ...and one about to be solid again                                 */
   function ghostRect(ctx, x, y, w, h, colour, g, seed, t) {
     if (w <= 0 || h <= 0) return;
     if (t === undefined) t = cur.t;
     x = Math.round(x); y = Math.round(y);
     var hex = LED[colour] || colour, a = ctx.globalAlpha, linger = g === 2;
-    var blink = linger && (Math.floor(t * 14) & 1);
-    ctx.globalAlpha = a * (linger ? (blink ? 0.55 : 0.32) : GHOST_FILL);
+    ctx.globalAlpha = a * (linger ? LINGER_FILL : GHOST_FILL);
     ctx.fillStyle = hex; ctx.fillRect(x, y, w, h);
     ctx.globalAlpha = a;
     if (linger) {
-      ctx.fillStyle = blink ? '#ffffff' : T.pale[colour] || hex;
+      ctx.fillStyle = '#ffffff';
       ctx.fillRect(x, y, w, 1); ctx.fillRect(x, y + h - 1, w, 1);
       ctx.fillRect(x, y, 1, h); ctx.fillRect(x + w - 1, y, 1, h);
-    } else {
-      var m = Math.floor(t * 5) & 3, dh = T.dashH[colour], dv = T.dashV[colour];
-      if (dh) {
-        ctx.drawImage(dh.canvas, m, 0, w, 1, x, y, w, 1);
-        ctx.drawImage(dh.canvas, 3 - m, 0, w, 1, x, y + h - 1, w, 1);
-        ctx.drawImage(dv.canvas, 0, 3 - m, 1, Math.min(h, 250), x, y, 1, Math.min(h, 250));
-        ctx.drawImage(dv.canvas, 0, m, 1, Math.min(h, 250), x + w - 1, y, 1, Math.min(h, 250));
-      }
-    }
+    } else dotRim(ctx, x, y, w, h, colour, t);
     twinkle(ctx, x + 2, y + 2, w - 4, h - 4, seed, t);
+  }
+  /* THE GHOST'S DOTTED OUTLINE alone, crawling round a box: what a ghost
+     wears - and what a bay may lay round a solid box of its own that is
+     about to go (led.going), so the outline arrives before the ghost. */
+  function dotRim(ctx, x, y, w, h, colour, t) {
+    if (w <= 0 || h <= 0) return;
+    if (t === undefined) t = cur.t;
+    x = Math.round(x); y = Math.round(y);
+    var m = Math.floor(t * 5) & 3, dh = T.dashH[colour], dv = T.dashV[colour];
+    if (!dh) return;
+    ctx.drawImage(dh.canvas, m, 0, w, 1, x, y, w, 1);
+    ctx.drawImage(dh.canvas, 3 - m, 0, w, 1, x, y + h - 1, w, 1);
+    ctx.drawImage(dv.canvas, 0, 3 - m, 1, Math.min(h, 250), x, y, 1, Math.min(h, 250));
+    ctx.drawImage(dv.canvas, 0, m, 1, Math.min(h, 250), x + w - 1, y, 1, Math.min(h, 250));
+  }
+  /* THE SPARKLE ON A SOLID THING ABOUT TO GO: the ghost's own twinkle,
+     thicker (a ghost has its outline to speak for it; this has only the
+     sparkle), each star keyed dark so it reads on a yellow brick and on a
+     white one. Steady stars that come and go on the twinkle's slow clock;
+     nothing here alternates frame to frame. */
+  function shimmer(ctx, x, y, w, h, seed, t) {
+    if (w <= 2 || h <= 2) return;
+    if (t === undefined) t = cur.t;
+    var n = clamp(2 + ((w * h) >> 7), 2, 22), i;
+    for (i = 0; i < n; i++) {
+      var ph = t * 2.2 + i * 0.37 + ((seed | 0) % 7) * 0.31, slot = Math.floor(ph), f = ph - slot;
+      if (f > 0.6) continue;
+      var hh = hash((seed | 0) * 131 + i * 17 + slot * 7919);
+      var tx = x + 1 + hh % (w - 2), ty = y + 1 + (hh >> 8) % (h - 2);
+      if (f > 0.1 && f < 0.5) {
+        ctx.fillStyle = 'rgba(22,16,28,0.55)';
+        ctx.fillRect(tx - 2, ty, 5, 1); ctx.fillRect(tx, ty - 2, 1, 5);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(tx - 1, ty, 3, 1); ctx.fillRect(tx, ty - 1, 1, 3);
+      } else { ctx.fillStyle = '#ffffff'; ctx.fillRect(tx, ty, 1, 1); }
+    }
   }
   /* the twinkle alone, over a region (for a ghost that is not a box) */
   function twinkle(ctx, x, y, w, h, seed, t) {
@@ -714,14 +871,17 @@ var Lab = (function () {
     step: step, screen: screen, set: set, is: is,
     /* the rule */
     at: at, ghost: ghost, hexAt: hexAt, track: track, born: born, box: box, isRule: isRule,
+    /* what is on its way: the light coming to x ('' = nothing), is this solid thing about to go,
+       does this light make ghosts, and how far a drift has come (0..1) */
+    coming: coming, going: going, bites: bites, fadeK: function () { return fadeK(cur); },
     /* the drawing */
     build: bakeLed, wash: wash, tint: tint, layer: layer, vivid: vivid, front: front, ceiling: ceiling, diodes: diodes,
-    ghostRect: ghostRect, twinkle: twinkle, bakeGhost: bakeGhost, icon: icon,
+    ghostRect: ghostRect, dotRim: dotRim, twinkle: twinkle, shimmer: shimmer, bakeGhost: bakeGhost, icon: icon,
     /* read-only: the live state, and the numbers */
     state: function () { return cur; }, tiles: T,
     /* for a headless check: the whole room one colour, at once */
-    snap: function (col) { cur.col = cur.old = cur.next = col; cur.fx = -99; cur.phase = 0; cur.hold = 1e9; cur.pend = null; },
-    FALL_K: FALL_K, GHOST_FILL: GHOST_FILL,
+    snap: function (col) { cur.col = cur.old = cur.next = col; cur.fx = -99; cur.phase = 0; cur.hold = 1e9; cur.pend = null; cur.fade = 0; },
+    FALL_K: FALL_K, GHOST_FILL: GHOST_FILL, LINGER_FILL: LINGER_FILL, DRIFT: DRIFT,
     FRONT_SPEED: FRONT_SPEED, TELE: TELE, TELE_W: TELE_W, MIN_HOLD: MIN_HOLD, STRIPE: STRIPE,
     HOLD_AHEAD: HOLD_AHEAD, HOLD_CLEAR: HOLD_CLEAR, GLOW_ROWS: GLOW_ROWS, PITCH: PITCH, STRIP_Y: STRIP_Y,
     PARTY: PARTY, PITCHES: PITCHES
