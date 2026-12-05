@@ -609,7 +609,16 @@ var Input = (function () {
 
      The left stick is folded into the d-pad with a deadzone rather than
      given its own actions, because every screen in this game is a list or
-     a lane and none of them wants an analogue amount of anything. */
+     a lane and none of them wants an analogue amount of anything.
+
+     EXCEPT STICK-UP IN A RUN. There UP is FLAP, and a thumb pushing the
+     stick left or right for a nudge drifts up past the deadzone without
+     meaning to: every drift was a flap he never asked for. So in 'play'
+     the stick's up is dropped and FLAP is A or the d-pad's up only. Its
+     left, right and down still count. Under the hold ('squall') it counts
+     again: UP there is a held steer, not a flap - the hold swallows the
+     flap anyway - and the stick steering down but not up would be a
+     stick with half a job. In every menu it is navigation, as before. */
 
   var PAD_BTN = {
     1: 'back',                                  /* B      */
@@ -656,7 +665,7 @@ var Input = (function () {
       ax = g.axes || [];
       if (ax[0] < -PAD_DEAD) out.left = true;
       if (ax[0] > PAD_DEAD) out.right = true;
-      if (ax[1] < -PAD_DEAD) out.up = true;
+      if (ax[1] < -PAD_DEAD && touchMode !== 'play') out.up = true;   /* see above */
       if (ax[1] > PAD_DEAD) out.down = true;
     }
     return out;
