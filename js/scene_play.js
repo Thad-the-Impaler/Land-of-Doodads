@@ -4295,7 +4295,8 @@ var PlayScene = (function () {
      It is a FAST-FORWARD of the real level and not a teleport: `speed` is
      the room's speed under him, so scroll, spawnCursor and moveObstacles
      run the bay's own planks, drops and machines past him at five times
-     the pace, and every plank pays exactly what a hot plank pays.
+     the pace, and every plank pays what it pays anyone, not the heat's
+     double (the owner took that off, 2026-12-06).
 
      He is carried along the GAP LINE with his hands off - the gap centre of
      the plank ahead, from SURF_FLAT px before its face and flat across it,
@@ -4446,7 +4447,7 @@ var PlayScene = (function () {
      ago. updatePlayer runs after the walk and finds the hold; collide finds
      him at the plank's own gap centre. */
   function setDown() {
-    var paid = surf.passed * SPICY_MULT * (doodad.pay || 1);
+    var paid = surf.passed * (doodad.pay || 1);
     surf = null;
     surfOut = SURF_TAIL;
     warpHold = WARP_HOLD;
@@ -8062,11 +8063,11 @@ var PlayScene = (function () {
              unlocked and nothing is PASSED, and there is no chime: the
              bay says what happened in its own voice, and in its own words
              if it left some in ob.payNote. */
-          pace += (spicy > 0 || surf) ? SPICY_MULT : 1;
+          pace += spicy > 0 ? SPICY_MULT : 1;
           if (ob.payNote) showPayNote(ob.payNote);
         } else {
-          /* and a plank the wave carried him past pays as a hot one */
-          var base = (spicy > 0 || surf) ? SPICY_MULT : 1;
+          /* a plank the wave carried him past pays as any plank does */
+          var base = spicy > 0 ? SPICY_MULT : 1;
           /* a plank threaded close is worth two of itself, and the heat still
              doubles on top of that - nerve and spicy stack, which is exactly
              the run you want to be having */
@@ -8093,8 +8094,8 @@ var PlayScene = (function () {
           var op = typeof ob.pay === 'number' ? ob.pay : 1;
           score += worth * pay * op;
           pace += worth;
-          scorePop = (spicy > 0 || tight || surf) ? 0.42 : 0.32;
-          sfx((spicy > 0 || surf) ? 'scoreHot' : 'score');
+          scorePop = (spicy > 0 || tight) ? 0.42 : 0.32;
+          sfx(spicy > 0 ? 'scoreHot' : 'score');
           if (tight) takeNerve(ob, base * pay * op);
           if (ob.payNote) showPayNote(ob.payNote);
           checkPassed();

@@ -1004,9 +1004,9 @@ var Doodads = (function () {
          hot. A hot drop puts him on a WAVE: the room runs under him at
          `speed` px/s for `pillars` planks, he is carried along the gap line
          with his hands off, nothing can touch him, and each plank pays what
-         a hot plank pays - the heat's points without its hurry to survive
-         ("like the spicy run just takes care of itself for him and carries
-         on", 2026-11-06). Seven, because a standard heat passes six to eight
+         any plank pays ("like the spicy run just takes care of itself for
+         him and carries on", 2026-11-06). It paid the heat's double until
+         the owner took that off, 2026-12-06: the ride is the reward. Seven, because a standard heat passes six to eight
          (5.7 ten seconds into a run, 8.5 a minute in) and the owner asked
          for "however many pillars most doodads average on a single spicy";
          600 is three planks a second, fast enough to be "immediately" and
@@ -1017,7 +1017,7 @@ var Doodads = (function () {
       ability: 'RINSE CYCLE',
       abilityLive: true,
       abilityAbout: ['A HOT DROP IS A WAVE THAT CARRIES HIM',    /* 37 ch, 221px */
-                     'SEVEN PILLARS, HANDS OFF, PAID DOUBLE.'],  /* 38 ch, 227px */
+                     'SEVEN PILLARS, HANDS OFF.'],               /* 25 ch, 149px */
       wave: { pillars: 7, speed: 600 },
       /* DONE, like Roller and Crow: hot, and then into a spray arm's jet,
          which only THE DISHWASHER has. The engine reports 'hot-and-rinsed'
@@ -1138,12 +1138,13 @@ var Doodads = (function () {
       abilityAbout: ['NOTHING WANTS TO TOUCH A PICKLE.',         /* 32 ch, 191px */
                      'FALLING THINGS LEAN AWAY FROM HIM.'],      /* 34 ch, 203px */
       repel: { reach: 46, push: 160 },
-      /* SOAKED: thirty pillars passed while sour, in any of the Kitchen's
+      /* SOAKED: ten pillars passed while sour, in any of the Kitchen's
          bays, over as many runs as it takes - the tenth kind of price, a
          total with a bar, like the succulents. A lime from the Island, the
          Fridge, the Cabinets or the Dishwasher lasts about four to six
-         pillars, so it is six or seven limes' worth. */
-      unlockBrine: { need: 30, room: 'kitchen' },
+         pillars, so it is two limes' worth (thirty until the owner lowered
+         it, 2026-12-06). */
+      unlockBrine: { need: 10, room: 'kitchen' },
       /* PICKLE GREEN, bright: Pepper's is a dark bottle green, Capybara's
          an olive, Koa's a grey teal. */
       accent: '#5aa033', accentDark: '#2f5a1c', accentLight: '#9bd66a',

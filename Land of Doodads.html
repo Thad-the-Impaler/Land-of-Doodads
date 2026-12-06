@@ -7375,9 +7375,9 @@ var Doodads = (function () {
          hot. A hot drop puts him on a WAVE: the room runs under him at
          `speed` px/s for `pillars` planks, he is carried along the gap line
          with his hands off, nothing can touch him, and each plank pays what
-         a hot plank pays - the heat's points without its hurry to survive
-         ("like the spicy run just takes care of itself for him and carries
-         on", 2026-11-06). Seven, because a standard heat passes six to eight
+         any plank pays ("like the spicy run just takes care of itself for
+         him and carries on", 2026-11-06). It paid the heat's double until
+         the owner took that off, 2026-12-06: the ride is the reward. Seven, because a standard heat passes six to eight
          (5.7 ten seconds into a run, 8.5 a minute in) and the owner asked
          for "however many pillars most doodads average on a single spicy";
          600 is three planks a second, fast enough to be "immediately" and
@@ -7388,7 +7388,7 @@ var Doodads = (function () {
       ability: 'RINSE CYCLE',
       abilityLive: true,
       abilityAbout: ['A HOT DROP IS A WAVE THAT CARRIES HIM',    /* 37 ch, 221px */
-                     'SEVEN PILLARS, HANDS OFF, PAID DOUBLE.'],  /* 38 ch, 227px */
+                     'SEVEN PILLARS, HANDS OFF.'],               /* 25 ch, 149px */
       wave: { pillars: 7, speed: 600 },
       /* DONE, like Roller and Crow: hot, and then into a spray arm's jet,
          which only THE DISHWASHER has. The engine reports 'hot-and-rinsed'
@@ -7509,12 +7509,13 @@ var Doodads = (function () {
       abilityAbout: ['NOTHING WANTS TO TOUCH A PICKLE.',         /* 32 ch, 191px */
                      'FALLING THINGS LEAN AWAY FROM HIM.'],      /* 34 ch, 203px */
       repel: { reach: 46, push: 160 },
-      /* SOAKED: thirty pillars passed while sour, in any of the Kitchen's
+      /* SOAKED: ten pillars passed while sour, in any of the Kitchen's
          bays, over as many runs as it takes - the tenth kind of price, a
          total with a bar, like the succulents. A lime from the Island, the
          Fridge, the Cabinets or the Dishwasher lasts about four to six
-         pillars, so it is six or seven limes' worth. */
-      unlockBrine: { need: 30, room: 'kitchen' },
+         pillars, so it is two limes' worth (thirty until the owner lowered
+         it, 2026-12-06). */
+      unlockBrine: { need: 10, room: 'kitchen' },
       /* PICKLE GREEN, bright: Pepper's is a dark bottle green, Capybara's
          an olive, Koa's a grey teal. */
       accent: '#5aa033', accentDark: '#2f5a1c', accentLight: '#9bd66a',
@@ -114538,7 +114539,8 @@ var PlayScene = (function () {
      It is a FAST-FORWARD of the real level and not a teleport: `speed` is
      the room's speed under him, so scroll, spawnCursor and moveObstacles
      run the bay's own planks, drops and machines past him at five times
-     the pace, and every plank pays exactly what a hot plank pays.
+     the pace, and every plank pays what it pays anyone, not the heat's
+     double (the owner took that off, 2026-12-06).
 
      He is carried along the GAP LINE with his hands off - the gap centre of
      the plank ahead, from SURF_FLAT px before its face and flat across it,
@@ -114689,7 +114691,7 @@ var PlayScene = (function () {
      ago. updatePlayer runs after the walk and finds the hold; collide finds
      him at the plank's own gap centre. */
   function setDown() {
-    var paid = surf.passed * SPICY_MULT * (doodad.pay || 1);
+    var paid = surf.passed * (doodad.pay || 1);
     surf = null;
     surfOut = SURF_TAIL;
     warpHold = WARP_HOLD;
@@ -118305,11 +118307,11 @@ var PlayScene = (function () {
              unlocked and nothing is PASSED, and there is no chime: the
              bay says what happened in its own voice, and in its own words
              if it left some in ob.payNote. */
-          pace += (spicy > 0 || surf) ? SPICY_MULT : 1;
+          pace += spicy > 0 ? SPICY_MULT : 1;
           if (ob.payNote) showPayNote(ob.payNote);
         } else {
-          /* and a plank the wave carried him past pays as a hot one */
-          var base = (spicy > 0 || surf) ? SPICY_MULT : 1;
+          /* a plank the wave carried him past pays as any plank does */
+          var base = spicy > 0 ? SPICY_MULT : 1;
           /* a plank threaded close is worth two of itself, and the heat still
              doubles on top of that - nerve and spicy stack, which is exactly
              the run you want to be having */
@@ -118336,8 +118338,8 @@ var PlayScene = (function () {
           var op = typeof ob.pay === 'number' ? ob.pay : 1;
           score += worth * pay * op;
           pace += worth;
-          scorePop = (spicy > 0 || tight || surf) ? 0.42 : 0.32;
-          sfx((spicy > 0 || surf) ? 'scoreHot' : 'score');
+          scorePop = (spicy > 0 || tight) ? 0.42 : 0.32;
+          sfx(spicy > 0 ? 'scoreHot' : 'score');
           if (tight) takeNerve(ob, base * pay * op);
           if (ob.payNote) showPayNote(ob.payNote);
           checkPassed();
