@@ -1,0 +1,267 @@
+<!doctype html>
+<!-- ------------------------------------------------------------------
+     Land of Doodads - THE KEYBOARD'S INSTRUMENTS: the audition page.
+
+     Double-click this file. One row per doodad, each with the instrument
+     it was asked to play, and buttons that play it through the game's
+     own engine (js/instruments.js, into js/audio.js's master) exactly as
+     THE KEYBOARD would: the first four planks of each of the four tunes
+     with the left hand and the beat under them, a bass bar, a sparkle,
+     SONG CLEAR, and the tune hummed under the breath. The top row is the
+     house's electric piano, which is what every doodad played before and
+     what any doodad without a voice still plays.
+
+     Not part of the game and not in the build. It loads the game's own
+     files from ../js, and Billy's recording from instruments_hurm.js
+     (a file:// page may not fetch an mp3; see that file's header).
+------------------------------------------------------------------- -->
+<html>
+<head>
+<meta charset="utf-8">
+<title>The Keyboard's instruments</title>
+<style>
+  html { background: #17140f; color: #efe7d2; font: 14px/1.35 -apple-system, "Helvetica Neue", Arial, sans-serif; }
+  body { margin: 0; padding: 0 0 60px; }
+  header { position: sticky; top: 0; z-index: 5; background: #221d15; border-bottom: 2px solid #3a3122; padding: 12px 20px 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; }
+  h1 { font-size: 17px; margin: 0; letter-spacing: 0.06em; color: #f2cf6a; }
+  header .sub { color: #a89c80; font-size: 12px; flex-basis: 100%; }
+  label { color: #cfc4a6; font-size: 13px; }
+  input[type=range] { vertical-align: middle; width: 170px; accent-color: #f2cf6a; }
+  button { font: inherit; font-size: 12px; letter-spacing: 0.03em; color: #efe7d2; background: #3a3122; border: 1px solid #5a4d36; border-radius: 5px; padding: 5px 9px; cursor: pointer; }
+  button:hover { background: #4d4230; border-color: #8a7650; }
+  button:active { background: #f2cf6a; color: #17140f; }
+  button.tune { background: #2e3a3a; border-color: #4a6260; }
+  button.tune:hover { background: #3c4f4e; }
+  button.stop { background: #5a2420; border-color: #8f3a32; font-weight: 600; }
+  button.mute.off { background: #5a2420; border-color: #8f3a32; }
+  table { border-collapse: collapse; width: 100%; }
+  td { padding: 7px 10px; border-bottom: 1px solid #2c261b; vertical-align: middle; }
+  tr.playing td { background: #2b2616; }
+  tr.playing td.who { box-shadow: inset 4px 0 0 #f2cf6a; }
+  tr.house td { background: #1e2424; }
+  td.who { width: 250px; padding-left: 20px; }
+  td.who b { font-size: 14px; letter-spacing: 0.05em; }
+  td.who .asked { display: block; color: #cfc4a6; font-size: 12px; }
+  td.who .state { display: block; font-size: 11px; color: #8f856c; }
+  td.who .state.ok { color: #8fc48a; }
+  td.who .state.no { color: #c9a05a; }
+  td.btns button { margin: 2px 3px 2px 0; }
+  .gap { display: inline-block; width: 10px; }
+  #note { color: #a89c80; font-size: 12px; margin-left: auto; }
+</style>
+</head>
+<body>
+<header>
+  <h1>THE KEYBOARD'S INSTRUMENTS</h1>
+  <button id="stop" class="stop">STOP</button>
+  <button id="mute" class="mute">SOUND: ON</button>
+  <label>tempo <input id="tempo" type="range" min="0.5" max="1.5" step="0.05" value="1"> <span id="tempoV">1.00x</span></label>
+  <span id="note"></span>
+  <span class="sub">Each row plays through the game's own engine. Tunes are the first four planks, with the left hand and the beat; a doodad with no instrument written yet plays the house piano, as in the game.</span>
+</header>
+<table id="rows"></table>
+
+<script src="../js/core.js"></script>
+<script src="instruments_hurm.js"></script>
+<script src="../js/audio.js"></script>
+<script src="../js/instruments.js"></script>
+<script src="../js/voices_keys.js"></script>
+<script src="../js/voices_strings.js"></script>
+<script src="../js/voices_winds.js"></script>
+<script src="../js/voices_stage.js"></script>
+<script src="../js/voices_billy.js"></script>
+<script>
+'use strict';
+(function () {
+  /* who plays what: the list as it was asked for, in the stall's order */
+  var WHO = [
+    ['cookie', 'COOKIE', 'classic piano'], ['pepper', 'PEPPER', 'grand piano'], ['gerald', 'GERALD', 'classical guitar'],
+    ['maximus', 'MAXIMUS', 'harpsichord'], ['billy', 'BILLY', 'the Hurm (his own recording)'], ['inari', 'INARI', 'tubular bell'],
+    ['saddam', 'SADDAM', 'percussion organ'], ['turd', 'TURD THE BIRD', 'oboe'], ['koa', 'KOA', 'didgeridoo'],
+    ['roller', 'ROLLER', 'bass guitar'], ['donkey', 'DONKEY JOE', 'harp and strings'], ['capybara', 'CAPYBARA', 'banjo'],
+    ['teef', 'TEEF', 'tuba, with a fog horn in it'], ['baby', 'BABY BURRITO', 'accordion'], ['hotwing', 'HOT WING', 'pyrophone, with flames'],
+    ['alpha', 'ALPHA ROOSTAH', 'samplers, synth and drum machine'], ['crow', 'CROW', 'dramatic chapel organ'],
+    ['buster', 'BUSTER', 'grainy silent-film saloon piano'], ['cobb', 'COBB', 'theatrical fanfare'], ['rocky', 'ROCKY', 'jailbird harmonica'],
+    ['hatchling', 'HATCHLING', 'xylophone'], ['pollos', 'POLLOS', 'western guitar'], ['pickle', 'PICKLE', 'deep, raspy baritone sax']
+  ];
+  /* the first four planks of each tune, copied from js/keyboard.js's SONGS
+     (`-` holds, `~` is a note tied over from the plank before: not struck),
+     the seconds one grid slot lasts, and the harmony's root under each plank */
+  var TUNES = [
+    { name: 'FRERE JACQUES', slot: 0.24, planks: ['F4 - G4 - A4 - F4 -', 'F4 - G4 - A4 - F4 -', 'A4 - Bb4 - C5 - - -', 'A4 - Bb4 - C5 - - -'], roots: [5, 5, 5, 5] },
+    { name: 'THE ENTERTAINER', slot: 0.16, planks: ['E4 C5 - E4 C5 - E4 C5', 'C5~ - - - - C5 D5 D#5', 'E5 C5 D5 E5 - B4 D5 -', 'C5 - - - - - D4 D#4'], roots: [0, 0, 7, 0] },
+    { name: 'FUR ELISE', slot: 0.20, planks: ['E5 D#5 E5 B4 D5 C5', 'A4 - - C4 E4 A4', 'B4 - - E4 G#4 B4', 'C5 - - E4 E5 D#5'], roots: [9, 9, 4, 9] },
+    { name: 'MOUNTAIN KING', slot: 0.30, planks: ['A4 B4 C5 D5', 'E5 C5 E5 -', 'D#5 B4 D#5 -', 'D5 Bb4 D5 -'], roots: [9, 9, 11, 10] }
+  ];
+  var SEMI = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+  function midiOf(s) {
+    if (s === '-') return null;
+    var tie = s.charAt(s.length - 1) === '~'; if (tie) s = s.slice(0, -1);
+    var acc = s.charAt(1) === '#' ? 1 : s.charAt(1) === 'b' ? -1 : 0;
+    return { midi: 12 * (+s.charAt(s.length - 1) + 1) + SEMI[s.charAt(0)] + acc, tie: tie };
+  }
+  function $(id) { return document.getElementById(id); }
+  function hz(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+
+  /* the house's voices, as js/keyboard.js has them, and the same routing:
+     the doodad's instrument is offered every note and the house plays
+     what it turns down */
+  function ep(m, vol, when, tail) {
+    var f = hz(m);
+    Audio3.tone({ from: f, dur: tail || 0.85, type: 'sine', vol: vol, delay: when, attack: 0.005 });
+    Audio3.tone({ from: f * 2, dur: 0.26, type: 'triangle', vol: vol * 0.20, delay: when, attack: 0.004 });
+    Audio3.tone({ from: f * 4, dur: 0.09, type: 'sine', vol: vol * 0.10, delay: when, attack: 0.003 });
+  }
+  function sing(id, m, vol, when, tail, role, len) {
+    if (id && Instruments.note(id, m, vol, when, len || tail, role)) return;
+    ep(m, vol, when, tail);
+  }
+  function bass(id, m, vol, when) {
+    if (id && Instruments.bass(id, m, vol, when)) return;
+    var f = hz(m);
+    Audio3.tone({ from: f, dur: 0.95, type: 'triangle', vol: vol, delay: when, attack: 0.008 });
+    Audio3.tone({ from: f * 2, dur: 0.4, type: 'sine', vol: vol * 0.35, delay: when, attack: 0.006 });
+    Audio3.noise({ freq: 260, dur: 0.05, vol: vol * 0.3, q: 0.8, delay: when });
+  }
+  function tick(id, when, str) {
+    if (id && Instruments.beat(id, when, str)) return;
+    Audio3.noise({ freq: 6400, dur: 0.022, vol: str >= 2 ? 0.030 : 0.016, q: 3, delay: when });
+  }
+
+  /* ---------------------------------------------------- what to play
+     A piece is a list of events { t (seconds from the start), go(when) },
+     written once and handed to the audio clock a little at a time. */
+  function tempo() { return +$('tempo').value || 1; }
+  function tuneEvents(id, T, hummed) {
+    var ev = [], slot = T.slot / tempo(), flat = [], p, k, tok, i, j, len;
+    for (p = 0; p < T.planks.length; p++) {
+      tok = T.planks[p].split(' ');
+      for (k = 0; k < tok.length; k++) flat.push({ n: midiOf(tok[k]), lead: k === 0, half: k === tok.length >> 1, root: T.roots[p] });
+    }
+    flat.forEach(function (c, at) {
+      var t = at * slot;
+      if (c.lead || c.half) ev.push({ t: t, go: function (w) { tick(id, w, c.lead ? 3 : 2); } });
+      if (c.lead && !hummed) ev.push({ t: t, go: function (w) { bass(id, 36 + c.root, 0.15, w); } });
+      if (!c.n || c.n.tie) return;
+      /* written length: on to the next note that is struck */
+      len = 0.8;
+      for (j = at + 1; j < flat.length; j++) if (flat[j].n && !flat[j].n.tie) { len = (j - at) * slot; break; }
+      (function (m, lead, ln) {
+        ev.push({ t: t, m: m, go: function (w) {
+          if (hummed) sing(id, m, 0.045, w, 0.5, 'hum', ln);
+          else sing(id, m, lead ? 0.17 : 0.15, w, lead ? 1.0 : 0.8, lead ? 'lead' : 'note', ln);
+        } });
+      })(c.n.midi, c.lead, len);
+    });
+    return ev;
+  }
+  var PIECES = {
+    bass: function (id) {
+      return [43, 48, 36, 43].map(function (m, i) { return { t: i * 0.6 / tempo(), go: function (w) { bass(id, m, 0.15, w); } }; });
+    },
+    spark: function (id) {
+      var ev = [];
+      [65, 69, 72].forEach(function (m, i) {
+        var t = i * 0.7 / tempo();
+        ev.push({ t: t, m: m, go: function (w) { sing(id, m, 0.17, w, 1.0, 'lead', 0.7 / tempo()); } });
+        ev.push({ t: t, m: m + 12, go: function (w) { sing(id, m + 12, 0.07, w + 0.04, 0.5, 'spark'); } });
+        ev.push({ t: t, m: m + 24, go: function (w) { sing(id, m + 24, 0.05, w + 0.10, 0.6, 'spark'); } });
+      });
+      return ev;
+    },
+    clear: function (id) {
+      return [0, 4, 7, 12, 16].map(function (st, i) { return { t: 0, m: 65 + 12 + st, go: function (w) { sing(id, 65 + 12 + st, 0.07, w + 0.02 + i * 0.07, 0.5, 'demo'); } }; });
+    },
+    hum: function (id) { return tuneEvents(id, TUNES[0], true); }
+  };
+
+  /* ------------------------------------------------------- the player */
+  var queue = [], t0 = 0, playingRow = null, hooked = false;
+  function ctx() { return Audio3.context(); }
+  function hook() {
+    Audio3.unlock();
+    if (!hooked && ctx()) { Instruments.attach(ctx(), Audio3.output(), { watchdog: false }); hooked = true; }
+    return !!ctx();
+  }
+  function stop() {
+    queue = [];
+    Instruments.hush(0.08, true);
+    if (playingRow) playingRow.className = playingRow.className.replace(' playing', '');
+    playingRow = null;
+  }
+  function play(id, events, row) {
+    if (!hook()) { $('note').textContent = 'this browser gave no audio context'; return; }
+    stop();
+    if (id && Instruments.has(id)) {
+      var began = performance.now(), ms, n = 0, left;
+      Instruments.use(id);
+      Instruments.prepare(id, events.filter(function (e) { return e.m !== undefined; }).map(function (e) { return e.m; }));
+      left = Instruments.stats().queued;
+      while (Instruments.pump(20) > 0 && n++ < 500) {}
+      ms = performance.now() - began;
+      $('note').textContent = left ? 'made ' + left + ' notes for ' + id + ' in ' + ms.toFixed(0) + ' ms' : '';
+    } else $('note').textContent = id ? id + ' has no instrument yet: the house piano' : '';
+    events.sort(function (a, b) { return a.t - b.t; });
+    queue = events; t0 = ctx().currentTime + 0.12;
+    playingRow = row; row.className += ' playing';
+  }
+  /* hand the audio clock whatever is due in the next tenth of a second */
+  setInterval(function () {
+    if (!ctx()) return;
+    var now = ctx().currentTime;
+    while (queue.length && queue[0].t + t0 < now + 0.1) { var e = queue.shift(); e.go(Math.max(0, e.t + t0 - now)); }
+    refresh();
+  }, 25);
+
+  /* -------------------------------------------------------- the rows */
+  var rows = $('rows'), states = [];
+  function button(label, cls, fn) { var b = document.createElement('button'); b.textContent = label; if (cls) b.className = cls; b.onclick = fn; return b; }
+  function addRow(id, name, asked, house) {
+    var tr = document.createElement('tr'), who = document.createElement('td'), btns = document.createElement('td'), st = document.createElement('span'), gap;
+    tr.className = house ? 'house' : '';
+    who.className = 'who'; btns.className = 'btns';
+    who.innerHTML = '<b></b><span class="asked"></span>';
+    who.firstChild.textContent = name; who.childNodes[1].textContent = asked;
+    st.className = 'state'; who.appendChild(st);
+    TUNES.forEach(function (T) { btns.appendChild(button(T.name, 'tune', function () { play(id, tuneEvents(id, T, false), tr); })); });
+    gap = document.createElement('span'); gap.className = 'gap'; btns.appendChild(gap);
+    btns.appendChild(button('BASS BAR', '', function () { play(id, PIECES.bass(id), tr); }));
+    btns.appendChild(button('SPARKLE', '', function () { play(id, PIECES.spark(id), tr); }));
+    btns.appendChild(button('SONG CLEAR', '', function () { play(id, PIECES.clear(id), tr); }));
+    btns.appendChild(button('HUMMED', '', function () { play(id, PIECES.hum(id), tr); }));
+    tr.appendChild(who); tr.appendChild(btns); rows.appendChild(tr);
+    states.push({ id: id, el: st, house: house });
+  }
+  addRow('', 'HOUSE PIANO', 'the electric piano every doodad played before', true);
+  WHO.forEach(function (w) { addRow(w[0], w[1], w[2], false); });
+  /* and anyone a later doodad brings: a voice with no row of its own */
+  Instruments.list().forEach(function (id) {
+    if (id.charAt(0) === '_') return;
+    for (var i = 0; i < WHO.length; i++) if (WHO[i][0] === id) return;
+    addRow(id, id.toUpperCase(), (Instruments.info(id).name || '') + ' (not in this page\'s list)', false);
+  });
+  function refresh() {
+    states.forEach(function (s) {
+      var R = s.id ? Instruments.info(s.id) : null, txt, cls = 'state';
+      if (s.house) txt = 'the house\'s own';
+      else if (!R) { txt = 'not written yet: plays the house piano'; cls += ' no'; }
+      else if (R.sample && !Audio3.buffer(R.sample)) { txt = (R.name || '') + ': the recording decodes on the first click'; cls += ' no'; }
+      else {
+        txt = (R.name || 'ready') + (R.bass ? ' + own bass' : '') + (R.beat ? ' + own beat' : '') + (R.bed ? ' + bed' : '');
+        cls += ' ok';
+      }
+      if (s.el.textContent !== txt) s.el.textContent = txt;
+      if (s.el.className !== cls) s.el.className = cls;
+    });
+    var m = Audio3.isMuted(), mb = $('mute');
+    mb.textContent = m ? 'SOUND: OFF (click)' : 'SOUND: ON';
+    mb.className = 'mute' + (m ? ' off' : '');
+  }
+  $('stop').onclick = stop;
+  $('mute').onclick = function () { hook(); Audio3.toggleMute(); refresh(); };
+  $('tempo').oninput = function () { $('tempoV').textContent = (+this.value).toFixed(2) + 'x'; };
+  refresh();
+})();
+</script>
+</body>
+</html>

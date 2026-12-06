@@ -251,18 +251,51 @@ var Piano = (function () {
   }
   /* the left hand: rounder and lower, with the small thump of the key bed */
   function bass(m, vol, when) {
+    if (window.Instruments && Instruments.bass(vox(), m, vol, when)) return;
     var f = hz(m);
     Audio3.tone({ from: f, dur: 0.95, type: 'triangle', vol: vol, delay: when, attack: 0.008 });
     Audio3.tone({ from: f * 2, dur: 0.4, type: 'sine', vol: vol * 0.35, delay: when, attack: 0.006 });
     Audio3.noise({ freq: 260, dur: 0.05, vol: vol * 0.3, q: 0.8, delay: when });
   }
-  function tick(when, strong) {
+  function tick(when, strong, str) {
+    if (window.Instruments && Instruments.beat(vox(), when, str || (strong ? 2 : 1))) return;
     Audio3.noise({ freq: 6400, dur: 0.022, vol: strong ? 0.030 : 0.016, q: 3, delay: when });
   }
+  /* THE DOODAD'S OWN INSTRUMENT (js/instruments.js). Every note that was the
+     electric piano's is offered to the instrument of whoever is flying; it
+     says no for a doodad it has never heard of, with the sound off, or while
+     a note is still being made, and then the piano above plays it exactly as
+     it always did. `role` says what the note is for, `len` how long it is
+     written to last (an organ holds what a piano only strikes). */
+  function vox() { return (window.Game && Game.selection && Game.selection.doodad) || ''; }
+  function sing(m, vol, when, tail, role, len) {
+    if (window.Instruments && Instruments.note(vox(), m, vol, when, len || tail, role)) return;
+    ep(m, vol, when, tail);
+  }
+  /* how long a note is written to last: on to the next one that is struck
+     (a tied note is not), at the speed the room is going now */
+  function heldFor(S, i, speed) {
+    var n = S.notes[i], j, m;
+    for (j = i + 1; j < S.notes.length; j++) { m = S.notes[j]; if (m.midi && !m.tie) return (m.wx - n.wx) / speed; }
+    return 0.8;
+  }
+  /* every pitch the set list can ask an instrument for, the tune being
+     played first, so the notes are made while GET READY is still up */
+  function warmList() {
+    var out = [], s, b, k, nt, o, add = [0, 12, -12, 24];
+    for (o = 0; o < add.length; o++) for (s = 0; s < SET.length; s++) {
+      var st = SET[(s + forced) % SET.length], sg = SONGS[st[0]];
+      for (b = 0; b < sg.bars.length; b++) for (k = 0; k < sg.bars[b].length; k++) {
+        nt = sg.bars[b][k]; if (nt) out.push(nt.midi + st[1] + add[o]);
+      }
+    }
+    return out;
+  }
+  var warmed = null;
   var demoRoot = 65;            /* the tune just finished, for `keyboard.demo` (sound only) */
   Audio3.define('keyboard.demo', function () {       /* SONG CLEAR: a small run up the chord, high and light */
     var st = [0, 4, 7, 12, 16];
-    for (var i = 0; i < st.length; i++) ep(demoRoot + 12 + st[i], 0.07, 0.02 + i * 0.07, 0.5);
+    for (var i = 0; i < st.length; i++) sing(demoRoot + 12 + st[i], 0.07, 0.02 + i * 0.07, 0.5, 'demo');
   });
   Audio3.define('keyboard.cluster', function () {    /* a forearm on the low keys */
     var st = [36, 37, 38, 40, 41, 43];
@@ -272,8 +305,8 @@ var Piano = (function () {
     Audio3.noise({ freq: 240, dur: 0.16, vol: 0.16, q: 0.6 });
   });
   Audio3.define('keyboard.rest', function () {       /* the conductor's hand goes up: a held, hollow fifth */
-    Audio3.tone({ from: hz(69), dur: 0.9, type: 'sine', vol: 0.08, attack: 0.08 });
-    Audio3.tone({ from: hz(76), dur: 0.9, type: 'sine', vol: 0.06, attack: 0.12 });
+    if (!(window.Instruments && Instruments.note(vox(), 69, 0.08, 0, 0.9, 'rest'))) Audio3.tone({ from: hz(69), dur: 0.9, type: 'sine', vol: 0.08, attack: 0.08 });
+    if (!(window.Instruments && Instruments.note(vox(), 76, 0.06, 0, 0.9, 'rest'))) Audio3.tone({ from: hz(76), dur: 0.9, type: 'sine', vol: 0.06, attack: 0.12 });
   });
   Audio3.define('keyboard.flap', function () {       /* a damped key: offered to the engine, see SFX_MAP */
     Audio3.noise({ freq: 1500, dur: 0.05, vol: 0.035, q: 0.9 });
@@ -1321,6 +1354,7 @@ var Piano = (function () {
   function stepWorld(dt, obstacles, run) {
     var L = run.ledger, S = book(run), i, n, ob, scroll = nowScroll(run, dt, obstacles), px = run.px, py = run.py, hr = run.hr || 11;
     var speed = Math.max(40, run.speed), octave = S.sour > 0 ? 12 : 0, voices = 0;
+    if (window.Instruments) { Instruments.pulse(); Instruments.pump(1); }
     if (S.sour > 0) S.sour -= dt;
 
     /* 1. the tune */
@@ -1330,7 +1364,7 @@ var Piano = (function () {
       var sx = n.wx - scroll, ahead = sx - px;
       if (ahead > speed * LOOK) break;                   /* they are in order: nothing further is due */
       var when = Math.max(0, ahead / speed);
-      if (n.str && voices < 3) tick(when, n.str >= 2);
+      if (n.str && voices < 3) tick(when, n.str >= 2, n.str);
       if (!n.midi) { n.s = 2; continue; }
       var touched = n.lead || Math.abs(py - n.y) <= KNOB.touch + hr * 0.4, lent = !!run.grace;
       if (lent) touched = true;                          /* on the wave, or just saved: the house plays for him */
@@ -1338,7 +1372,7 @@ var Piano = (function () {
       if (voices < 3) {
         voices++;
         if (touched) {
-          if (!n.tie) ep(n.midi + octave, n.lead ? 0.17 : 0.15, when, n.lead ? 1.0 : 0.8);   /* a tied note is still sounding */
+          if (!n.tie) sing(n.midi + octave, n.lead ? 0.17 : 0.15, when, n.lead ? 1.0 : 0.8, n.lead ? 'lead' : 'note', heldFor(S, i, speed));   /* a tied note is still sounding */
           var key = nearestKey(null, px + scroll, ((n.midi % 12) + 12) % 12, 0, 0);
           if (key) light(S, key.c, key.black, n.hue, 1.1);
           TALLY.played++;
@@ -1352,8 +1386,8 @@ var Piano = (function () {
               S.bonus += KNOB.fivePay;
               S.five = { wx: n.wx, y: n.y, t: 0 };
               /* the note again, an octave and two octaves up: in tune with any tune */
-              ep(n.midi + 12 + octave, 0.07, when + 0.04, 0.5);
-              ep(n.midi + 24 + octave, 0.05, when + 0.10, 0.6);
+              sing(n.midi + 12 + octave, 0.07, when + 0.04, 0.5, 'spark');
+              sing(n.midi + 24 + octave, 0.05, when + 0.10, 0.6, 'spark');
               TALLY.fives++; TALLY.bonus += KNOB.fivePay;
               /* said once a run, at the moment it first pays - and only into
                  a quiet moment: a banner already up is not talked over, nor is
@@ -1367,16 +1401,17 @@ var Piano = (function () {
             }
           }
         } else {
-          ep(n.midi + octave, 0.045, when, 0.5);
+          sing(n.midi + octave, 0.045, when, 0.5, 'hum', heldFor(S, i, speed));
           TALLY.hummed++;
           S.streak = 0;
         }
         /* FRERE JACQUES is a round: second time through, the second voice
            comes in two planks behind, an octave down and quiet */
         var st = setAt(n.pn), sg = SONGS[st[0]];
+        if (n.lead && window.Instruments) Instruments.tonic((sg.ch[0][0] + st[1]) % 12);
         if (sg.canon && (n.pn % SONG_LEN) >= sg.canon) {
           var cb = sg.bars[((n.pn % sg.bars.length) + sg.bars.length - 2) % sg.bars.length][n.k];
-          if (cb) ep(cb.midi - 12 + octave, 0.06, when, 0.7);
+          if (cb) sing(cb.midi - 12 + octave, 0.06, when, 0.7, 'canon', heldFor(S, i, speed));
         }
       }
       if (n.lead) {
@@ -1387,10 +1422,10 @@ var Piano = (function () {
           ob = obstacles[j];
           if (ob.type === 'pillar' && ob.pn === n.pn) {
             var room = Math.min(py - hr - ob.gapY, ob.gapY + ob.gapH - py - hr);
-            if (room < 7 && room > -4) ep(n.midi + 12 + octave, 0.07, when + 0.03, 0.5);
+            if (room < 7 && room > -4) sing(n.midi + 12 + octave, 0.07, when + 0.03, 0.5, 'spark');
             /* and dead centre rings it clean, with a note off the cap */
             if (Math.abs(py - (ob.gapY + ob.gapH / 2)) < 6) {
-              ep(n.midi + 12 + octave, 0.06, when + 0.06, 0.7);
+              sing(n.midi + 12 + octave, 0.06, when + 0.06, 0.7, 'spark');
               S.pop = { wx: n.wx, y: py, t: 0, hue: n.hue };
               TALLY.centre = (TALLY.centre || 0) + 1;
             }
@@ -1436,7 +1471,7 @@ var Piano = (function () {
             var pc = ((ob.midi % 12) + 12) % 12;
             light(S, ob.x + scroll, PC_WHITE[pc] < 0, ob.hue, 1.3);
           }
-          if (ob.fam === 3 && !rang) { L.shake = 2; ep(ob.midi + 24 + octave, 0.08, 0, 1.4); }
+          if (ob.fam === 3 && !rang) { L.shake = 2; sing(ob.midi + 24 + octave, 0.08, 0, 1.4, 'ferm'); }
           rang++; TALLY.landed++;
         }
         continue;
@@ -1472,7 +1507,7 @@ var Piano = (function () {
       ob = was[id];
       if (ob.broken > 0 || ob.x < -30) continue;
       if (kindOf(ob) === 'flat') { if (Math.abs(ob.x - px) < 40 && Math.abs(ob.y - py) < 40) S.sour = 7; continue; }
-      if (ob.midi && rang < 3) { ep(ob.midi + 12 + octave, 0.10, 0, 0.18); rang++; TALLY.air++; }
+      if (ob.midi && rang < 3) { sing(ob.midi + 12 + octave, 0.10, 0, 0.18, 'air'); rang++; TALLY.air++; }
     }
     S.live = live;
 
@@ -1517,9 +1552,15 @@ var Piano = (function () {
   /* the forearm on the keys, once, when the run ends */
   function stepScreen(dt, state, run) {
     screenState = state;
+    if (window.Instruments) {
+      var v = vox();
+      if (warmed !== v) { warmed = v; if (Instruments.use(v)) Instruments.prepare(v, warmList()); }
+      Instruments.pump(state === 'ready' ? 10 : 0);
+    }
     var S = kbOf(run);
     if (!S) return;
     if ((state === 'dying' || state === 'dead') && !S.dead) {
+      if (window.Instruments) Instruments.hush();
       S.dead = true;
       if (!run.ledger.cry) run.ledger.cry = 'keyboard.cluster';
     }

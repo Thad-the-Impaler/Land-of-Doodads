@@ -28,6 +28,20 @@
 #
 #   tools/make_sound.sh "Extra Sounds/Leeroy.mp3" Assets/sounds/leeroy.mp3 0.0 3.935
 #
+# and THE HURM, Billy's instrument on the Keyboard - thirteen noises in one
+# file, which is more than this script can do, so it has a script of its own
+# (same fades, same -1 dB peak, same encoder; the cut times, the piano notches
+# and the 1.25 s slot grid are written down in it):
+#
+#   python3 tools/make_hurm.py "Extra Sounds/Hurm.m4a" Assets/sounds/hurm.mp3 \
+#       --map hurm_map.json --check hurm_check.wav --offset 0.0
+#
+# --offset is where a noise lands in the buffer decodeAudioData returns, less
+# where it sat in the WAV that was encoded. Measured in Chrome (decode both,
+# cross-correlate each noise): 0 samples on all thirteen, the decoded buffer
+# the same 716625 samples long as the WAV - Chrome takes the encoder's padding
+# off again. Measure it afresh if the encoder or its settings ever change.
+#
 # The two cut out of the yard recording are the awkward ones: the calls sit
 # 26 and 32 dB down with the room floor right underneath, so they get a far
 # higher high pass than the others (a hen is well above 320 Hz, the room is

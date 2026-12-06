@@ -1,0 +1,322 @@
+<!doctype html>
+<!-- ------------------------------------------------------------------
+     Land of Doodads - THE KEYBOARD'S INSTRUMENTS, measured.
+
+     Not in the build and not a page to open by hand: headless Chrome
+     loads it (tools/instruments_measure.sh), it plays ONE thing through
+     the real engine - js/instruments.js, attached to an
+     OfflineAudioContext and a master gain of 0.5 in place of Audio3's -
+     and leaves the rendered samples in <pre id="out"> as base64 float32,
+     behind a line of JSON that says what they are.
+
+       ?id=<voice>&mode=<mode>[&test=1]
+       phrase    the standard phrase (65 67 69 65 65 67 69 65, 0.48 s apart)
+       long      one long downbeat (A4, written 1.6 s), for its spectrogram
+       bed       the phrase with the notes at no volume: the bed alone
+       bass      four of the voice's own bass notes (G2, vol 0.15)
+       beat1..3  eight of the voice's own beats
+       ep        the house electric piano on the phrase (the reference)
+       housebass four of the house's bass notes
+       selftest  the engine's own checks (mute, hush, the watchdog, changing
+                 voice, the polyphony cap, the fall-back to the house piano);
+                 JSON only
+
+     decodeAudioData never resolves under headless virtual time, so a
+     recording (Billy) cannot be decoded here. He is measured dry in node
+     (tools/instruments_render.js), and wet here from bare samples that
+     instruments_measure.sh decodes with ffmpeg and passes in as &raw=.
+
+     The setTimeout loop at the bottom is what keeps Chrome's virtual clock
+     running until startRendering() has resolved; without it --dump-dom
+     prints the page before there is anything in it. (And it has to waste
+     a little real time on every turn: see the comment on it.)
+------------------------------------------------------------------- -->
+<html><head><meta charset="utf-8"><title>instruments: measure</title></head><body>
+<pre id="out">PENDING</pre>
+<script src="../js/instruments.js"></script>
+<script src="../js/voices_keys.js"></script>
+<script src="../js/voices_strings.js"></script>
+<script src="../js/voices_winds.js"></script>
+<script src="../js/voices_stage.js"></script>
+<script src="../js/voices_billy.js"></script>
+<script>
+if (/[?&]test=1/.test(location.search)) document.write('<script src="instruments_testvoice.js"><\/script>');
+/* &raw=<url of a script that sets window.RAW = { name: { sr, b64 } }>: a
+   recording as bare float samples, standing in for what decodeAudioData
+   would have made (instruments_measure.sh writes one for Billy) */
+(function () { var m = /[?&]raw=([^&]+)/.exec(location.search); if (m) document.write('<script src="' + decodeURIComponent(m[1]) + '"><\/script>'); })();
+</script>
+<script>
+'use strict';
+(function () {
+  var Q = {}, SR = 48000, PHRASE = [65, 67, 69, 65, 65, 67, 69, 65], SLOT = 0.48, out = document.getElementById('out'), finished = false;
+  location.search.slice(1).split('&').forEach(function (kv) { var p = kv.split('='); if (p[0]) Q[p[0]] = decodeURIComponent(p[1] || ''); });
+  var id = Q.id || '', mode = Q.mode || 'phrase';
+  function done(meta, x) {
+    var s = 'DONE ' + JSON.stringify(meta), u, bin = '', i;
+    if (x) {
+      u = new Uint8Array(new Float32Array(x).buffer);
+      for (i = 0; i < u.length; i += 8192) bin += String.fromCharCode.apply(null, u.subarray(i, i + 8192));
+      s += '\nB64:' + btoa(bin);
+    }
+    out.textContent = s; finished = true;
+  }
+  window.onerror = function (m, f, l) { done({ ok: false, err: String(m) + ' @' + l }); };
+
+  function rig(seconds, opts) {
+    var oc = new OfflineAudioContext(1, Math.round(seconds * SR), SR), master = oc.createGain();
+    master.gain.value = 0.5; master.connect(oc.destination);
+    opts = opts || {}; if (opts.watchdog === undefined) opts.watchdog = false;
+    if (window.RAW && !opts.buffer) opts.buffer = function (name) {
+      var r = window.RAW[name], bin, u, f, b, i;
+      if (!r) return null;
+      if (!r.data) { bin = atob(r.b64); u = new Uint8Array(bin.length); for (i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); r.data = new Float32Array(u.buffer); }
+      if (r.oc !== oc) { b = oc.createBuffer(1, r.data.length, r.sr); b.getChannelData(0).set(r.data); r.buf = b; r.oc = oc; }
+      return r.buf;
+    };
+    Instruments.attach(oc, master, opts);
+    return { oc: oc, master: master };
+  }
+  function warm(vid, midis) { Instruments.use(vid); Instruments.prepare(vid, midis); var n = 0; while (Instruments.pump(50) > 0 && n++ < 2000) {} }
+  /* Audio3.tone and Audio3.noise, word for word, on a context of ours */
+  function toner(oc, master) {
+    return {
+      tone: function (o) {
+        var t0 = oc.currentTime + (o.delay || 0), osc = oc.createOscillator(), gain = oc.createGain();
+        osc.type = o.type || 'square';
+        osc.frequency.setValueAtTime(o.from, t0);
+        if (o.to && o.to !== o.from) osc.frequency.exponentialRampToValueAtTime(Math.max(1, o.to), t0 + o.dur);
+        var vol = (o.vol === undefined ? 0.2 : o.vol);
+        gain.gain.setValueAtTime(0.0001, t0);
+        gain.gain.exponentialRampToValueAtTime(vol, t0 + (o.attack || 0.006));
+        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + o.dur);
+        osc.connect(gain); gain.connect(master);
+        osc.start(t0); osc.stop(t0 + o.dur + 0.02);
+      },
+      noise: function (o) {
+        var t0 = oc.currentTime + (o.delay || 0), len = Math.floor(oc.sampleRate * o.dur), buf = oc.createBuffer(1, len, oc.sampleRate),
+            data = buf.getChannelData(0), r = Instruments.H.rand(77), i;
+        for (i = 0; i < len; i++) data[i] = r() * (1 - i / len);
+        var src = oc.createBufferSource(); src.buffer = buf;
+        var filter = oc.createBiquadFilter(); filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(o.freq || 900, t0);
+        filter.frequency.exponentialRampToValueAtTime(Math.max(60, (o.freq || 900) * 0.25), t0 + o.dur);
+        filter.Q.value = o.q || 1.2;
+        var gain = oc.createGain(), nv = o.vol === undefined ? 0.3 : o.vol;
+        gain.gain.setValueAtTime(nv, t0);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + o.dur);
+        src.connect(filter); filter.connect(gain); gain.connect(master);
+        src.start(t0);
+      }
+    };
+  }
+  function hz(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+  /* js/keyboard.js's ep, bass and sing, word for word, over `A` */
+  function house(A, who) {
+    function ep(m, vol, when, tail) {
+      var f = hz(m);
+      A.tone({ from: f, dur: tail || 0.85, type: 'sine', vol: vol, delay: when, attack: 0.005 });
+      A.tone({ from: f * 2, dur: 0.26, type: 'triangle', vol: vol * 0.20, delay: when, attack: 0.004 });
+      A.tone({ from: f * 4, dur: 0.09, type: 'sine', vol: vol * 0.10, delay: when, attack: 0.003 });
+    }
+    function bass(m, vol, when) {
+      var f = hz(m);
+      A.tone({ from: f, dur: 0.95, type: 'triangle', vol: vol, delay: when, attack: 0.008 });
+      A.tone({ from: f * 2, dur: 0.4, type: 'sine', vol: vol * 0.35, delay: when, attack: 0.006 });
+      A.noise({ freq: 260, dur: 0.05, vol: vol * 0.3, q: 0.8, delay: when });
+    }
+    var said = { yes: 0, no: 0 };
+    function sing(m, vol, when, tail, role, len) {
+      if (window.Instruments && Instruments.note(who, m, vol, when, len || tail, role)) { said.yes++; return; }
+      said.no++;
+      ep(m, vol, when, tail);
+    }
+    return { ep: ep, bass: bass, sing: sing, said: said };
+  }
+  function render(oc, then) {
+    oc.startRendering().then(function (b) {
+      try { then(b.getChannelData(0)); } catch (e) { done({ ok: false, err: 'after the render: ' + (e && e.stack || e) }); }
+    }, function (e) { done({ ok: false, err: 'render: ' + e }); });
+  }
+  function peak(x, a, b) { var p = 0, i; for (i = Math.round((a || 0) * SR); i < Math.min(x.length, b ? Math.round(b * SR) : x.length); i++) if (Math.abs(x[i]) > p) p = Math.abs(x[i]); return p; }
+  function rms(x, a, b) { var s = 0, i, n = 0; for (i = Math.round(a * SR); i < Math.min(x.length, Math.round(b * SR)); i++) { s += x[i] * x[i]; n++; } return n ? Math.sqrt(s / n) : 0; }
+  function meta(extra) {
+    var R = Instruments.info(id) || {}, m = { ok: true, id: id, mode: mode, name: R.name || '', level: R.level === undefined ? 1 : R.level, bed: !!R.bed, bass: !!R.bass, beat: !!R.beat,
+                                          shift: R.shift || 0, stats: Instruments.stats() }, k;
+    for (k in extra) m[k] = extra[k];
+    return m;
+  }
+
+  /* ------------------------------------------------------- the modes */
+  function playPhrase(vol) {
+    var G = rig(7), i, yes = 0;
+    warm(id, PHRASE);
+    for (i = 0; i < PHRASE.length; i++)
+      if (Instruments.note(id, PHRASE[i], (i % 4 === 0 ? 0.17 : 0.15) * vol, i * SLOT, 0.48, i % 4 === 0 ? 'lead' : 'note')) yes++;
+    var st = Instruments.stats();
+    render(G.oc, function (x) { done(meta({ sounded: yes, of: PHRASE.length, statsAtStart: st }), x); });
+  }
+  function run() {
+    var G, i, A, Hs, yes = 0;
+    if (mode === 'selftest') return selftest();
+    if (mode === 'ep' || mode === 'housebass') {
+      G = rig(mode === 'ep' ? 7 : 4); A = toner(G.oc, G.master); Hs = house(A, 'nobody');
+      if (mode === 'ep') for (i = 0; i < PHRASE.length; i++) Hs.ep(PHRASE[i], i % 4 === 0 ? 0.17 : 0.15, i * SLOT, i % 4 === 0 ? 1.0 : 0.8);
+      else for (i = 0; i < 4; i++) Hs.bass(43, 0.15, i * 0.8);
+      return render(G.oc, function (x) { done({ ok: true, id: 'house', mode: mode }, x); });
+    }
+    if (!Instruments.has(id)) return done({ ok: false, err: 'no voice "' + id + '"', defined: Instruments.list() });
+    if (mode === 'phrase') return playPhrase(1);
+    if (mode === 'bed') return playPhrase(1e-7);
+    if (mode === 'long') {
+      G = rig(4.5); warm(id, [69]);
+      yes = Instruments.note(id, 69, 0.17, 0.1, 1.6, 'lead') ? 1 : 0;
+      return render(G.oc, function (x) { done(meta({ sounded: yes }), x); });
+    }
+    if (mode === 'bass') {
+      G = rig(4); warm(id, [67]);
+      for (i = 0; i < 4; i++) if (Instruments.bass(id, 43, 0.15, i * 0.8)) yes++;
+      return render(G.oc, function (x) { done(meta({ sounded: yes, of: 4 }), x); });
+    }
+    if (mode.indexOf('beat') === 0) {
+      G = rig(4); warm(id, [67]);
+      for (i = 0; i < 8; i++) if (Instruments.beat(id, i * 0.4, +mode.charAt(4) || 1)) yes++;
+      return render(G.oc, function (x) { done(meta({ sounded: yes, of: 8 }), x); });
+    }
+    done({ ok: false, err: 'no mode "' + mode + '"' });
+  }
+
+  /* ------------------------------------------------------- self test
+     Needs ?test=1 (the throwaway voices). Each step renders its own
+     short offline context and reads the samples back.                 */
+  function selftest() {
+    var T = {}, steps = [];
+    function step(name, fn) { steps.push([name, fn]); }
+    function next() {
+      if (!steps.length) { Instruments.attach(null); var ok = true, k; for (k in T) if (T[k].pass === false) ok = false; return done({ ok: ok, selftest: T }); }
+      var s = steps.shift();
+      out.textContent = 'PENDING at: ' + s[0] + ' | so far ' + JSON.stringify(T);
+      try { s[1](function (res) { T[s[0]] = res; next(); }); } catch (e) { T[s[0]] = { pass: false, err: String(e && e.stack || e) }; next(); }
+    }
+    /* an unknown doodad: every note is refused, and the Keyboard's own
+       sing() then draws exactly the samples the bare electric piano does */
+    /* an unknown doodad: every note is refused, and the Keyboard's own
+       sing() then draws what the bare electric piano draws. "The same" is
+       to the last bit of a float and no better: Chrome's own renderer
+       does not repeat itself more exactly than that, which the third
+       render (the bare piano again) is there to show. */
+    step('unknown id falls back to the house piano, the same samples', function (ret) {
+      var i;
+      function phraseOn(useSing, then) {
+        var G = rig(7), A = toner(G.oc, G.master), Hs = house(A, 'nobody');
+        for (i = 0; i < PHRASE.length; i++) {
+          if (useSing) Hs.sing(PHRASE[i], i % 4 === 0 ? 0.17 : 0.15, i * SLOT, i % 4 === 0 ? 1.0 : 0.8, i % 4 === 0 ? 'lead' : 'note', 0.48);
+          else Hs.ep(PHRASE[i], i % 4 === 0 ? 0.17 : 0.15, i * SLOT, i % 4 === 0 ? 1.0 : 0.8);
+        }
+        render(G.oc, function (x) { then(new Float32Array(x), Hs.said); });
+      }
+      function worst(a, b) { var w = 0, n = 0, k; for (k = 0; k < a.length; k++) if (a[k] !== b[k]) { n++; if (Math.abs(a[k] - b[k]) > w) w = Math.abs(a[k] - b[k]); } return { samples: n, worst: w }; }
+      phraseOn(true, function (a, said) { phraseOn(false, function (b) { phraseOn(false, function (c) {
+        var d = worst(a, b), d0 = worst(b, c);
+        ret({ pass: said.yes === 0 && said.no === 8 && d.worst <= 6e-8 && peak(a) > 0.01, refused: said.no, routedVsBare: d, bareVsBareAgain: d0, peak: +peak(a).toFixed(4),
+              bassRefused: Instruments.bass('nobody', 43, 0.15, 0) === false, beatRefused: Instruments.beat('nobody', 0, 2) === false });
+      }); }); });
+    });
+    step('a voice with no bass or beat of its own leaves them to the house', function (ret) {
+      rig(1); warm('_struck', [65]);
+      ret({ pass: Instruments.bass('_struck', 43, 0.15, 0) === false && Instruments.beat('_struck', 0, 2) === false && Instruments.note('_struck', 65, 0.17, 0, 0.5, 'note') === true });
+    });
+    step('muted: nothing answers, nothing is scheduled', function (ret) {
+      var G = rig(2, { muted: function () { return true; } });
+      Instruments.use('_held'); Instruments.prepare('_held', [65]); Instruments.pump(500);
+      var a = Instruments.note('_held', 65, 0.17, 0, 0.5, 'lead'), b = Instruments.bass('_held', 43, 0.15, 0), c = Instruments.beat('_held', 0, 2), st = Instruments.stats();
+      render(G.oc, function (x) { ret({ pass: a === false && b === false && c === false && st.live === 0 && !st.bed && peak(x) === 0, note: a, bass: b, beat: c, live: st.live, peak: peak(x) }); });
+    });
+    step('a note not made yet: refused once, queued at the front, then played', function (ret) {
+      rig(1); Instruments.use('_struck');
+      var a = Instruments.note('_struck', 65, 0.17, 0, 0.5, 'note'), q = Instruments.stats().queued; Instruments.pump(200);
+      var b = Instruments.note('_struck', 65, 0.17, 0, 0.5, 'note'), c = Instruments.note('_struck', 70, 0.17, 0, 0.5, 'note'), d = Instruments.note('_struck', 80, 0.17, 0, 0.5, 'note');
+      ret({ pass: a === false && q >= 1 && b === true && c === true && d === false, first: a, queued: q, second: b, aFourthAwayFromTheNearest: c, aNinthAway: d });
+    });
+    step('hush lets go of what is held and leaves what was struck', function (ret) {
+      var G = rig(3);
+      warm('_both', [57]);
+      Instruments.note('_both', 57, 0.17, 0, 3.0, 'ferm');
+      var before = Instruments.stats();
+      G.oc.suspend(1.0).then(function () { Instruments.hush(0.06); G.oc.resume(); });
+      render(G.oc, function (x) {
+        /* the held layer is at 220 Hz and its harmonics, the struck one a fifth over it at 330: weigh them apart */
+        function at(f, a, b) { var re = 0, im = 0, i, w = 2 * Math.PI * f / SR; for (i = Math.round(a * SR); i < Math.round(b * SR); i++) { re += x[i] * Math.cos(w * i); im += x[i] * Math.sin(w * i); } return Math.sqrt(re * re + im * im) / ((b - a) * SR); }
+        var h0 = at(220, 0.7, 1.0), h1 = at(220, 1.35, 1.65), s0 = at(330, 0.7, 1.0), s1 = at(330, 1.35, 1.65);
+        ret({ pass: h1 < h0 * 0.01 && s1 > s0 * 0.5 && before.held === 1 && before.live === 2, heldBefore: +h0.toFixed(5), heldAfter035: +h1.toFixed(7), struckBefore: +s0.toFixed(5), struckAfter: +s1.toFixed(5),
+              heldDroppedDb: +(20 * Math.log10((h1 + 1e-12) / h0)).toFixed(1), statsBefore: before, statsAfter: Instruments.stats() });
+      });
+    });
+    step('the watchdog: pulse() stops, the held note is let go', function (ret) {
+      var G = rig(3, { watchdog: true });
+      warm('_both', [57]);
+      Instruments.pulse();
+      Instruments.note('_both', 57, 0.17, 0, 3.0, 'ferm');
+      var w0 = Instruments.stats().watching, t0 = performance.now(), seen = null;
+      G.oc.suspend(1.0).then(function () {
+        /* the page has stopped calling pulse(); give the watchdog its 250 ms and a little */
+        setTimeout(function () { seen = Instruments.stats(); seen.waitedMs = Math.round(performance.now() - t0); G.oc.resume(); }, 600);
+      });
+      render(G.oc, function (x) {
+        function at(f, a, b) { var re = 0, im = 0, i, w = 2 * Math.PI * f / SR; for (i = Math.round(a * SR); i < Math.round(b * SR); i++) { re += x[i] * Math.cos(w * i); im += x[i] * Math.sin(w * i); } return Math.sqrt(re * re + im * im) / ((b - a) * SR); }
+        var h0 = at(220, 0.7, 1.0), h1 = at(220, 1.35, 1.65);
+        ret({ pass: w0 === true && h1 < h0 * 0.01 && seen && seen.held === 0, watchingAtStart: w0, heldDroppedDb: +(20 * Math.log10((h1 + 1e-12) / h0)).toFixed(1), statsAfter: seen });
+      });
+    });
+    step('use(a) then use(b): nothing of a is left connected', function (ret) {
+      var G = rig(2);
+      warm('_held', [65]);
+      Instruments.note('_held', 65, 0.17, 0, 1.5, 'lead'); Instruments.bass('_held', 43, 0.15, 0); Instruments.beat('_held', 0, 3);
+      var a = Instruments.stats();
+      Instruments.use('_struck');
+      var b = Instruments.stats();
+      render(G.oc, function (x) { ret({ pass: a.live >= 3 && a.bed && a.graph && b.live === 0 && !b.bed && !b.graph && b.cached === 0 && peak(x) === 0, before: a, after: b, peak: peak(x) }); });
+    });
+    step('the whole chain sounds: insert, hall, bed, own bass, own beat', function (ret) {
+      var G = rig(3);
+      warm('_held', [65]);
+      var n = Instruments.note('_held', 65, 0.17, 0, 0.5, 'lead'), bs = Instruments.bass('_held', 43, 0.15, 1.0), bt = Instruments.beat('_held', 2.0, 3), st = Instruments.stats();
+      render(G.oc, function (x) {
+        ret({ pass: n && bs && bt && st.bed && rms(x, 0.1, 0.4) > 1e-3 && rms(x, 1.05, 1.3) > 1e-3 && peak(x, 2.0, 2.05) > 1e-3 && rms(x, 0.75, 0.95) > 1e-5,
+              note: +rms(x, 0.1, 0.4).toFixed(5), tailAndBed: +rms(x, 0.75, 0.95).toFixed(6), bass: +rms(x, 1.05, 1.3).toFixed(5), beatPeak: +peak(x, 2.0, 2.05).toFixed(5), stats: st });
+      });
+    });
+    step('600 notes in 30 s: never more than 28 sounding, none 4 s after the last', function (ret) {
+      var G = rig(35), k = 0, maxLive = 0, maxDying = 0, refused = 0, st;
+      warm('_struck', [60, 64, 67, 72]);
+      function tick() {
+        var c = [60, 64, 67];
+        for (var j = 0; j < 3; j++) if (!Instruments.note('_struck', c[j] + (k % 2) * 5, 0.10, 0.01, 0.5, 'spark')) refused++;
+        st = Instruments.stats(); if (st.live > maxLive) maxLive = st.live; if (st.dying > maxDying) maxDying = st.dying;
+        k++;
+        if (k < 200) G.oc.suspend(k * 0.15).then(function () { tick(); G.oc.resume(); });
+        else G.oc.suspend(200 * 0.15 + 4).then(function () { st = Instruments.stats(); G.oc.resume(); });
+      }
+      tick();
+      render(G.oc, function (x) {
+        ret({ pass: maxLive <= 28 && maxLive >= 20 && st.live === 0 && st.dying === 0 && refused === 0 && peak(x) < 1 && peak(x) > 0.01, maxLive: maxLive, maxFadingOut: maxDying, liveFourSecondsAfter: st.live, refused: refused,
+              peak: +peak(x).toFixed(3), silentAt34: +peak(x, 34.2, 35).toFixed(6) });
+      });
+    });
+    next();
+  }
+
+  run();
+  /* Virtual time does not wait for the audio thread: with only timers
+     pending it runs the whole budget out in a blink of real time, and a
+     render with a convolver in it is not done in a blink. So each turn of
+     the loop also burns a few real milliseconds (the clocks are virtual
+     and stand still inside a task, so it counts work, not time). */
+  (function spin() {
+    if (finished) return;
+    for (var i = 0, z = 0; i < 1500000; i++) z += Math.sqrt(i);
+    setTimeout(spin, 50);
+  })();
+})();
+</script>
+</body></html>

@@ -583,7 +583,14 @@ var Audio3 = (function () {
        heard: level with the stall fanfare (-16.5 at 0.45), which is the
        other recording that plays over a run. No fallback: if the bytes are
        not in yet, the whoosh is still there. */
-    leeroy:      { src: 'Assets/sounds/leeroy.mp3', vol: 0.14 }
+    leeroy:      { src: 'Assets/sounds/leeroy.mp3', vol: 0.14 },
+
+    /* BILLY'S HURM: thirteen noises he made at the piano, one after the
+       other in a single file. Nothing plays it by name - js/instruments.js
+       reads the decoded buffer and plays one noise at a time out of it, at
+       the pitch THE KEYBOARD asks for (js/voices_billy.js has the map). It
+       is here so that it is fetched and decoded with everything else. */
+    hurm:        { src: 'Assets/sounds/hurm.mp3', vol: 0.40 }
   };
 
   var bytes = {};               /* name -> ArrayBuffer, fetched at boot   */
@@ -713,5 +720,12 @@ var Audio3 = (function () {
            define: define, has: has, tone: tone, noise: noise, note: note,
            /* the clock, for a bay that schedules notes in tempo; null until
               the first gesture has made a context */
-           now: function () { return ctx ? ctx.currentTime : 0; } };
+           now: function () { return ctx ? ctx.currentTime : 0; },
+           /* for js/instruments.js, which builds real instruments for THE
+              KEYBOARD and needs what tone() has: the context (null until
+              the first gesture), the master output it must play INTO so
+              that M still mutes it, and a recording once it has decoded */
+           context: function () { return ctx; },
+           output: function () { return master; },
+           buffer: function (name) { return buffers[name] || null; } };
 })();
