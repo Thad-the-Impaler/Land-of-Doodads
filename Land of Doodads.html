@@ -2878,10 +2878,30 @@ var Instruments = (function () {
     return best === null ? null : { buf: c.cache[prefix + best + suffix], g: best };
   }
 
+  /* WHAT ELSE THE KEYBOARD ASKS FOR, and at which pitches (js/keyboard.js):
+       hum, canon, air   the tune's own pitches, which are the ones given
+       demo   SONG CLEAR: a run up the chord, root + 12 + [0 4 7 12 16],
+              the root anywhere from 56 to 67
+       ferm   the held chord: a bar's pitch (36..71) two octaves up
+       rest   the hollow fifth, always A4 and E5
+     Nearly all of it is a pitch and a variant the tune has had made
+     already, and `want` drops those; what is left is what a voice does
+     differently for one of these (a gong, a last chord, a soft touch),
+     which would otherwise be made in the middle of the run, the first
+     time it was wanted, with something else played in its place. */
+  var ALSO = ['hum', 'canon', 'air', 'demo', 'ferm', 'rest'];
+  function alsoAt(role, midis) {
+    var out = [], m;
+    if (role === 'demo') for (m = 68; m <= 95; m++) out.push(m);
+    else if (role === 'ferm') for (m = 60; m <= 95; m++) out.push(m);
+    else if (role === 'rest') out.push(69, 76);
+    else return midis;
+    return out;
+  }
   function prepare(id, midis) {
     if (!VOICES[id]) return;
     if (!cur || cur.id !== id) use(id);
-    var c = cur, V = c.V, R = V.recipe, grid = gridOf(V), pass, i, li, L, m, g, v, vr, s, P, lo, hi;
+    var c = cur, V = c.V, R = V.recipe, grid = gridOf(V), pass, i, li, L, m, g, v, vr, s, P, lo, hi, at;
     if (R.sample) return;                                   /* a recording is already made */
     if (!c.graph) want(c, { kind: 'graph' });
     if (R.bed) want(c, { kind: 'bed' });
@@ -2903,6 +2923,17 @@ var Instruments = (function () {
     if (R.bass) {
       P = R.bass; lo = num(P.lo, 36); hi = num(P.hi, 71);
       for (m = Math.max(lo, 36); m <= Math.min(hi, 71); m++) { g = Math.round(m / grid) * grid; want(c, { kind: 'bass', g: g }); }
+    }
+    /* and last of all, behind everything the tune needs: the rest of
+       what may be asked for (see ALSO) */
+    for (s = 0; s < ALSO.length; s++) {
+      at = alsoAt(ALSO[s], midis); v = variantOf(V, ALSO[s]);
+      for (i = 0; i < at.length; i++) for (li = 0; li < V.layers.length; li++) {
+        L = V.layers[li];
+        if (!plays(L, ALSO[s])) continue;
+        m = sounding(V, L, at[i]); g = Math.round(m / grid) * grid;
+        want(c, { kind: 'layer', li: li, g: g, variant: v, role: ALSO[s] });
+      }
     }
   }
   function pump(ms) {
@@ -3702,7 +3733,7 @@ var Instruments = (function () {
 /* ------------------------------------------------------------------
    Land of Doodads - THE KEYBOARD'S INSTRUMENTS: THE STRINGS
 
-   gerald (a classical guitar), pollos (a desert electric guitar),
+   gerald (a classical guitar), pollos (a desert slide guitar),
    capybara (a five-string banjo), donkey (a harp and a string section),
    roller (a bass guitar), maximus (a harpsichord).
 
@@ -3921,57 +3952,133 @@ var Instruments = (function () {
   });
 
   /* ================================================================
-     POLLOS - a desert electric guitar.
+     POLLOS - a desert guitar: a steel-bodied slide guitar through a
+     small hot amplifier, and the empty country it is played in.
      The other guitar, and its opposite in every number. STEEL, hit with a
      hard pick a few centimetres from the bridge (0.09), heard by a magnet
      that is itself hard by the bridge (0.14): two combs that between them
      keep the top and thin the bottom - the twang. Steel holds its high
-     harmonics for seconds and runs them a little sharp. Then the
-     amplifier: a small valve amp pushed just far enough to lean on the
-     note (the grit is baked in, lopsided, the way a valve clips), its
-     tremolo throbbing five times a second, a spring tank splashing behind
-     it, and one slap of echo off the canyon wall. The player slides up
-     into every downbeat with a steel bar and, once a note has stood for a
-     fifth of a second, leans on the vibrato arm: a slow wide shimmer.
-     Wide open, lonesome, a long way from anywhere.
-     The speaker (nothing above 4.8 kHz) and the tremolo are live in the
-     insert; the pickup, the grit, the shimmer and the slap are in the
-     note.
+     harmonics for seconds and runs them a little sharp.
+     THE BODY is metal too: the bridge stands on a spun aluminium cone,
+     which honks through its nose near 1 kHz and clanks at its own pitch
+     for a moment each time the pick lands. It is what makes the note
+     sound like tin and dust instead of wood.
+     THE BAR. The left hand holds a steel bar, not a fret. No note starts
+     where it is going: every one lands a shade flat and is pulled up in
+     a twentieth of a second, every downbeat is slid up to from three
+     frets below, and once a note has stood for a moment the bar rocks -
+     a slow wide wobble, a fifth of a semitone each way. The bar hisses
+     on the windings as it lands.
+     THE AMPLIFIER: a small valve amp pushed until it barks (the grit is
+     baked in, lopsided, the way a valve clips - it fuzzes the pick and
+     cleans up as the note dies), its tremolo throbbing five times a
+     second, a spring tank splashing behind it, turned well up.
+     THE COUNTRY. One quick slap off the near wall, and then the far one:
+     an echo a third of a second out that comes back again and again,
+     each time fainter and duller, until it is only haze over the road.
+     And under all of it one low string left droning on the key note and
+     its fifth, slowly beating against itself - the dark thing under the
+     heat. It comes up with the first note and outstays the last.
+     The speaker (nothing above 4.8 kHz), the tremolo and the drone are
+     live; the cone, the bar, the grit and the echoes are in the note.
   ================================================================ */
-  /* a vibrato arm, on a finished note: the note read back through a
-     delay that swings. `cents` each way at `rate`, nothing before `from`,
-     all of it by `from + fade`. (H.warp would do it at six times the
-     cost.) */
-  function shimmer(x, sr, rate, cents, from, fade) {
-    var n = x.length, y = new Float32Array(n), A = cents / 1200 * Math.LN2 / (PI2 * rate) * sr, i, t, r, d, k, fr, pos;
-    for (i = 0; i < n; i++) {
-      t = i / sr; r = t < from ? 0 : t > from + fade ? 1 : (t - from) / fade;
-      d = A * (1.02 - r * Math.cos(PI2 * rate * (t - from)));
-      pos = i - d; k = Math.floor(pos); fr = pos - k;
-      y[i] = k < 0 ? 0 : x[k] + (x[k + 1 < n ? k + 1 : k] - x[k]) * fr;
+  var POLLOS = {
+    pick: 0.09, pickup: 0.14,
+    cone: [{ f: 420, q: 2.5, db: 2.5 }, { f: 1050, q: 3.5, db: 6.5 }, { f: 2500, q: 3, db: 6 }, { f: 3500, q: 4, db: 2.5 }],
+    clank: [{ f: 330, a: 0.05, t60: 0.09 }, { f: 1050, a: 0.045, t60: 0.07 }, { f: 1720, a: 0.02, t60: 0.05 }],
+    grit: 0.36, lean: 0.3,                       /* the valve: how hard, how lopsided */
+    land: 38, landIn: 0.055,                     /* cents flat as the bar lands, seconds to pull it true */
+    rock: 20, rockRate: 4.9, rockFrom: 0.17, rockIn: 0.4,
+    slap: 0.115, slapMix: 0.3,                   /* the near wall */
+    far: 0.345, farMix: 0.33, farBack: 0.44, farDull: 1700,
+    drone: [[1, 0, 0.55], [1, 1, 0.3], [2, 0, 1], [2, -1, 0.55], [3, 0, 0.6], [3, 2, 0.3], [4, 1, 0.3], [6, -1, 0.12]]
+  };
+  /* THE BAR AND THE VALVE, in one pass over a finished note. The note is
+     read back through a delay that moves: growing while the bar is still
+     flat of the note (a delay that grows plays slow), then swinging once
+     the bar begins to rock. What is read is pushed through the valve - a
+     lopsided soft clip, tanh drawn as a ratio of two small polynomials -
+     on the way out. `x` is brought to a peak of 0.85 first, so `grit`
+     means the same on every note. */
+  function barAndValve(x, sr, P) {
+    var n = x.length, y = new Float32Array(n), K = Math.LN2 / 1200 * sr, BLK = 32,
+        B = P.land * K * P.landIn / 3, A = P.rock * K / (PI2 * P.rockRate),
+        k = 1 + 8 * P.grit, b = P.lean * 0.5, pk = 0, i, j, end, t, u, r, d0, d1, d, dd, pos, q, fr, v, g, off, norm;
+    function th(z) { return z >= 3 ? 1 : z <= -3 ? -1 : z * (27 + z * z) / (27 + 9 * z * z); }
+    function at(tt) {
+      u = tt < P.landIn ? 1 - tt / P.landIn : 0;
+      r = tt < P.rockFrom ? 0 : tt > P.rockFrom + P.rockIn ? 1 : (tt - P.rockFrom) / P.rockIn;
+      return B * (1 - u * u * u) + A * r * (1 - Math.cos(PI2 * P.rockRate * (tt - P.rockFrom)));
+    }
+    for (i = 0; i < n; i++) { v = x[i]; if (v < 0) v = -v; if (v > pk) pk = v; }
+    g = pk > 0 ? 0.85 / pk : 0;
+    off = th(k * b); norm = Math.max(Math.abs(th(k * (1 + b)) - off), Math.abs(th(k * (b - 1)) - off)) || 1;
+    k *= g; b *= k / g;
+    d1 = at(0);
+    for (i = 0; i < n; i += BLK) {
+      d0 = d1; d1 = at((i + BLK) / sr); dd = (d1 - d0) / BLK; d = d0;
+      end = i + BLK < n ? i + BLK : n;
+      for (j = i; j < end; j++) {
+        pos = j - d; d += dd; q = pos | 0; fr = pos - q;
+        v = q + 1 < n ? x[q] + (x[q + 1] - x[q]) * fr : x[n - 1];
+        v = k * v + b;
+        y[j] = ((v >= 3 ? 1 : v <= -3 ? -1 : v * (27 + v * v) / (27 + 9 * v * v)) - off) / norm;
+      }
     }
     return y;
   }
+  /* THE COUNTRY: the slap off the near wall, once, and the far wall's
+     echo going round and round through a one-pole low-pass, so every
+     return is duller than the one before. Comes back at a peak of 0.8. */
+  function canyon(x, sr, P) {
+    var n = x.length, y = new Float32Array(n), e = new Float32Array(n), D1 = Math.round(P.slap * sr), D2 = Math.round(P.far * sr),
+        c = 1 - Math.exp(-PI2 * P.farDull / sr), lp = 0, pk = 0, i, s, v;
+    for (i = 0; i < n; i++) {
+      s = x[i];
+      if (i >= D1) s += P.slapMix * x[i - D1];
+      if (i >= D2) { lp += c * (x[i - D2] + P.farBack * e[i - D2] - lp); e[i] = lp; s += P.farMix * lp; }
+      y[i] = s;
+      if (s < 0) s = -s;
+      if (s > pk) pk = s;
+    }
+    s = pk > 0 ? 0.8 / pk : 0;
+    for (i = 0; i < n; i++) y[i] *= s;
+    return y;
+  }
   Instruments.define('pollos', {
-    name: 'desert electric guitar',
-    shift: -12, lo: 35, hi: 86, grid: 2, level: 0.205,
-    reverb: { ir: 'spring', wet: 0.33 },
+    name: 'desert slide guitar',
+    shift: -12, lo: 35, hi: 86, grid: 2, level: 0.1848,
+    reverb: { ir: 'spring', wet: 0.46 },
     insert: { filters: [{ type: 'lowpass', f: 4800, q: 0.9 }], trem: { rate: 5.2, depth: 0.45 } },
+    /* THE DRONE. A low string on the key note (the loop is made on E and
+       played faster or slower to follow the tune), with its octave and
+       its fifth, each a pair a hair apart so the whole thing turns over
+       slowly. Every sine makes a whole number of turns in the loop, so
+       the loop has no seam to hide. */
+    bed: { vol: 0.165, hold: 2.4, fade: 1.8, tuned: true, base: 40, dur: 4, render: function (q, H) {
+      var n = q.n, T = n / q.sr, x = new Float32Array(n), D = POLLOS.drone, k, i, w, a;
+      for (k = 0; k < D.length; k++) {
+        w = PI2 * (Math.round(D[k][0] * q.f * T) + D[k][1]) / n; a = D[k][2];
+        for (i = 0; i < n; i++) x[i] += a * Math.sin(w * i + k);
+      }
+      w = PI2 / n;
+      for (i = 0; i < n; i++) x[i] *= 0.8 + 0.2 * Math.sin(w * i);
+      return H.normalize(x, 0.8);
+    } },
     variant: function (role) { return role === 'spark' ? 'harm' : ''; },
-    sustain: false, tail: 2.8, damp: null,
-    scoop: { semis: -2, time: 0.11, roles: ['lead'] },
+    sustain: false, tail: 3.0, damp: null,
+    scoop: { semis: -3, time: 0.15, roles: ['lead'] },
     render: function (q, H) {
-      var sr = q.sr, hm = q.variant === 'harm',
-          a = harmonics(H, q.f, sr, { pick: hm ? 0.5 : 0.09, pickup: 0.14, soft: 6000, order: 1, hp: 95, lp: 5500,
-                body: [{ f: 800, q: 3, db: 4 }, { f: 2400, q: 3, db: 6 }] }),
+      var sr = q.sr, hm = q.variant === 'harm', P = POLLOS,
+          a = harmonics(H, q.f, sr, { pick: hm ? 0.5 : P.pick, pickup: P.pickup, soft: 6000, order: 1, hp: 95, lp: 5500, body: P.cone }),
           x = string(H, a, q.f, q.n, sr, { t1: 3.8 * Math.pow(2, -(q.midi - 45) / 36), th: 1.7, fh: 3000, stiff: 0.02 });
       H.normalize(x, 0.8);
-      H.mix(x, burst(H, sr, 0.004, q.seed, 'highpass', 2500, 0.7, 0.003), 0.10, 0);     /* the pick */
+      H.mix(x, burst(H, sr, 0.004, q.seed, 'highpass', 2500, 0.7, 0.003), 0.12, 0);              /* the pick */
+      H.mix(x, burst(H, sr, 0.008, q.seed + 1, 'bandpass', 1400, 1.2, 0.005), 0.06, 0);           /* and its knuckle */
+      H.mix(x, burst(H, sr, 0.07, q.seed + 2, 'bandpass', 2900, 2, 0.05), hm ? 0 : 0.022, 0);     /* the bar on the windings */
+      knock(H, x, sr, P.clank);
       sympathy(H, x, q.f, sr, GUITAR, 0.03);
-      x = H.shape(H.normalize(x, 0.85), 0.24, 0.3);
-      x = shimmer(x, sr, 5.5, 13, 0.2, 0.45);
-      x = H.delay(x, sr, 0.115, 0, 0.35);
-      return H.normalize(x, 0.8);
+      return canyon(barAndValve(x, sr, P), sr, P);
     }
   });
 
@@ -4828,8 +4935,9 @@ var Instruments = (function () {
    Land of Doodads - THE KEYBOARD'S INSTRUMENTS: THE STAGE
 
    saddam (a percussion organ), crow (a dramatic chapel organ), hotwing
-   (a pyrophone, with flames), cobb (a film studio's fanfare), alpha (a
-   beat box: sampler stabs, a whining synth lead, a drum machine).
+   (a pyrophone, with flames), cobb (the pit orchestra of a big show),
+   alpha (a beat box: a dusty piano off an old record, a sampler, hard
+   drums).
 
    One Instruments.define(id, recipe) per doodad. The machine they are
    played on, the contract a recipe keeps and the helper library H are in
@@ -4846,8 +4954,8 @@ var Instruments = (function () {
        before it speaks - the big ones last. Air hisses under all of it.
      - Hot Wing's is a FLAME in a glass tube. It arrives flat on a whoomp,
        it hoots (odd harmonics), and it never once holds still.
-   The other two are a brass section with its drums, and a bedroom
-   studio: none of that could be mistaken for anything.
+   The other two are a theatre's pit band and a basement studio: none
+   of that could be mistaken for anything.
 
    Everything private to this file lives inside the function below; the
    only thing it does to the world is call Instruments.define five times.
@@ -4959,7 +5067,7 @@ var Instruments = (function () {
     for (i = 0; i < n; i++) { y1 += a * (r() - y1); y2 += b * (y1 - y2); out[i] += amp * (y1 - y2); }
   }
 
-  /* A BRASS SECTION. Each player is his own oscillator: a few cents off
+  /* A SECTION OF PLAYERS. Each player is his own oscillator: a few cents off
      the others, a few milliseconds late, his own vibrato that only blooms
      when the note is held, his own unsteady lip. And each one's tone is
      two tables cross-faded by how hard he is blowing, because that is
@@ -4969,8 +5077,18 @@ var Instruments = (function () {
      loudness, a little behind it, through the tongued attack and through
      the swell.
        o.tau    how fast the note speaks (seconds; the attack is ~3 tau)
-       o.swell  the fanfare's shape: hit, ease to 0.75, lean back in
+       o.swell  the show band's shape, forte-piano and a crescendo: hit,
+                drop to o.dip by o.dipAt seconds, grow back by o.back
        o.accent how much harder than that the hit itself is (sforzando)
+       o.blip   cents the pitch is out for the first o.blipT seconds:
+                over for a tongue letting go, under for a reed's scoop
+       o.vibAt, o.vibIn   when each player's vibrato starts, and how
+                long it takes to open (his own depth and rate: P.vib,
+                P.rate)
+       o.shake  { at, over, cents, rate }: the lip trill on the end of a
+                held note. The player rocks the horn against his lips
+                and the note flips up to the next one the tube has and
+                back, seven times a second, the whole section together.
      They all start their cycle together: a section that breathes
      together lands together, and it is only afterwards, each a few cents
      his own way, that they drift into the slow shimmer of several
@@ -4979,20 +5097,23 @@ var Instruments = (function () {
      ramped between, which is fifteen hundred times a second: faster
      than any lip.                                                     */
   function section(out, sr, f, dark, bright, players, o) {
-    var n = out.length, B = 32, K = Math.LN2 / 1200, r = H.rand(o.seed), p, P, i, j, e, s0, ph, inc0, inc, t, a, sw, g, g1, dg, m, m1, dm, c, jit, k, a0, b0;
+    var n = out.length, B = 32, K = Math.LN2 / 1200, r = H.rand(o.seed), p, P, i, j, e, s0, ph, inc0, inc, t, a, sw, g, g1, dg, m, m1, dm, c, jit, k, a0, b0,
+        dip = o.dip === undefined ? 0.75 : o.dip, dipAt = o.dipAt || 0.15, back = o.back || 0.6, bt = o.blipT || 0.011,
+        va = o.vibAt === undefined ? 0.3 : o.vibAt, vi = o.vibIn || 0.3, S = o.shake || null;
     for (p = 0; p < players.length; p++) {
       P = players[p];
       s0 = Math.round(P.late * sr); ph = 0; inc0 = f * TN / sr; g = 0; m = 0; jit = 0;
       for (i = s0; i < n; i += B) {
         t = (i - s0 + B) / sr;
         a = 1 - Math.exp(-t / o.tau);
-        sw = !o.swell ? 1 : t < 0.15 ? 1 - 0.25 * t / 0.15 : t < 0.6 ? 0.75 + 0.25 * (t - 0.15) / 0.45 : 1;
+        sw = !o.swell ? 1 : t < dipAt ? 1 - (1 - dip) * t / dipAt : t < back ? dip + (1 - dip) * (t - dipAt) / (back - dipAt) : 1;
         g1 = P.a * a * sw * (1 + o.accent * Math.exp(-t / 0.05));
-        m1 = Math.pow(a, 1.6) * (0.55 + 0.45 * (sw - 0.75) / 0.25) * (P.bright || 1);
+        m1 = Math.pow(a, 1.6) * (0.55 + 0.45 * (sw - dip) / (1 - dip)) * (P.bright || 1);
         if (m1 > 1) m1 = 1;
         jit = 0.9 * jit + 0.6 * r();                                           /* the lip: a couple of cents of wander */
-        c = P.cents + jit + o.blip * Math.exp(-t / 0.011);
-        if (t > 0.3) c += P.vib * Math.min(1, (t - 0.3) / 0.3) * Math.sin(PI2 * P.rate * t + P.ph);
+        c = P.cents + jit + o.blip * Math.exp(-t / bt);
+        if (t > va) c += P.vib * Math.min(1, (t - va) / vi) * Math.sin(PI2 * P.rate * t + P.ph);
+        if (S && t > S.at) c += S.cents * Math.min(1, (t - S.at) / S.over) * (0.5 - 0.5 * Math.cos(PI2 * S.rate * (t - S.at)));
         inc = inc0 * Math.exp(c * K);
         e = Math.min(n, i + B); dg = (g1 - g) / B; dm = (m1 - m) / B;
         for (j = i; j < e; j++) {
@@ -5270,36 +5391,61 @@ var Instruments = (function () {
   });
 
   /* ========================================================== COBB
-     A FILM STUDIO'S FANFARE: the one that plays over the searchlights
-     before the picture starts. Trumpets on top, horns and trombones an
-     octave under them, a snare drum rolling, timpani.
+     THE PIT ORCHESTRA OF A BIG SHOW: the overture, with the house lights
+     going down. Twenty players in a trench under the lip of the stage,
+     and every one of them playing to the back row of the balcony.
 
-     - THE BRASS is `section` above: five players, none of them quite
-       together or quite in tune, brightness following loudness. A
-       fanfare note is TONGUED - the air is held behind the tongue and
-       let go, so it starts with a spit of noise and a blip of pitch -
-       hits, eases, and leans back in. The trumpets' ring is the two
-       resonances near 1.2 and 2.5 kHz; the low brass has one, near 500,
-       and takes three times as long to speak.
-     - THE TIMPANI play the falling bars. A kettledrum is the one drum
-       with a note, because the air in the kettle drags its modes into
-       line: 1 : 1.5 : 2 : 2.44 : 2.89, near enough a harmonic series
-       that the ear hears a pitch an octave under the first. The stroke
-       stretches the head, so the note starts a quarter-tone sharp and
-       settles; the felt goes "thup" (a low thump that is not part of the
-       note, and gone at once).
-     - THE SNARE keeps the beat: a strong stroke on the strong beats, and
-       between them the quiet double-stroke that a roll is made of. A
-       stroke is two sounds: the heads (two short low tones) and the
-       wires under the bottom head rattling against it (bright noise
-       that lasts longer than the drum does).
-     All of it stands in the same hall.                                */
+     - THE TRUMPETS carry the tune, three of them (`section` above). A
+       show trumpet is not a fanfare trumpet. He hits the note and backs
+       off it at once (forte-piano), then grows through it; his vibrato
+       is there almost from the start, wide and quick, made with the
+       lip; and when a note is long enough he SHAKES it - the horn rocked
+       against the lips until the note flips up to the next one the tube
+       has and back, seven times a second. The blare runs higher than a
+       concert player lets it: the two rings near 1.2 and 2.5 kHz, and
+       a ceiling at 2.7 kHz.
+     - THE SAXOPHONES double them an octave under: an alto and a tenor.
+       A reed in a cone, so every harmonic is there and the tone is
+       thick in the middle (bumps near 600 and 1500 Hz) where a brass
+       instrument is bright on top; each note is scooped up into from
+       a third of a semitone under; the vibrato is slower and wider than
+       the trumpets' and never stops; and there is breath in it.
+     - THE STRINGS swell under the first note of every plank and under
+       anything held: violins in octaves, bowed, so the note does not
+       start, it GROWS - half a second from nothing much to full - and
+       it is let go slowly into the house.
+     - THE GLOCKENSPIEL glints on the sparkles: a steel bar struck with a
+       brass-headed mallet, two octaves up. A bar is not a string: its
+       second mode is 2.76 times its first and the third 5.4, so it has
+       a pitch and a shimmer that belongs to no chord.
+     - SONG CLEAR is the BUTTON, the last chord of a number: the
+       trumpets rip up the chord with the glockenspiel on top of them,
+       and each note they land on is taken up by the whole brass, held,
+       shaken, with a cymbal rolled up under it, and cut off dead.
+     - THE BASS plays the falling bars: a string bass, plucked. A fat
+       gut-sounding string, the top of it gone in a tenth of a second,
+       the wooden box under it booming near 190 Hz, and the pad of the
+       finger leaving the string on the front of every note.
+     - THE DRUMMER keeps a show two-beat: on the plank's own beat the
+       bass drum, feathered, with a small crash cymbal over it; on its
+       half the snare with the hi-hat's pedal "chick"; and between them
+       a brush dragged across the snare head and a tick of closed hat,
+       a hair behind the beat, which is the swing.
+     All of it in a theatre: the same hall as before, but a pit is close
+     and the house is full of coats, so there is much less of it.       */
   function brassTables(f, sr, low) {
     return low ?
       { dark: unit(H.table(capped(f, sr, 1.9, 600, 2, null, 40), f, sr)),
         bright: unit(H.table(capped(f, sr, 0.9, 1500, 2, [{ f: 500, q: 2, db: 5 }], 60), f, sr)) } :
       { dark: unit(H.table(capped(f, sr, 1.6, 1100, 2, null, 40), f, sr)),
-        bright: unit(H.table(capped(f, sr, 0.5, 2400, 2.2, [{ f: 1200, q: 2, db: 6 }, { f: 2500, q: 2.5, db: 5 }], 60), f, sr)) };
+        bright: unit(H.table(capped(f, sr, 0.45, 2700, 2.2, [{ f: 1200, q: 2, db: 6 }, { f: 2500, q: 2.5, db: 6 }], 60), f, sr)) };
+  }
+  function saxTables(f, sr) {
+    return { dark: unit(H.table(capped(f, sr, 1.5, 900, 2, [{ f: 550, q: 2, db: 4 }], 40), f, sr)),
+             bright: unit(H.table(capped(f, sr, 0.8, 2600, 1.6, [{ f: 600, q: 2.5, db: 6 }, { f: 1500, q: 2.5, db: 5 }, { f: 2900, q: 3, db: 4 }], 64), f, sr)) };
+  }
+  function bowTable(f, sr) {                               /* a violin section: the box's two low airs and the bridge's hill */
+    return unit(H.table(capped(f, sr, 1.15, 4500, 1.5, [{ f: 290, q: 3, db: 4 }, { f: 500, q: 3, db: 3 }, { f: 2700, q: 1.2, db: 6 }], 64), f, sr));
   }
   function spit(x, sr, len, fc, amp, seed) {              /* the tongue letting go */
     var n = Math.round(len * sr), b = H.normalize(H.biquad(H.noise(n, seed), sr, 'bandpass', fc, 1.2), 1), i;
@@ -5313,158 +5459,293 @@ var Instruments = (function () {
     e = 1;
     for (i = 0; i < n; i++) { x[s + i] += w[i] * amp * 0.50 * e * (i < k ? i / k : 1); e *= d; }
   }
+  /* A CYMBAL is a plate with so many modes, so close together and so far
+     from any series, that it is nearly noise - but not quite: a dozen of
+     them stand out and ring on after the hiss has gone, and that is the
+     difference between a cymbal and a burst of static. `rise` seconds
+     to come up (0 = struck; longer = rolled up with soft sticks). */
+  function cymbal(x, sr, at, amp, t60, seed, rise) {
+    var s = Math.round(at * sr), n = Math.min(x.length - s, Math.round(t60 * 1.3 * sr)), r = H.rand(seed), list = [], k, m, w, i, a, up = Math.max(1, Math.round((rise || 0.001) * sr));
+    if (n < 8) return;
+    for (k = 0; k < 14; k++) list.push({ f: 2700 * Math.pow(4.1, unit01(r)), a: 0.5 + 0.5 * unit01(r), t60: t60 * (0.45 + 0.55 * unit01(r)), ph: r() * Math.PI });
+    m = H.partials(list, n, sr);
+    w = H.decay(H.biquad(H.noise(n, seed + 1), sr, 'highpass', 4200, 0.7), sr, t60 * 0.7, 0);
+    for (i = 0; i < n; i++) { a = i < up ? i / up : 1; x[s + i] += amp * a * (m[i] * 0.11 + w[i] * 0.6); }
+  }
+  /* a wire brush dragged across the head: a hiss that swells and stops */
+  function swish(x, sr, at, len, amp, seed) {
+    var s = Math.round(at * sr), n = Math.min(x.length - s, Math.round(len * sr)), w, i, e;
+    if (n < 8) return;
+    w = H.biquad(H.noise(n, seed), sr, 'bandpass', 3600, 0.7);
+    for (i = 0; i < n; i++) { e = Math.sin(Math.PI * Math.pow(i / n, 1.6)); x[s + i] += w[i] * amp * e * e; }
+  }
+  var COBB_TUNE = ['lead', 'note', 'hum', 'canon', 'ferm', 'rest', 'air', 'demo'];      /* everything but a sparkle */
+  var COBB_LEVEL = 0.1879;
   Instruments.define('cobb', {
-    name: 'theatrical fanfare',
-    shift: 0, lo: 52, hi: 96, grid: 1, level: 0.1618,
-    reverb: { ir: 'hall', wet: 0.30 },
+    name: 'show-tune pit orchestra',
+    shift: 0, lo: 52, hi: 96, grid: 1, level: COBB_LEVEL,
+    reverb: { ir: 'hall', wet: 0.20 },
+    /* a sparkle is the glockenspiel's alone; nothing renders differently
+       for it, but the name is what gets the bells made early, straight
+       after the tune's own notes */
+    variant: function (role) { return role === 'spark' ? 'glock' : ''; },
     layers: [
       { /* trumpets, three of them */
-        sustain: true, tail: 2.0, attack: 0.003, release: 0.07, legato: 0.88, level: 1,
+        sustain: true, tail: 1.6, attack: 0.003, release: 0.07, legato: 0.88, level: 1, roles: COBB_TUNE,
         render: function (q, H) {
           var x = H.buf(q.n), T = brassTables(q.f, q.sr, false);
           section(x, q.sr, q.f, T.dark, T.bright, [
-            { cents: 0, late: 0.000, a: 1.00, rate: 5.7, vib: 8, ph: 0.0 },
-            { cents: -6, late: 0.005, a: 0.85, rate: 5.3, vib: 6, ph: 2.1 },
-            { cents: 7, late: 0.009, a: 0.80, rate: 6.1, vib: 7, ph: 4.0 }
-          ], { tau: 0.006, swell: true, accent: 0.45, blip: 22, seed: q.seed });
+            { cents: 0, late: 0.000, a: 1.00, rate: 5.8, vib: 17, ph: 0.0 },
+            { cents: -6, late: 0.005, a: 0.85, rate: 5.5, vib: 13, ph: 0.9 },
+            { cents: 7, late: 0.009, a: 0.80, rate: 6.1, vib: 15, ph: 5.6 }
+          ], { tau: 0.006, swell: true, dip: 0.68, dipAt: 0.11, back: 0.75, accent: 0.5, blip: 22, vibAt: 0.16, vibIn: 0.28,
+               shake: { at: 0.8, over: 0.25, cents: 150, rate: 7.2 }, seed: q.seed });
           spit(x, q.sr, 0.014, 2000, 0.45, q.seed + 7);
-          return settle(x, q.sr, 0.22, 0.3, 1.5);
+          return settle(x, q.sr, 0.22, 0.3, 1.4);
         } },
-      { /* horns and trombones, the octave under */
-        sustain: true, tail: 2.0, attack: 0.006, release: 0.09, legato: 0.90, level: 0.63, shift: -12, lo: 40, hi: 84,
+      { /* saxophones, the octave under: an alto and a tenor */
+        sustain: true, tail: 1.6, attack: 0.008, release: 0.09, legato: 0.92, level: 0.72, shift: -12, lo: 40, hi: 84, roles: COBB_TUNE,
         render: function (q, H) {
-          var x = H.buf(q.n), T = brassTables(q.f, q.sr, true);
+          var x = H.buf(q.n), T = saxTables(q.f, q.sr);
           section(x, q.sr, q.f, T.dark, T.bright, [
-            { cents: -4, late: 0.004, a: 1.00, rate: 5.1, vib: 4, ph: 1.0 },
-            { cents: 5, late: 0.012, a: 0.90, rate: 5.5, vib: 5, ph: 3.3, bright: 1.2 }
-          ], { tau: 0.011, swell: true, accent: 0.35, blip: 14, seed: q.seed });
-          spit(x, q.sr, 0.020, 900, 0.30, q.seed + 7);
-          return settle(x, q.sr, 0.22, 0.3, 1.5);
+            { cents: -5, late: 0.006, a: 1.00, rate: 5.2, vib: 16, ph: 1.0 },
+            { cents: 6, late: 0.015, a: 0.60, rate: 4.9, vib: 19, ph: 2.2, bright: 1.15 }
+          ], { tau: 0.016, swell: true, dip: 0.8, dipAt: 0.12, back: 0.6, accent: 0.2, blip: -38, blipT: 0.03, vibAt: 0.12, vibIn: 0.2, seed: q.seed });
+          wind(x, q.sr, 1200, 6000, 0.03, q.seed + 5);
+          return settle(x, q.sr, 0.22, 0.3, 1.4);
+        } },
+      { /* the strings' swell: violins in octaves under the plank's own note, and under anything held */
+        sustain: true, tail: 1.8, attack: 0.03, release: 0.30, legato: 1.0, level: 0.5, roles: ['lead', 'ferm', 'rest'],
+        render: function (q, H) {
+          var x = H.buf(q.n), t = bowTable(q.f, q.sr), o = { tau: 0.035, swell: true, dip: 0.45, dipAt: 0.02, back: 0.55, accent: 0, blip: 0, vibAt: 0.10, vibIn: 0.25, seed: q.seed };
+          section(x, q.sr, q.f, t, t, [
+            { cents: -7, late: 0.000, a: 1.00, rate: 5.9, vib: 12, ph: 0.3 },
+            { cents: 6, late: 0.012, a: 0.90, rate: 6.3, vib: 14, ph: 2.9 }
+          ], o);
+          t = bowTable(q.f * 2, q.sr); o.seed = q.seed + 1;
+          section(x, q.sr, q.f * 2, t, t, [
+            { cents: 4, late: 0.006, a: 0.60, rate: 6.1, vib: 11, ph: 4.4 },
+            { cents: -9, late: 0.018, a: 0.50, rate: 5.7, vib: 13, ph: 1.6 }
+          ], o);
+          wind(x, q.sr, 2000, 7000, 0.02, q.seed + 5);                  /* rosin */
+          return settle(x, q.sr, 0.2, 0.5, 1.5);
+        } },
+      { /* the glockenspiel */
+        sustain: false, tail: 1.3, level: 0.85, shift: 12, lo: 79, hi: 108, roles: ['spark', 'demo'],
+        render: function (q, H) {
+          var sr = q.sr, f = q.f, T = 1.25 * Math.pow(1568 / f, 0.6), x, c;
+          x = H.partials([{ f: f, a: 1, t60: T }, { f: f * 2.76, a: 0.45, t60: T * 0.28 }, { f: f * 5.4, a: 0.22, t60: T * 0.1 }], q.n, sr);
+          c = H.decay(H.biquad(H.noise(Math.round(0.004 * sr), q.seed), sr, 'highpass', 5000, 0.7), sr, 0.003, 0);   /* brass on steel */
+          H.mix(x, c, 0.5, 0);
+          return H.normalize(x, 0.8);
+        } },
+      { /* the button: the whole brass on the chord, shaken, a cymbal rolled up under it, and off */
+        sustain: false, tail: 1.25, level: 0.9, roles: ['demo'],
+        render: function (q, H) {
+          var sr = q.sr, n = Math.min(q.n, Math.round(1.15 * sr)), x = H.buf(n), y = H.buf(n), T = brassTables(q.f, sr, false), L = brassTables(q.f / 2, sr, true);
+          section(x, sr, q.f, T.dark, T.bright, [
+            { cents: 0, late: 0.000, a: 1.00, rate: 5.8, vib: 17, ph: 0.0 },
+            { cents: -6, late: 0.004, a: 0.85, rate: 5.5, vib: 13, ph: 0.9 },
+            { cents: 7, late: 0.007, a: 0.80, rate: 6.1, vib: 15, ph: 5.6 }
+          ], { tau: 0.005, swell: true, dip: 0.7, dipAt: 0.10, back: 0.5, accent: 0.6, blip: 22, vibAt: 0.15, vibIn: 0.2,
+               shake: { at: 0.40, over: 0.2, cents: 150, rate: 7.5 }, seed: q.seed });
+          section(x, sr, q.f / 2, L.dark, L.bright, [
+            { cents: -4, late: 0.004, a: 0.75, rate: 5.1, vib: 5, ph: 1.0 },
+            { cents: 5, late: 0.010, a: 0.65, rate: 5.5, vib: 6, ph: 3.3, bright: 1.2 }
+          ], { tau: 0.010, swell: true, dip: 0.7, dipAt: 0.10, back: 0.5, accent: 0.4, blip: 14, seed: q.seed + 1 });
+          settle(x, sr, 0.2, 0.3, 0.9);
+          cymbal(y, sr, 0, 0.16, 0.8, q.seed + 2, 0.09);
+          H.mix(x, y, 1, 0);
+          H.env(x, sr, [[0, 1], [0.98, 1], [1.06, 0]]);                  /* the conductor's hand */
+          if (H.peak(x) > 0.95) H.normalize(x, 0.95);
+          return x;
         } }
     ],
     bass: {
-      sustain: false, tail: 2.0, level: 1.95, lo: 36, hi: 55,
+      sustain: false, tail: 1.6, level: 1.23, lo: 36, hi: 55,
       render: function (q, H) {
-        var n = q.n, sr = q.sr, f = q.f, x = H.buf(n), R = [1, 1.5, 1.99, 2.44, 2.89], A = [1, 0.85, 0.7, 0.4, 0.25], T = [1.8, 1.2, 0.8, 0.6, 0.4],
-            S = Math.round(0.14 * sr), k, i, ph, a, ka, d, kd = Math.exp(-1 / (0.028 * sr)), fk, list = [], m;
-        for (k = 0; k < R.length; k++) {
-          fk = f * R[k]; ph = 0; a = A[k]; ka = Math.exp(-6.907755 / (T[k] * sr)); d = 1;
-          /* the stretched head settling: 25 cents sharp at the stroke */
-          for (i = 0; i < S; i++) { x[i] += a * Math.sin(ph); ph += PI2 * fk * (1 + 0.01455 * d) / sr; d *= kd; a *= ka; }
-          list.push({ f: fk * (1 + 0.01455 * d), a: a, t60: T[k], ph: ph });
-        }
-        H.mix(x, H.partials(list, n - S, sr), 1, S);
-        /* the felt: a thump under the note, and the slap of it on the head */
-        thud(x, sr, 0, f * 0.6, f * 0.75, 0.02, 0.11, 0.7, 0.2);
-        m = H.decay(H.biquad(H.noise(Math.round(0.06 * sr), q.seed), sr, 'lowpass', 220, 0.7), sr, 0.05, 0);
-        H.mix(x, m, 1.6, 0);
-        m = H.decay(H.biquad(H.noise(Math.round(0.03 * sr), q.seed + 1), sr, 'bandpass', 1100, 0.8), sr, 0.02, 0);
-        H.mix(x, m, 0.25, 0);
+        var n = q.n, sr = q.sr, f = q.f, x, m;
+        x = H.ks(f, n, sr, { t60: 1.5, damp: 0.5, pick: 0.2, pickLP: 0.85, seed: q.seed });
+        x = H.biquad(x, sr, 'peaking', 190, 1.2, 5);                    /* the air in the box */
+        x = H.biquad(x, sr, 'lowpass', 1500, 0.7);
+        /* the pad of the finger leaving the string */
+        thud(x, sr, 0, f, f * 1.5, 0.010, 0.08, 0.25, 0.1);
+        m = H.decay(H.biquad(H.noise(Math.round(0.03 * sr), q.seed + 1), sr, 'bandpass', 900, 0.8), sr, 0.02, 0);
+        H.mix(x, m, 0.2, 0);
         return H.normalize(x, 0.85);
       }
     },
     beat: {
-      tail: 0.3, level: 1,
+      tail: 1.0, level: 1,
       render: function (q, H) {
-        var x = H.buf(q.n);
-        if (q.str >= 3) snare(x, q.sr, 0, 1.0, q.seed);
-        else if (q.str === 2) snare(x, q.sr, 0, 0.7, q.seed);
-        else { snare(x, q.sr, 0, 0.27, q.seed); snare(x, q.sr, 0.030, 0.22, q.seed + 1); }
-        return H.scale(x, 0.75);
+        var sr = q.sr, x, m;
+        if (q.str >= 3) {
+          /* the bass drum, feathered - felt on a slack head - and the crash */
+          x = H.buf(q.n);
+          thud(x, sr, 0, 50, 92, 0.020, 0.20, 0.9, 0.3);
+          m = H.decay(H.biquad(H.noise(Math.round(0.04 * sr), q.seed), sr, 'lowpass', 300, 0.7), sr, 0.03, 0);
+          H.mix(x, m, 0.9, 0);
+          cymbal(x, sr, 0, 0.40, 0.75, q.seed + 2, 0);
+        } else if (q.str === 2) {
+          /* the snare, and the two hi-hat cymbals shut on each other by the foot */
+          x = H.buf(Math.min(q.n, Math.round(0.30 * sr)));
+          snare(x, sr, 0, 0.62, q.seed);
+          cymbal(x, sr, 0, 0.22, 0.06, q.seed + 3, 0);
+        } else {
+          /* the brush across the head, and a tick of closed hat a hair late */
+          x = H.buf(Math.min(q.n, Math.round(0.30 * sr)));
+          swish(x, sr, 0, 0.13, 0.16, q.seed);
+          cymbal(x, sr, 0.018, 0.20, 0.045, q.seed + 3, 0);
+        }
+        return H.scale(x, q.str >= 3 ? 0.54 : q.str === 2 ? 0.78 : 0.92);
       }
     }
   });
 
   /* ========================================================= ALPHA
-     THE BEAT BOX: a bedroom studio at the end of the eighties. A drum
-     machine, a sampler with almost no memory, a synthesizer, and a
-     turntable, all going into a four-track.
+     THE BEAT BOX: a basement studio in the middle of the nineties, on
+     the east coast, in winter. A sampler with a few seconds of memory, a
+     turntable, a crate of old soul records and a shelf of kung-fu films
+     on tape. Nothing here is played: all of it is LIFTED, slowed down,
+     and hit hard.
 
-     - THE LEAD is the whine that floats over the top of a west-coast
-       record: one sawtooth through a low-pass turned up until it
-       whistles at its corner (2.2 kHz, drawn into the table so it stays
-       put whatever the note), an octave above the page, sliding from
-       each note to the next (`porta`) and wobbling once it is held.
-     - THE STAB lands with it on the downbeats: a chord of brass lifted
-       off somebody else's record. Thirteen sawtooths over three octaves
-       with the hit of the original band on the front, sagging in pitch
-       the way a record does when the sample was grabbed off a turntable
-       winding down - and then put through what a sampler of the day did
-       to everything: eleven thousand samples a second, eight bits. The
-       grit and the ring above 5 kHz are the machine, and they are the
-       point.
-     - THE SCRATCH (the sparkles). A record with somebody singing "ahh"
-       on it, under a hand. A scratch is nothing but SPEED: the hand
-       pushes the record forward (the pitch swoops up from nothing and
-       back), drags it back (the same swoop, played backwards), and lets
-       go, and the record runs on at its own speed for a moment - in the
-       key of the note, so it is still part of the tune. A pickup makes
-       voltage out of the groove's VELOCITY, so the slower the record
-       the quieter as well as the lower, down to silence at the turn;
-       and the surface noise is scratched along with the voice, which is
-       the "shh" in every scratch.
-     - THE BOOM plays the bars: the drum machine's bass drum with its
+     - THE PIANO is the tune: two bars of somebody's piano off a worn
+       record, played back under the key it was sampled at. Slowing a
+       sample does three things to a piano and all three are here: the
+       hammer lands softer and later, the wooden boom of the case moves
+       down with the note, and the two strings of a note - a few cents
+       apart on a piano nobody had tuned - beat slowly and sourly. Then
+       the machine: twelve bits, fourteen thousand samples a second with
+       nothing to smooth the steps (the faint ring over the top), and a
+       low-pass shut down to 3.4 kHz because that is how the hiss was
+       got rid of. The record's surface noise was sampled with the note
+       and rises and falls with it. A sampler has one voice to a pad:
+       the next note cuts this one off.
+     - THE CHOP lands with it on the first note of every plank: half a
+       second off a film soundtrack. Strings in octaves, bowed tremolo
+       (the bow shivering, eleven times a second - the sound of somebody
+       about to be thrown through a paper wall), low horns under them,
+       the pitch sagging because the tape was old; eight bits deep here,
+       and stopped dead where the sample runs out. SONG CLEAR is the pad
+       hit five times going up the chord.
+     - THE BLADE (the sparkles): a sword leaving its scabbard. The edge
+       scrapes the mouth of the sheath - a hiss that climbs - and then the
+       steel is free and rings: a bar's modes, 1 : 2.76 : 5.4 : 8.9, each
+       split in two because a blade bends more easily one way than the
+       other, so it shimmers. The lowest of them is the note's own pitch
+       class.
+     - THE GONG (a fermata): struck once, soft mallet. A gong does the
+       one thing no other instrument does - it gets BRIGHTER after it is
+       hit, as the low modes shake the high ones awake - and it has no
+       series at all.
+     - THE BOOM plays the bars: a drum machine's bass drum with its
        decay turned all the way up, tuned to the bar. A sine that starts
        an octave high and drops in a few hundredths of a second (that is
        the knock), then hums for a second; overdriven, so that there is
        something of it left on a telephone's speaker.
-     - THE BEAT is boom-bap: a kick on the strong beat with a hat over
-       it, a snare with a handclap stacked on it for the backbeat, and
-       hats in between that sit a hair late, which is where the swagger
-       is. The snare has been through the sampler too. The hat is how
-       the machines did it: six square waves at frequencies that have
-       nothing to do with each other, and only the top of that kept.
-       Drums and boom go straight to tape: no room on them.
+     - THE BEAT is boom-bap, and none of it is a drum machine any more:
+       every hit is a drum off a record. A KICK with a long low body,
+       pushed until it flattens; a SNARE that was a big dry snare on the
+       original and is fatter for being slowed down - two head tones, a
+       long burst of wires, squashed so the tail is as loud as the crack;
+       and a HAT that is hiss through too few samples a second, dragging
+       a fortieth of a second behind the beat, which is where the
+       swagger is. Drums and boom go straight to tape: no room on them.
      - THE BED is the record all of it was lifted from: surface hiss,
        crackle, mains hum, and one tick that comes round every 1.8
-       seconds, because that is how long a long-player takes to turn.  */
-  function whine(f, sr) {
-    var a = [], top = Math.max(1, Math.floor(0.45 * sr / f)), k, x, g;
-    for (k = 1; k <= top && k <= 60; k++) {
-      x = k * f / 2200;
-      g = 1 / Math.sqrt((1 - x * x) * (1 - x * x) + (x / 4) * (x / 4));        /* a two-pole low-pass, Q 4 */
-      a.push((0.6 / k + (k === 1 ? 0.4 : 0)) * g);
+       seconds, because that is how long a long-player takes to turn.
+       And the whole voice rides the record's WOW: a hole not quite in
+       the middle, so the pitch leans seven cents up and back once a
+       turn, across every note alike.                                  */
+
+  /* WHAT THE SAMPLER DID. The record's surface under the sound (it was
+     sampled along with it, so it follows the sound's own loudness), the
+     input turned up until it squares off a little, then held down to
+     `rate` samples a second at `bits` bits, and the low-pass after it. */
+  function sampled(x, sr, drive, rate, bits, fc, hiss, seed) {
+    var n = x.length, p, e = 0, k = 1 - Math.exp(-1 / (0.02 * sr)), i, v;
+    if (hiss > 0) {
+      p = H.pink(n, seed);
+      for (i = 0; i < n; i++) { v = x[i] < 0 ? -x[i] : x[i]; e += k * (v - e); x[i] += p[i] * e * hiss; }
     }
-    return H.table(a, f, sr);
+    if (drive > 0) x = H.shape(x, drive);
+    return H.biquad(H.crush(x, sr, rate, bits), sr, 'lowpass', fc, 0.9);
   }
-  function scratch(q) {
-    var sr = q.sr, f0 = q.f, L = Math.round(0.5 * sr), n = Math.round(0.30 * sr), tape, sp = H.buf(n), y, i, t, v,
-        A = 0.058, B = 0.052, C = 0.050;                    /* push, drag, and the hand coming off */
-    while (f0 > 330) f0 /= 2;
-    /* the record: a voice on "ahh", and the surface it is cut in */
-    tape = H.osc(H.table(H.spectrum(f0, sr, 1.1, [{ f: 760, q: 5, db: 16 }, { f: 1180, q: 6, db: 14 }, { f: 2700, q: 8, db: 9 }], 80), f0, sr), f0, L, sr, { cents: H.lfo(L, sr, 5.5, 14, 0, 0) });
-    H.normalize(tape, 0.8);
-    H.mix(tape, H.pink(L, q.seed), 0.22, 0);
-    for (i = 0; i < n; i++) {
-      t = i / sr;
-      v = t < A ? 2.3 * Math.sin(Math.PI * t / A) :
-          t < A + B ? -1.9 * Math.sin(Math.PI * (t - A) / B) :
-          t < A + B + C ? 0.5 - 0.5 * Math.cos(Math.PI * (t - A - B) / C) : 1;
-      sp[i] = v;
+  function dustyPiano(q) {
+    var sr = q.sr, n = Math.min(q.n, Math.round(1.5 * sr)), f = q.f, r = H.rand(q.seed), list = [], k, fk, a, T, x, m,
+        B = 0.00025 * f / 220, T1 = Math.min(3, 2.4 * Math.sqrt(261.6 / f)), d = 8 + 2 * unit01(r), lo = Math.pow(2, -0.45 * d / 1200), hi = Math.pow(2, 0.55 * d / 1200);
+    for (k = 1; k <= 24; k++) {
+      fk = k * f * Math.sqrt(1 + B * k * k);
+      if (fk > 5200) break;
+      a = Math.pow(k, -1.25) * (0.25 + Math.abs(Math.sin(k * Math.PI / 8.3))) * (k === 1 ? 1.5 : 1);
+      T = T1 / (1 + 0.35 * (k - 1));
+      list.push({ f: fk * lo, a: a, t60: T, ph: r() * 0.4 });
+      if (k <= 10) list.push({ f: fk * hi, a: a * 0.7, t60: T * 1.15, ph: r() * 0.4 });
     }
-    y = H.warp(tape, sr, 0, { speed: sp, n: n, start: 0.10 });
-    for (i = 0; i < n; i++) { v = sp[i] < 0 ? -sp[i] : sp[i]; y[i] *= v >= 1 ? 1 : Math.pow(v, 0.7); }
-    return H.normalize(y, 0.8);
+    x = H.partials(list, n, sr);
+    H.env(x, sr, [[0, 0], [0.007, 1]]);                               /* the hammer, slowed */
+    H.normalize(x, 0.7);
+    thud(x, sr, 0, 85, 130, 0.010, 0.06, 0.16, 0.08);                 /* and the case it knocks on */
+    m = H.decay(H.biquad(H.noise(Math.round(0.03 * sr), q.seed + 1), sr, 'lowpass', 900, 0.7), sr, 0.025, 0);
+    H.mix(x, m, 0.3, 0);
+    return H.normalize(sampled(x, sr, 0.18, 14000, 12, 3400, 0.07, q.seed + 2), 0.8);
   }
-  /* six square waves that have nothing to do with each other: a cymbal,
-     as a circuit understands one */
-  function hat(x, sr, at, amp, t60, seed) {
-    var F = [205.3, 304.4, 369.6, 522.7, 540.0, 800.0], n = Math.round(Math.max(0.08, t60 * 1.6) * sr), m = H.buf(n), s = Math.round(at * sr), i, k, ph, inc, r = H.rand(seed);
-    for (k = 0; k < 6; k++) {
-      ph = unit01(r); inc = F[k] * 7.1 / sr;
-      for (i = 0; i < n; i++) { m[i] += ph < 0.5 ? 1 : -1; ph += inc; if (ph >= 1) ph -= 1; }
+  function blade(q) {
+    var sr = q.sr, f = q.f, r = H.rand(q.seed), n = Math.round(0.9 * sr), at = Math.round(0.07 * sr), R = [1, 2.76, 5.40, 8.93, 13.34], A = [0.4, 1, 0.9, 0.6, 0.35],
+        list = [], k, fk, x, s, sc, i, u;
+    while (f < 700) f *= 2;
+    while (f > 1400) f /= 2;
+    for (k = 0; k < R.length; k++) {
+      fk = f * R[k];
+      list.push({ f: fk * 0.9984, a: A[k], t60: 0.75 / (1 + 0.3 * k), ph: r() * Math.PI });
+      list.push({ f: fk * 1.0016, a: A[k] * 0.7, t60: 0.60 / (1 + 0.3 * k), ph: r() * Math.PI });
     }
-    m = H.biquad(H.biquad(m, sr, 'bandpass', 9000, 1.2), sr, 'highpass', 6500, 0.7);
+    x = H.buf(n);
+    H.mix(x, H.env(H.partials(list, n - at, sr), sr, [[0, 0], [0.003, 1]]), 0.2, at);
+    /* the scrape: the edge along the scabbard's mouth, climbing */
+    s = Math.round(0.095 * sr);
+    sc = H.svf(H.noise(s, q.seed + 1), sr, 'bandpass', H.curve(s, sr, [[0, 2400], [0.095, 10000]]), 2.5);
+    for (i = 0; i < s; i++) { u = i / s; x[i] += sc[i] * 0.8 * u * u * (u > 0.85 ? (1 - u) / 0.15 : 1); }
+    return H.normalize(sampled(x, sr, 0, 32000, 12, 11000, 0.05, q.seed + 2), 0.8);
+  }
+  function gong(q) {
+    var sr = q.sr, n = Math.min(q.n, Math.round(2.6 * sr)), f = q.f, r = H.rand(q.seed), R = [1, 1.48, 2.0, 2.41, 2.98, 3.52, 4.07, 4.83, 5.6, 6.71, 7.9, 9.3, 11.1, 13.2], lowL = [], hiL = [], k, x, y, i, m, e, ke = Math.exp(-1 / (0.13 * sr));
+    while (f > 185) f /= 2;
+    while (f < 92) f *= 2;
+    for (k = 0; k < R.length; k++) {
+      m = { f: f * R[k] * (1 + 0.004 * r()), a: k < 4 ? [1, 0.5, 0.7, 0.4][k] : 0.5 / (1 + 0.12 * k) * (0.6 + 0.4 * unit01(r)), t60: k < 4 ? 3.4 - 0.4 * k : 2.6 / (1 + 0.12 * k), ph: r() * Math.PI };
+      (k < 4 ? lowL : hiL).push(m);
+      if (k >= 9) continue;                                         /* the low ones beat; the top is too thick to tell */
+      m = { f: m.f * 1.007, a: m.a * 0.6, t60: m.t60 * 0.9, ph: r() * Math.PI };
+      (k < 4 ? lowL : hiL).push(m);
+    }
+    x = H.partials(lowL, n, sr); y = H.partials(hiL, n, sr);
+    /* the bloom: the top of it is not there at the stroke; it comes */
+    e = 1;
+    for (i = 0; i < n; i++) { x[i] += y[i] * (1 - 0.85 * e); e *= ke; }
+    H.env(x, sr, [[0, 0], [0.004, 1]]);
+    H.normalize(x, 0.75);
+    m = H.decay(H.biquad(H.noise(Math.round(0.06 * sr), q.seed + 1), sr, 'lowpass', 260, 0.7), sr, 0.05, 0);     /* the mallet's felt */
+    H.mix(x, m, 0.8, 0);
+    H.decay(x, sr, 1.2, 1.9);                                       /* a hand laid on it */
+    return H.normalize(sampled(x, sr, 0.12, 20000, 12, 6000, 0, q.seed + 2), 0.8);
+  }
+  /* a hi-hat off a record, through the sampler: hiss with a ring in it,
+     and the low sample rate folding the top of it back down as grit */
+  function dustyHat(x, sr, at, amp, t60, seed) {
+    var n = Math.round(Math.max(0.06, t60 * 1.5) * sr), s = Math.round(at * sr), m, i, k = Math.round(0.0005 * sr);
+    m = H.biquad(H.biquad(H.noise(n, seed), sr, 'bandpass', 7200, 0.9), sr, 'highpass', 4500, 0.7);
     H.decay(H.normalize(m, 1), sr, t60, 0);
-    k = Math.round(0.0004 * sr);
+    m = H.biquad(H.crush(m, sr, 18000, 10), sr, 'lowpass', 9500, 0.7);
     for (i = 0; i < n && s + i < x.length; i++) x[s + i] += m[i] * amp * (i < k ? i / k : 1);
   }
-  var ALPHA_LEVEL = 0.0822, ALPHA_BED = 0.6;
+  var ALPHA_LEVEL = 0.1513, ALPHA_BED = 0.36;
   Instruments.define('alpha', {
     name: 'the beat box',
-    shift: 0, lo: 48, hi: 103, grid: 1, level: ALPHA_LEVEL,
+    shift: 0, lo: 48, hi: 96, grid: 1, level: ALPHA_LEVEL,
     reverb: { ir: 'room', wet: 0.05 },
-    variant: function (role) { return role === 'spark' ? 'scratch' : ''; },
+    insert: { wow: { rate: 0.556, cents: 7 } },
+    variant: function (role) { return role === 'spark' ? 'blade' : role === 'ferm' ? 'gong' : ''; },
     bed: { vol: ALPHA_BED, hold: 2.0, fade: 1.0, dur: 3.65, render: function (q, H) {
       var n = q.n, sr = q.sr, r = H.rand(q.seed), x = H.buf(n), c = H.buf(n), p = H.buf(n), i, k, at, a, safe = Math.round(0.07 * sr), turn = Math.round(1.8 * sr), hiss;
       /* crackle: sixteen a second, most of them too small to count */
@@ -5486,39 +5767,37 @@ var Instruments = (function () {
       return seamless(H.normalize(x, 0.8), sr);
     } },
     layers: [
-      { /* the whining lead */
-        sustain: true, tail: 2.6, attack: 0.004, release: 0.06, legato: 0.95, porta: 0.06, shift: 12, level: 1,
+      { /* the piano off the record (and, by variant, the blade and the gong) */
+        sustain: false, tail: 2.6, damp: 0.09, level: 1,
         render: function (q, H) {
-          var x;
-          if (q.variant === 'scratch') return scratch(q);
-          x = H.osc(whine(q.f, q.sr), q.f, q.n, q.sr, { cents: H.lfo(q.n, q.sr, 6, 20, 0.2, 0.25) });
-          return H.normalize(H.env(x, q.sr, [[0, 0], [0.006, 1]]), 0.8);
+          return q.variant === 'blade' ? blade(q) : q.variant === 'gong' ? gong(q) : dustyPiano(q);
         } },
-      { /* the sampler stab */
-        sustain: false, tail: 0.5, damp: 0.05, level: 1.1, shift: 0, roles: ['lead', 'ferm', 'demo'],
+      { /* the chop */
+        sustain: false, tail: 0.5, damp: 0.05, level: 0.8, shift: 0, roles: ['lead', 'demo'],
         render: function (q, H) {
-          var sr = q.sr, n = Math.min(q.n, Math.round(0.37 * sr)), f = q.f, x = H.buf(n), r = H.rand(q.seed), k, t, D = [-18, -11, -5, 0, 6, 12, 18], hit;
-          t = H.table(H.spectrum(f / 2, sr, 1.0, [{ f: 1000, q: 1.5, db: 6 }], 120), f / 2, sr);
-          for (k = 0; k < 4; k++) H.mix(x, H.osc(t, f / 2, n, sr, { cents: D[k * 2], phase: unit01(r) }), 0.8, 0);
-          t = H.table(H.spectrum(f, sr, 0.85, [{ f: 1000, q: 1.5, db: 6 }], 80), f, sr);
-          for (k = 0; k < 7; k++) H.mix(x, H.osc(t, f, n, sr, { cents: D[k], phase: unit01(r) }), 1, 0);
-          t = H.table(H.spectrum(f * 2, sr, 1.2, null, 40), f * 2, sr);
-          for (k = 0; k < 2; k++) H.mix(x, H.osc(t, f * 2, n, sr, { cents: k ? 9 : -8, phase: unit01(r) }), 0.5, 0);
+          var sr = q.sr, n = Math.min(q.n, Math.round(0.44 * sr)), f = q.f, x = H.buf(n), r = H.rand(q.seed), k, t, i, D = [-14, 0, 11, -9, 5, 16], hit, w = PI2 * 11 / sr;
+          /* violins, and violins an octave over them */
+          t = H.table(H.spectrum(f, sr, 1.0, [{ f: 500, q: 2, db: 3 }, { f: 2600, q: 1.5, db: 6 }], 80), f, sr);
+          for (k = 0; k < 3; k++) H.mix(x, H.osc(t, f, n, sr, { cents: D[k], phase: unit01(r) }), 1, 0);
+          t = H.table(H.spectrum(f * 2, sr, 1.1, [{ f: 2600, q: 1.5, db: 6 }], 40), f * 2, sr);
+          for (k = 3; k < 6; k++) H.mix(x, H.osc(t, f * 2, n, sr, { cents: D[k], phase: unit01(r) }), 0.7, 0);
+          /* the shivering bow */
+          for (i = 0; i < n; i++) x[i] *= 0.7 + 0.3 * Math.sin(w * i);
+          /* low horns under them */
+          t = H.table(H.spectrum(f / 2, sr, 1.5, [{ f: 450, q: 2, db: 5 }], 60), f / 2, sr);
+          for (k = 0; k < 2; k++) H.mix(x, H.osc(t, f / 2, n, sr, { cents: k ? 7 : -6, phase: unit01(r) }), 1.3, 0);
           H.normalize(x, 0.7);
           /* the hit of the band it was lifted from */
-          hit = H.decay(H.biquad(H.noise(Math.round(0.05 * sr), q.seed + 1), sr, 'bandpass', 1800, 0.6), sr, 0.035, 0);
-          H.mix(x, hit, 0.9, 0);
-          H.env(x, sr, [[0, 0], [0.002, 1], [0.10, 0.75], [0.19, 0.22], [0.34, 0]]);
-          /* the turntable winding down under it: thirty cents in a fifth of a second */
-          x = H.warp(x, sr, H.curve(n, sr, [[0, 0], [0.2, -0.30], [0.37, -0.42]]));
-          /* the sampler */
-          x = H.crush(x, sr, 11025, 8);
-          x = H.biquad(x, sr, 'lowpass', 7500, 0.7);
-          return H.normalize(x, 0.8);
+          hit = H.decay(H.biquad(H.noise(Math.round(0.05 * sr), q.seed + 1), sr, 'bandpass', 1500, 0.6), sr, 0.035, 0);
+          H.mix(x, hit, 0.8, 0);
+          H.env(x, sr, [[0, 0], [0.010, 1], [0.30, 0.8], [0.425, 0.7], [0.435, 0]]);    /* and where the sample runs out */
+          /* old tape: a fifth of a semitone flat by the end */
+          x = H.warp(x, sr, H.curve(n, sr, [[0, 0], [0.25, -0.14], [0.44, -0.22]]));
+          return H.normalize(sampled(x, sr, 0.15, 12000, 8, 4200, 0.06, q.seed + 2), 0.8);
         } }
     ],
     bass: {
-      sustain: false, tail: 1.3, level: 1, lo: 36, hi: 55, send: false,
+      sustain: false, tail: 1.3, level: 0.543, lo: 36, hi: 55, send: false,
       render: function (q, H) {
         var n = q.n, sr = q.sr, x = H.buf(n), k;
         thud(x, sr, 0, q.f, q.f * 2, 0.012, 1.0, 0.95, q.dur);
@@ -5528,34 +5807,30 @@ var Instruments = (function () {
       }
     },
     beat: {
-      tail: 0.4, level: 1.5, send: false,
+      tail: 0.5, level: 0.815, send: false,
       render: function (q, H) {
-        var n = q.n, sr = q.sr, x = H.buf(n), i, k, b, s, e, c;
+        var n = q.n, sr = q.sr, x = H.buf(n), i, k, b, s, e;
         if (q.str >= 3) {
-          /* the kick: 150 Hz sinking to 50, a click on the front, pushed
-             into the tape; and a hat on top of it */
-          thud(x, sr, 0, 50, 155, 0.030, 0.30, 1.0, 0.38);
-          k = H.decay(H.biquad(H.noise(Math.round(0.004 * sr), q.seed), sr, 'lowpass', 4000, 0.7), sr, 0.003, 0);
+          /* the kick: 135 Hz sinking to 46 and staying there, the beater's
+             knock on the front, pushed flat, off a record; a hat on top */
+          thud(x, sr, 0, 46, 135, 0.034, 0.42, 1.0, 0.48);
+          k = H.decay(H.biquad(H.noise(Math.round(0.006 * sr), q.seed), sr, 'lowpass', 2500, 0.7), sr, 0.004, 0);
           H.mix(x, k, 0.5, 0);
-          x = H.shape(x, 0.3);
-          hat(x, sr, 0, 0.25, 0.045, q.seed + 2);
+          x = H.biquad(H.crush(H.shape(x, 0.5), sr, 20000, 12), sr, 'lowpass', 6000, 0.7);
+          dustyHat(x, sr, 0, 0.16, 0.04, q.seed + 2);
         } else if (q.str === 2) {
-          /* the snare, with the clap stacked on it */
-          thud(x, sr, 0, 178, 235, 0.014, 0.10, 0.6, 0.16);
-          b = H.biquad(H.noise(n, q.seed), sr, 'highpass', 1400, 0.7);
-          e = Math.exp(-6.907755 / (0.17 * sr)); s = 1;
-          for (i = 0; i < n; i++) { x[i] += b[i] * 0.38 * s; s *= e; }
-          c = H.biquad(H.noise(n, q.seed + 1), sr, 'bandpass', 1200, 1.5);
-          for (i = 0; i < n; i++) {
-            k = i / sr;
-            s = k < 0.030 ? Math.exp(-((k % 0.010) / 0.0035)) : Math.exp(-(k - 0.030) / 0.045);     /* three slaps, and the room of them */
-            x[i] += c[i] * 1.5 * s;
-          }
-          x = H.biquad(H.crush(H.normalize(x, 0.9), sr, 22050, 10), sr, 'lowpass', 10000, 0.7);
+          /* the snare: two head tones, a long burst of wires with a crack
+             on the front of it, squashed, sampled, slowed */
+          thud(x, sr, 0, 165, 215, 0.014, 0.14, 0.75, 0.2);
+          thud(x, sr, 0, 268, 300, 0.010, 0.08, 0.35, 0.12);
+          b = H.biquad(H.biquad(H.noise(n, q.seed), sr, 'highpass', 900, 0.7), sr, 'peaking', 2300, 0.9, 6);
+          e = Math.exp(-6.907755 / (0.24 * sr)); s = 1; k = Math.round(0.004 * sr);
+          for (i = 0; i < n; i++) { x[i] += b[i] * (0.42 + (i < k ? 0.5 * (1 - i / k) : 0)) * s; s *= e; }
+          x = H.biquad(H.crush(H.shape(H.normalize(x, 0.95), 0.55), sr, 16000, 12), sr, 'lowpass', 7000, 0.7);
         } else {
-          hat(x, sr, 0.014, 0.42, 0.040, q.seed + 2);                 /* a hair behind the beat */
+          dustyHat(x, sr, 0.025, 0.42, 0.045, q.seed + 2);            /* dragging behind the beat */
         }
-        return H.normalize(x, q.str >= 2 ? 0.85 : 0.6);
+        return H.normalize(x, q.str === 2 ? 0.77 : 0.72);
       }
     }
   });

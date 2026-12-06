@@ -2,7 +2,12 @@
 <!-- ------------------------------------------------------------------
      Land of Doodads - THE KEYBOARD'S INSTRUMENTS: the audition page.
 
-     Double-click this file. One row per doodad, each with the instrument
+     THAD OPENS `Keyboard Instruments.html`, in the main Land of Doodads
+     folder next to the game, by double-click. THIS file is its source:
+     tools/build_single_file.py makes that one from this one on every
+     build, with every script below put inside it.
+
+     One row per doodad, each with the instrument
      it was asked to play, and buttons that play it through the game's
      own engine (js/instruments.js, into js/audio.js's master) exactly as
      THE KEYBOARD would: the first four planks of each of the four tunes
@@ -11,9 +16,20 @@
      house's electric piano, which is what every doodad played before and
      what any doodad without a voice still plays.
 
-     Not part of the game and not in the build. It loads the game's own
-     files from ../js, and Billy's recording from instruments_hurm.js
-     (a file:// page may not fetch an mp3; see that file's header).
+     The page's sound is its own: it starts ON whatever the game's saved
+     mute is, its SOUND button changes nothing the game keeps, and the
+     line under the title says what the sound engine is doing, so a click
+     that plays nothing says so.
+
+     Not part of the game. This source loads the game's own files from
+     ../js, and Billy's recording from instruments_hurm.js (a file:// page
+     may not fetch an mp3; see that file's header). Chrome on Thad's Mac
+     will not give a double-clicked page the scripts sitting next to it
+     either (the top of tools/build_single_file.py has the whole story),
+     so opened from here by double-click this page drew and stayed silent.
+     It still works as it is when it is served over http, or in a browser
+     that allows a page its neighbours; where it does not, the line under
+     the title says so and points at `Keyboard Instruments.html`.
 ------------------------------------------------------------------- -->
 <html>
 <head>
@@ -48,6 +64,12 @@
   td.btns button { margin: 2px 3px 2px 0; }
   .gap { display: inline-block; width: 10px; }
   #note { color: #a89c80; font-size: 12px; margin-left: auto; }
+  #status { flex-basis: 100%; font-size: 13px; font-weight: 600; padding: 5px 9px; border-radius: 5px; background: #2c261b; color: #cfc4a6; border-left: 4px solid #8f856c; }
+  #status.ok { color: #a8dba2; border-left-color: #8fc48a; }
+  #status.wait { color: #f2cf6a; border-left-color: #f2cf6a; }
+  #status.bad { color: #ffb4a8; background: #4a1f1b; border-left-color: #e0564a; }
+  #meter { display: inline-block; width: 90px; height: 9px; background: #17140f; border: 1px solid #5a4d36; border-radius: 3px; vertical-align: middle; overflow: hidden; }
+  #meter i { display: block; height: 100%; width: 0; background: #8fc48a; }
 </style>
 </head>
 <body>
@@ -56,13 +78,41 @@
   <button id="stop" class="stop">STOP</button>
   <button id="mute" class="mute">SOUND: ON</button>
   <label>tempo <input id="tempo" type="range" min="0.5" max="1.5" step="0.05" value="1"> <span id="tempoV">1.00x</span></label>
+  <label>level <span id="meter"><i id="level"></i></span></label>
   <span id="note"></span>
+  <span id="status" class="wait">SOUND ENGINE: not started yet. Click any button to start the sound.</span>
   <span class="sub">Each row plays through the game's own engine. Tunes are the first four planks, with the left hand and the beat; a doodad with no instrument written yet plays the house piano, as in the game.</span>
 </header>
 <table id="rows"></table>
 
 <script src="../js/core.js"></script>
 <script src="instruments_hurm.js"></script>
+<script>
+/* THIS PAGE'S SOUND IS ITS OWN, and both of these run before js/audio.js.
+
+   1. The game's saved mute is none of this page's business. Chrome gives
+      every file:// page ONE shared localStorage, so the M key pressed once
+      in `Land of Doodads.html` used to open this page silent, with every
+      button still drawing its notes. So audio.js is told "not muted" when
+      it asks, and what it tries to save from here is dropped: this page
+      starts with sound on, its SOUND button lives in memory only, and the
+      game's `doodads.muted` is never read for sound nor written.
+   2. audio.js fetches every recording the game has at load. From tools/
+      those paths are wrong and Chrome refuses a file:// fetch anyway, which
+      filled the console with red. Any sound this page does not carry in
+      window.DOODAD_SOUNDS (Billy's, from instruments_hurm.js) is answered
+      with a data: address that holds nothing, which audio.js quietly drops
+      without asking the disk. */
+(function () {
+  if (!window.Save) return;     /* core.js did not load: the guard below says so */
+  var get = Save.get, set = Save.set;
+  Save.get = function (key, fallback) { return key === 'muted' ? false : get.call(Save, key, fallback); };
+  Save.set = function (key, value) { if (key !== 'muted') set.call(Save, key, value); };
+  var mine = window.DOODAD_SOUNDS || {}, NOTHING = 'data:,*';
+  function own(k) { return Object.prototype.hasOwnProperty.call(mine, k); }
+  if (typeof Proxy === 'function') window.DOODAD_SOUNDS = new Proxy(mine, { get: function (t, k) { return own(k) ? t[k] : NOTHING; } });
+})();
+</script>
 <script src="../js/audio.js"></script>
 <script src="../js/instruments.js"></script>
 <script src="../js/voices_keys.js"></script>
@@ -71,8 +121,25 @@
 <script src="../js/voices_stage.js"></script>
 <script src="../js/voices_billy.js"></script>
 <script>
+/* DID THE GAME'S FILES ARRIVE? Opened by double-click, Chrome may refuse
+   this page every script tag above, and then there is no sound engine to
+   click on: say so, in the one line that is always on screen, and say
+   where the page that does work is. The script below reads the flag and
+   stands down, so nothing throws. In `Keyboard Instruments.html` the
+   scripts are inside the page and this never fires. */
+(function () {
+  if (window.Save && window.Audio3 && window.Instruments) return;
+  window.AUDITION_HAS_NO_ENGINE = true;
+  var el = document.getElementById('status');
+  el.className = 'bad';
+  el.textContent = 'NO SOUND FROM THIS FILE: this browser will not load the game\'s files from here, so nothing on this page can play. ' +
+    'Open "Keyboard Instruments.html" in the main Land of Doodads folder instead (next to "Land of Doodads.html").';
+})();
+</script>
+<script>
 'use strict';
 (function () {
+  if (window.AUDITION_HAS_NO_ENGINE) return;
   /* who plays what: the list as it was asked for, in the stall's order */
   var WHO = [
     ['cookie', 'COOKIE', 'classic piano'], ['pepper', 'PEPPER', 'grand piano'], ['gerald', 'GERALD', 'classical guitar'],
@@ -106,25 +173,32 @@
   /* the house's voices, as js/keyboard.js has them, and the same routing:
      the doodad's instrument is offered every note and the house plays
      what it turns down */
+  /* what a click actually set sounding: the doodad's own instrument, or the
+     house's (which can only sound with a context and the sound on) */
+  var made = { own: 0, house: 0, refused: 0 };
+  function houseCan() { var ok = !!Audio3.context() && !Audio3.isMuted(); if (ok) made.house++; else made.refused++; return ok; }
   function ep(m, vol, when, tail) {
+    if (!houseCan()) return;
     var f = hz(m);
     Audio3.tone({ from: f, dur: tail || 0.85, type: 'sine', vol: vol, delay: when, attack: 0.005 });
     Audio3.tone({ from: f * 2, dur: 0.26, type: 'triangle', vol: vol * 0.20, delay: when, attack: 0.004 });
     Audio3.tone({ from: f * 4, dur: 0.09, type: 'sine', vol: vol * 0.10, delay: when, attack: 0.003 });
   }
   function sing(id, m, vol, when, tail, role, len) {
-    if (id && Instruments.note(id, m, vol, when, len || tail, role)) return;
+    if (id && Instruments.note(id, m, vol, when, len || tail, role)) { made.own++; return; }
     ep(m, vol, when, tail);
   }
   function bass(id, m, vol, when) {
-    if (id && Instruments.bass(id, m, vol, when)) return;
+    if (id && Instruments.bass(id, m, vol, when)) { made.own++; return; }
+    if (!houseCan()) return;
     var f = hz(m);
     Audio3.tone({ from: f, dur: 0.95, type: 'triangle', vol: vol, delay: when, attack: 0.008 });
     Audio3.tone({ from: f * 2, dur: 0.4, type: 'sine', vol: vol * 0.35, delay: when, attack: 0.006 });
     Audio3.noise({ freq: 260, dur: 0.05, vol: vol * 0.3, q: 0.8, delay: when });
   }
   function tick(id, when, str) {
-    if (id && Instruments.beat(id, when, str)) return;
+    if (id && Instruments.beat(id, when, str)) { made.own++; return; }
+    if (!houseCan()) return;
     Audio3.noise({ freq: 6400, dur: 0.022, vol: str >= 2 ? 0.030 : 0.016, q: 3, delay: when });
   }
 
@@ -177,20 +251,78 @@
 
   /* ------------------------------------------------------- the player */
   var queue = [], t0 = 0, playingRow = null, hooked = false;
+  var last = null;              /* { what, at (ms), sent } : the last thing asked for */
+  var tap = null, tapData = null, peak = 0, heardAt = 0, sentAt = 0, trouble = '';
+  /* BILLY'S FIRST CLICK. His recording can only be decoded once there is a
+     context, the context is made by the first click, and the decode takes
+     about a tenth of a second - which is just when the first note is due.
+     Measured, it won that race by a few milliseconds, and a note that lost
+     it would be played by the house piano instead. So a piece for a voice
+     whose recording is not decoded yet is HELD, clock and all, until it is
+     (or for two and a half seconds, if it never will be). */
+  var hold = null;              /* { sample, until (ms) } */
   function ctx() { return Audio3.context(); }
+  /* every click comes through here first: it makes the context on the first
+     one and wakes it on any later one (Chrome will suspend a context) */
   function hook() {
-    Audio3.unlock();
-    if (!hooked && ctx()) { Instruments.attach(ctx(), Audio3.output(), { watchdog: false }); hooked = true; }
-    return !!ctx();
+    try { Audio3.unlock(); } catch (e) { trouble = 'the sound engine threw: ' + e.message; }
+    var c = ctx();
+    if (c && c.state !== 'running' && c.resume) { try { var p = c.resume(); if (p && p.catch) p.catch(function () {}); } catch (e) {} }
+    if (!hooked && c) {
+      Instruments.attach(c, Audio3.output(), { watchdog: false }); hooked = true;
+      /* a listener on the game's master, so the page can say whether sound
+         is really leaving it and not just whether notes were asked for */
+      try {
+        tap = c.createAnalyser(); tap.fftSize = 1024; tapData = new Float32Array(tap.fftSize);
+        Audio3.output().connect(tap);
+      } catch (e) { tap = null; }
+    }
+    return !!c;
+  }
+  function listen() {
+    if (!tap || !tapData || !tap.getFloatTimeDomainData) return;
+    tap.getFloatTimeDomainData(tapData);
+    var p = 0, i, v;
+    for (i = 0; i < tapData.length; i++) { v = tapData[i] < 0 ? -tapData[i] : tapData[i]; if (v > p) p = v; }
+    peak = Math.max(p, peak * 0.85);
+    if (p > 0.0005) heardAt = performance.now();
+  }
+  function status() {
+    var c = ctx(), el = $('status'), cls, txt, now = performance.now(), lp = last ? ' Last played: ' + last.what + '.' : '';
+    if (trouble) { cls = 'bad'; txt = 'SOUND ENGINE: ' + trouble; }
+    else if (!c) {
+      if (last) { cls = 'bad'; txt = 'SOUND ENGINE: NO SOUND. This browser gave no audio context, so nothing can play. Try reloading the page, or another browser.'; }
+      else { cls = 'wait'; txt = 'SOUND ENGINE: not started yet. Click any button to start the sound.'; }
+    }
+    else if (Audio3.isMuted()) { cls = 'bad'; txt = 'SOUND ENGINE: MUTED by this page\'s SOUND button. Click SOUND: OFF to hear anything.' + lp; }
+    else if (c.state !== 'running') { cls = 'bad'; txt = 'SOUND ENGINE: ' + String(c.state).toUpperCase() + '. The browser is holding the sound back. Click any button to wake it.' + lp; }
+    else if (last && !last.cut && !last.sent && now - last.at > 400 && !queue.length) {
+      cls = 'bad'; txt = 'SOUND ENGINE: running, but NOTHING PLAYED for ' + last.what + ': the instrument turned every note down and the house piano could not sound. Press STOP and try again; if it stays silent, reload the page.';
+    }
+    else if (last && !last.cut && last.sent && sentAt && now - sentAt > 700 && now - sentAt < 6000 && heardAt < last.at) {
+      cls = 'bad'; txt = 'SOUND ENGINE: running and ' + last.sent + ' notes were sent for ' + last.what + ', but NO SIGNAL reached the output. Reload the page and try again.';
+    }
+    else if (last) {
+      cls = 'ok'; txt = 'SOUND ENGINE: running.' + lp + (last.sent ? ' (' + last.sent + ' notes sent' + (playingRow && queue.length ? ', playing' : '') + ')' : '') +
+        (heardAt >= last.at ? ' If the level bar moves and you hear nothing, the tab or the Mac is muted.' : '');
+    }
+    else { cls = 'ok'; txt = 'SOUND ENGINE: running. Click a button to play.'; }
+    if (el.textContent !== txt) el.textContent = txt;
+    if (el.className !== cls) el.className = cls;
+    var w = Math.round(Math.min(1, peak * 4) * 100) + '%', lv = $('level');
+    if (lv.style.width !== w) lv.style.width = w;
   }
   function stop() {
-    queue = [];
+    queue = []; hold = null;
     Instruments.hush(0.08, true);
     if (playingRow) playingRow.className = playingRow.className.replace(' playing', '');
     playingRow = null;
   }
-  function play(id, events, row) {
-    if (!hook()) { $('note').textContent = 'this browser gave no audio context'; return; }
+  function play(id, events, row, what) {
+    trouble = '';
+    last = { what: what, at: performance.now(), sent: 0 }; sentAt = 0;
+    made.own = made.house = made.refused = 0;
+    if (!hook()) { $('note').textContent = 'this browser gave no audio context'; status(); return; }
     stop();
     if (id && Instruments.has(id)) {
       var began = performance.now(), ms, n = 0, left;
@@ -203,13 +335,21 @@
     } else $('note').textContent = id ? id + ' has no instrument yet: the house piano' : '';
     events.sort(function (a, b) { return a.t - b.t; });
     queue = events; t0 = ctx().currentTime + 0.12;
+    var R = id ? Instruments.info(id) : null;
+    if (R && R.sample && !Audio3.buffer(R.sample)) hold = { sample: R.sample, until: performance.now() + 2500 };
     playingRow = row; row.className += ' playing';
   }
   /* hand the audio clock whatever is due in the next tenth of a second */
   setInterval(function () {
     if (!ctx()) return;
     var now = ctx().currentTime;
-    while (queue.length && queue[0].t + t0 < now + 0.1) { var e = queue.shift(); e.go(Math.max(0, e.t + t0 - now)); }
+    if (hold && (Audio3.buffer(hold.sample) || performance.now() > hold.until)) { hold = null; t0 = now + 0.12; }
+    while (!hold && queue.length && queue[0].t + t0 < now + 0.1) {
+      var e = queue.shift();
+      try { e.go(Math.max(0, e.t + t0 - now)); } catch (err) { trouble = 'a note threw: ' + err.message; queue = []; }
+    }
+    if (last) { last.sent = made.own + made.house; if (last.sent && !sentAt) sentAt = performance.now(); }
+    listen();
     refresh();
   }, 25);
 
@@ -223,12 +363,12 @@
     who.innerHTML = '<b></b><span class="asked"></span>';
     who.firstChild.textContent = name; who.childNodes[1].textContent = asked;
     st.className = 'state'; who.appendChild(st);
-    TUNES.forEach(function (T) { btns.appendChild(button(T.name, 'tune', function () { play(id, tuneEvents(id, T, false), tr); })); });
+    TUNES.forEach(function (T) { btns.appendChild(button(T.name, 'tune', function () { play(id, tuneEvents(id, T, false), tr, name + ', ' + T.name); })); });
     gap = document.createElement('span'); gap.className = 'gap'; btns.appendChild(gap);
-    btns.appendChild(button('BASS BAR', '', function () { play(id, PIECES.bass(id), tr); }));
-    btns.appendChild(button('SPARKLE', '', function () { play(id, PIECES.spark(id), tr); }));
-    btns.appendChild(button('SONG CLEAR', '', function () { play(id, PIECES.clear(id), tr); }));
-    btns.appendChild(button('HUMMED', '', function () { play(id, PIECES.hum(id), tr); }));
+    btns.appendChild(button('BASS BAR', '', function () { play(id, PIECES.bass(id), tr, name + ', BASS BAR'); }));
+    btns.appendChild(button('SPARKLE', '', function () { play(id, PIECES.spark(id), tr, name + ', SPARKLE'); }));
+    btns.appendChild(button('SONG CLEAR', '', function () { play(id, PIECES.clear(id), tr, name + ', SONG CLEAR'); }));
+    btns.appendChild(button('HUMMED', '', function () { play(id, PIECES.hum(id), tr, name + ', HUMMED'); }));
     tr.appendChild(who); tr.appendChild(btns); rows.appendChild(tr);
     states.push({ id: id, el: st, house: house });
   }
@@ -256,9 +396,15 @@
     var m = Audio3.isMuted(), mb = $('mute');
     mb.textContent = m ? 'SOUND: OFF (click)' : 'SOUND: ON';
     mb.className = 'mute' + (m ? ' off' : '');
+    status();
   }
-  $('stop').onclick = stop;
-  $('mute').onclick = function () { hook(); Audio3.toggleMute(); refresh(); };
+  /* the interval above only runs once there is a context; before that, and
+     if there never is one, the status line still has to be true */
+  setInterval(function () { if (!ctx()) status(); }, 250);
+  /* `cut`: the piece was stopped or silenced on purpose, so its silence is no fault */
+  $('stop').onclick = function () { hook(); stop(); if (last) last.cut = true; };
+  /* this page's own switch: in memory only (see the note above audio.js) */
+  $('mute').onclick = function () { hook(); Audio3.toggleMute(); if (last) last.cut = true; refresh(); };
   $('tempo').oninput = function () { $('tempoV').textContent = (+this.value).toFixed(2) + 'x'; };
   refresh();
 })();

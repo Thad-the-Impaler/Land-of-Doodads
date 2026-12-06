@@ -27,6 +27,10 @@ import os
 import re
 import sys
 
+# (no tools/__pycache__ left behind in the project for the sake of one import)
+sys.dont_write_bytecode = True
+import build_instruments_page  # noqa: E402
+
 OUT = "Land of Doodads.html"
 
 # A sound file is named for what it IS, so that it stays identifiable; audio.js
@@ -134,6 +138,10 @@ def main():
 
     print("%s  (%.0f KB, %d scripts, %d sprite frames, %d sounds)"
           % (OUT, os.path.getsize(OUT) / 1024, len(scripts), len(sprites), len(sounds)))
+
+    # and the Keyboard's audition page, which needs the same cure for the
+    # same reason: `Keyboard Instruments.html`, from tools/instruments.html
+    build_instruments_page.build()
 
 
 if __name__ == "__main__":

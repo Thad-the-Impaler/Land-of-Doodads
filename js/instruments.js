@@ -988,10 +988,30 @@ var Instruments = (function () {
     return best === null ? null : { buf: c.cache[prefix + best + suffix], g: best };
   }
 
+  /* WHAT ELSE THE KEYBOARD ASKS FOR, and at which pitches (js/keyboard.js):
+       hum, canon, air   the tune's own pitches, which are the ones given
+       demo   SONG CLEAR: a run up the chord, root + 12 + [0 4 7 12 16],
+              the root anywhere from 56 to 67
+       ferm   the held chord: a bar's pitch (36..71) two octaves up
+       rest   the hollow fifth, always A4 and E5
+     Nearly all of it is a pitch and a variant the tune has had made
+     already, and `want` drops those; what is left is what a voice does
+     differently for one of these (a gong, a last chord, a soft touch),
+     which would otherwise be made in the middle of the run, the first
+     time it was wanted, with something else played in its place. */
+  var ALSO = ['hum', 'canon', 'air', 'demo', 'ferm', 'rest'];
+  function alsoAt(role, midis) {
+    var out = [], m;
+    if (role === 'demo') for (m = 68; m <= 95; m++) out.push(m);
+    else if (role === 'ferm') for (m = 60; m <= 95; m++) out.push(m);
+    else if (role === 'rest') out.push(69, 76);
+    else return midis;
+    return out;
+  }
   function prepare(id, midis) {
     if (!VOICES[id]) return;
     if (!cur || cur.id !== id) use(id);
-    var c = cur, V = c.V, R = V.recipe, grid = gridOf(V), pass, i, li, L, m, g, v, vr, s, P, lo, hi;
+    var c = cur, V = c.V, R = V.recipe, grid = gridOf(V), pass, i, li, L, m, g, v, vr, s, P, lo, hi, at;
     if (R.sample) return;                                   /* a recording is already made */
     if (!c.graph) want(c, { kind: 'graph' });
     if (R.bed) want(c, { kind: 'bed' });
@@ -1013,6 +1033,17 @@ var Instruments = (function () {
     if (R.bass) {
       P = R.bass; lo = num(P.lo, 36); hi = num(P.hi, 71);
       for (m = Math.max(lo, 36); m <= Math.min(hi, 71); m++) { g = Math.round(m / grid) * grid; want(c, { kind: 'bass', g: g }); }
+    }
+    /* and last of all, behind everything the tune needs: the rest of
+       what may be asked for (see ALSO) */
+    for (s = 0; s < ALSO.length; s++) {
+      at = alsoAt(ALSO[s], midis); v = variantOf(V, ALSO[s]);
+      for (i = 0; i < at.length; i++) for (li = 0; li < V.layers.length; li++) {
+        L = V.layers[li];
+        if (!plays(L, ALSO[s])) continue;
+        m = sounding(V, L, at[i]); g = Math.round(m / grid) * grid;
+        want(c, { kind: 'layer', li: li, g: g, variant: v, role: ALSO[s] });
+      }
     }
   }
   function pump(ms) {

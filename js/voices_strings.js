@@ -1,7 +1,7 @@
 /* ------------------------------------------------------------------
    Land of Doodads - THE KEYBOARD'S INSTRUMENTS: THE STRINGS
 
-   gerald (a classical guitar), pollos (a desert electric guitar),
+   gerald (a classical guitar), pollos (a desert slide guitar),
    capybara (a five-string banjo), donkey (a harp and a string section),
    roller (a bass guitar), maximus (a harpsichord).
 
@@ -220,57 +220,133 @@
   });
 
   /* ================================================================
-     POLLOS - a desert electric guitar.
+     POLLOS - a desert guitar: a steel-bodied slide guitar through a
+     small hot amplifier, and the empty country it is played in.
      The other guitar, and its opposite in every number. STEEL, hit with a
      hard pick a few centimetres from the bridge (0.09), heard by a magnet
      that is itself hard by the bridge (0.14): two combs that between them
      keep the top and thin the bottom - the twang. Steel holds its high
-     harmonics for seconds and runs them a little sharp. Then the
-     amplifier: a small valve amp pushed just far enough to lean on the
-     note (the grit is baked in, lopsided, the way a valve clips), its
-     tremolo throbbing five times a second, a spring tank splashing behind
-     it, and one slap of echo off the canyon wall. The player slides up
-     into every downbeat with a steel bar and, once a note has stood for a
-     fifth of a second, leans on the vibrato arm: a slow wide shimmer.
-     Wide open, lonesome, a long way from anywhere.
-     The speaker (nothing above 4.8 kHz) and the tremolo are live in the
-     insert; the pickup, the grit, the shimmer and the slap are in the
-     note.
+     harmonics for seconds and runs them a little sharp.
+     THE BODY is metal too: the bridge stands on a spun aluminium cone,
+     which honks through its nose near 1 kHz and clanks at its own pitch
+     for a moment each time the pick lands. It is what makes the note
+     sound like tin and dust instead of wood.
+     THE BAR. The left hand holds a steel bar, not a fret. No note starts
+     where it is going: every one lands a shade flat and is pulled up in
+     a twentieth of a second, every downbeat is slid up to from three
+     frets below, and once a note has stood for a moment the bar rocks -
+     a slow wide wobble, a fifth of a semitone each way. The bar hisses
+     on the windings as it lands.
+     THE AMPLIFIER: a small valve amp pushed until it barks (the grit is
+     baked in, lopsided, the way a valve clips - it fuzzes the pick and
+     cleans up as the note dies), its tremolo throbbing five times a
+     second, a spring tank splashing behind it, turned well up.
+     THE COUNTRY. One quick slap off the near wall, and then the far one:
+     an echo a third of a second out that comes back again and again,
+     each time fainter and duller, until it is only haze over the road.
+     And under all of it one low string left droning on the key note and
+     its fifth, slowly beating against itself - the dark thing under the
+     heat. It comes up with the first note and outstays the last.
+     The speaker (nothing above 4.8 kHz), the tremolo and the drone are
+     live; the cone, the bar, the grit and the echoes are in the note.
   ================================================================ */
-  /* a vibrato arm, on a finished note: the note read back through a
-     delay that swings. `cents` each way at `rate`, nothing before `from`,
-     all of it by `from + fade`. (H.warp would do it at six times the
-     cost.) */
-  function shimmer(x, sr, rate, cents, from, fade) {
-    var n = x.length, y = new Float32Array(n), A = cents / 1200 * Math.LN2 / (PI2 * rate) * sr, i, t, r, d, k, fr, pos;
-    for (i = 0; i < n; i++) {
-      t = i / sr; r = t < from ? 0 : t > from + fade ? 1 : (t - from) / fade;
-      d = A * (1.02 - r * Math.cos(PI2 * rate * (t - from)));
-      pos = i - d; k = Math.floor(pos); fr = pos - k;
-      y[i] = k < 0 ? 0 : x[k] + (x[k + 1 < n ? k + 1 : k] - x[k]) * fr;
+  var POLLOS = {
+    pick: 0.09, pickup: 0.14,
+    cone: [{ f: 420, q: 2.5, db: 2.5 }, { f: 1050, q: 3.5, db: 6.5 }, { f: 2500, q: 3, db: 6 }, { f: 3500, q: 4, db: 2.5 }],
+    clank: [{ f: 330, a: 0.05, t60: 0.09 }, { f: 1050, a: 0.045, t60: 0.07 }, { f: 1720, a: 0.02, t60: 0.05 }],
+    grit: 0.36, lean: 0.3,                       /* the valve: how hard, how lopsided */
+    land: 38, landIn: 0.055,                     /* cents flat as the bar lands, seconds to pull it true */
+    rock: 20, rockRate: 4.9, rockFrom: 0.17, rockIn: 0.4,
+    slap: 0.115, slapMix: 0.3,                   /* the near wall */
+    far: 0.345, farMix: 0.33, farBack: 0.44, farDull: 1700,
+    drone: [[1, 0, 0.55], [1, 1, 0.3], [2, 0, 1], [2, -1, 0.55], [3, 0, 0.6], [3, 2, 0.3], [4, 1, 0.3], [6, -1, 0.12]]
+  };
+  /* THE BAR AND THE VALVE, in one pass over a finished note. The note is
+     read back through a delay that moves: growing while the bar is still
+     flat of the note (a delay that grows plays slow), then swinging once
+     the bar begins to rock. What is read is pushed through the valve - a
+     lopsided soft clip, tanh drawn as a ratio of two small polynomials -
+     on the way out. `x` is brought to a peak of 0.85 first, so `grit`
+     means the same on every note. */
+  function barAndValve(x, sr, P) {
+    var n = x.length, y = new Float32Array(n), K = Math.LN2 / 1200 * sr, BLK = 32,
+        B = P.land * K * P.landIn / 3, A = P.rock * K / (PI2 * P.rockRate),
+        k = 1 + 8 * P.grit, b = P.lean * 0.5, pk = 0, i, j, end, t, u, r, d0, d1, d, dd, pos, q, fr, v, g, off, norm;
+    function th(z) { return z >= 3 ? 1 : z <= -3 ? -1 : z * (27 + z * z) / (27 + 9 * z * z); }
+    function at(tt) {
+      u = tt < P.landIn ? 1 - tt / P.landIn : 0;
+      r = tt < P.rockFrom ? 0 : tt > P.rockFrom + P.rockIn ? 1 : (tt - P.rockFrom) / P.rockIn;
+      return B * (1 - u * u * u) + A * r * (1 - Math.cos(PI2 * P.rockRate * (tt - P.rockFrom)));
+    }
+    for (i = 0; i < n; i++) { v = x[i]; if (v < 0) v = -v; if (v > pk) pk = v; }
+    g = pk > 0 ? 0.85 / pk : 0;
+    off = th(k * b); norm = Math.max(Math.abs(th(k * (1 + b)) - off), Math.abs(th(k * (b - 1)) - off)) || 1;
+    k *= g; b *= k / g;
+    d1 = at(0);
+    for (i = 0; i < n; i += BLK) {
+      d0 = d1; d1 = at((i + BLK) / sr); dd = (d1 - d0) / BLK; d = d0;
+      end = i + BLK < n ? i + BLK : n;
+      for (j = i; j < end; j++) {
+        pos = j - d; d += dd; q = pos | 0; fr = pos - q;
+        v = q + 1 < n ? x[q] + (x[q + 1] - x[q]) * fr : x[n - 1];
+        v = k * v + b;
+        y[j] = ((v >= 3 ? 1 : v <= -3 ? -1 : v * (27 + v * v) / (27 + 9 * v * v)) - off) / norm;
+      }
     }
     return y;
   }
+  /* THE COUNTRY: the slap off the near wall, once, and the far wall's
+     echo going round and round through a one-pole low-pass, so every
+     return is duller than the one before. Comes back at a peak of 0.8. */
+  function canyon(x, sr, P) {
+    var n = x.length, y = new Float32Array(n), e = new Float32Array(n), D1 = Math.round(P.slap * sr), D2 = Math.round(P.far * sr),
+        c = 1 - Math.exp(-PI2 * P.farDull / sr), lp = 0, pk = 0, i, s, v;
+    for (i = 0; i < n; i++) {
+      s = x[i];
+      if (i >= D1) s += P.slapMix * x[i - D1];
+      if (i >= D2) { lp += c * (x[i - D2] + P.farBack * e[i - D2] - lp); e[i] = lp; s += P.farMix * lp; }
+      y[i] = s;
+      if (s < 0) s = -s;
+      if (s > pk) pk = s;
+    }
+    s = pk > 0 ? 0.8 / pk : 0;
+    for (i = 0; i < n; i++) y[i] *= s;
+    return y;
+  }
   Instruments.define('pollos', {
-    name: 'desert electric guitar',
-    shift: -12, lo: 35, hi: 86, grid: 2, level: 0.205,
-    reverb: { ir: 'spring', wet: 0.33 },
+    name: 'desert slide guitar',
+    shift: -12, lo: 35, hi: 86, grid: 2, level: 0.1848,
+    reverb: { ir: 'spring', wet: 0.46 },
     insert: { filters: [{ type: 'lowpass', f: 4800, q: 0.9 }], trem: { rate: 5.2, depth: 0.45 } },
+    /* THE DRONE. A low string on the key note (the loop is made on E and
+       played faster or slower to follow the tune), with its octave and
+       its fifth, each a pair a hair apart so the whole thing turns over
+       slowly. Every sine makes a whole number of turns in the loop, so
+       the loop has no seam to hide. */
+    bed: { vol: 0.165, hold: 2.4, fade: 1.8, tuned: true, base: 40, dur: 4, render: function (q, H) {
+      var n = q.n, T = n / q.sr, x = new Float32Array(n), D = POLLOS.drone, k, i, w, a;
+      for (k = 0; k < D.length; k++) {
+        w = PI2 * (Math.round(D[k][0] * q.f * T) + D[k][1]) / n; a = D[k][2];
+        for (i = 0; i < n; i++) x[i] += a * Math.sin(w * i + k);
+      }
+      w = PI2 / n;
+      for (i = 0; i < n; i++) x[i] *= 0.8 + 0.2 * Math.sin(w * i);
+      return H.normalize(x, 0.8);
+    } },
     variant: function (role) { return role === 'spark' ? 'harm' : ''; },
-    sustain: false, tail: 2.8, damp: null,
-    scoop: { semis: -2, time: 0.11, roles: ['lead'] },
+    sustain: false, tail: 3.0, damp: null,
+    scoop: { semis: -3, time: 0.15, roles: ['lead'] },
     render: function (q, H) {
-      var sr = q.sr, hm = q.variant === 'harm',
-          a = harmonics(H, q.f, sr, { pick: hm ? 0.5 : 0.09, pickup: 0.14, soft: 6000, order: 1, hp: 95, lp: 5500,
-                body: [{ f: 800, q: 3, db: 4 }, { f: 2400, q: 3, db: 6 }] }),
+      var sr = q.sr, hm = q.variant === 'harm', P = POLLOS,
+          a = harmonics(H, q.f, sr, { pick: hm ? 0.5 : P.pick, pickup: P.pickup, soft: 6000, order: 1, hp: 95, lp: 5500, body: P.cone }),
           x = string(H, a, q.f, q.n, sr, { t1: 3.8 * Math.pow(2, -(q.midi - 45) / 36), th: 1.7, fh: 3000, stiff: 0.02 });
       H.normalize(x, 0.8);
-      H.mix(x, burst(H, sr, 0.004, q.seed, 'highpass', 2500, 0.7, 0.003), 0.10, 0);     /* the pick */
+      H.mix(x, burst(H, sr, 0.004, q.seed, 'highpass', 2500, 0.7, 0.003), 0.12, 0);              /* the pick */
+      H.mix(x, burst(H, sr, 0.008, q.seed + 1, 'bandpass', 1400, 1.2, 0.005), 0.06, 0);           /* and its knuckle */
+      H.mix(x, burst(H, sr, 0.07, q.seed + 2, 'bandpass', 2900, 2, 0.05), hm ? 0 : 0.022, 0);     /* the bar on the windings */
+      knock(H, x, sr, P.clank);
       sympathy(H, x, q.f, sr, GUITAR, 0.03);
-      x = H.shape(H.normalize(x, 0.85), 0.24, 0.3);
-      x = shimmer(x, sr, 5.5, 13, 0.2, 0.45);
-      x = H.delay(x, sr, 0.115, 0, 0.35);
-      return H.normalize(x, 0.8);
+      return canyon(barAndValve(x, sr, P), sr, P);
     }
   });
 
